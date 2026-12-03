@@ -1,0 +1,86 @@
+export const DEFAULT_SLOT_MAX = 3
+
+export function slotMax(slot) {
+  const value = Number(slot?.max)
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_SLOT_MAX
+}
+
+export function slotBooked(slot) {
+  const value = Number(slot?.booked)
+  return Number.isFinite(value) && value >= 0 ? value : 0
+}
+
+export function isSlotAvailable(slot) {
+  if (!slot) return false
+  if (slot.available === false) return false
+  return slotBooked(slot) < slotMax(slot)
+}
+
+export function availableSlotCount(day) {
+  if (!Array.isArray(day?.slots)) return 0
+  return day.slots.filter(isSlotAvailable).length
+}
+
+export function availableSlotLabel(day) {
+  const count = availableSlotCount(day)
+  if (count === 0) return 'Nessuno slot libero'
+  return count === 1 ? '1 slot libero' : `${count} slot liberi`
+}
+
+export function formatDateLabel(dateString) {
+  if (!dateString) return ''
+  const date = new Date(`${dateString}T12:00:00Z`)
+  if (Number.isNaN(date.getTime())) return dateString
+
+  const label = new Intl.DateTimeFormat('it-IT', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Rome'
+  }).format(date)
+
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+export function dayLabel(day) {
+  return day?.label || formatDateLabel(day?.date)
+}
+
+export function slotRangeLabel(slot) {
+  if (!slot) return ''
+  return slot.end ? `${slot.time}–${slot.end}` : slot.time
+}
+
+export function assistitoLabel(assistito) {
+  if (!assistito) return ''
+  return [assistito.codice, assistito.nome_referente].filter(Boolean).join(' — ')
+}
+
+/**
+ * Suggerisce al massimo lo slot libero immediatamente precedente e quello
+ * immediatamente successivo all'interno dello stesso giorno.
+ */
+export function adjacentAvailableSlots(slots, slot) {
+  if (!Array.isArray(slots) || !slot) return []
+
+  const ordered = [...slots].sort((a, b) =>
+    String(a?.time || '').localeCompare(String(b?.time || ''))
+  )
+  const index = ordered.findIndex((item) => item.time === slot.time)
+  if (index === -1) return []
+
+  const previous = ordered
+    .slice(0, index)
+    .reverse()
+    .find((item) => isSlotAvailable(item))
+  const next = ordered.slice(index + 1).find((item) => isSlotAvailable(item))
+
+  return [
+    previous ? { ...previous, position: 'previous' } : null,
+    next ? { ...next, position: 'next' } : null
+  ].filter(Boolean)
+}
+
+export function isSameBooking(booking, date, time) {
+  return Boolean(booking && booking.date === date && booking.time === time)
+}

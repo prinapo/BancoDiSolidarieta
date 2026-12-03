@@ -1,0 +1,128 @@
+# Deploy in produzione — IONOS + Docker + nginx
+
+> La produzione è gestita solo dall'umano. L'agente non ha accesso alla VPS, ai dati reali o ai segreti.
+
+## Prerequisiti
+
+- VPS IONOS con Docker e Docker Compose.
+- Dominio (da creare) puntato all'IP della VPS.
+- nginx installato sull'host.
+- Certificato TLS (Let's Encrypt/Certbot).
+- Node.js 22 per la build del frontend (oppure artifact `dist/spa` già pronto).
+
+## 1. Preparazione host
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-plugin nginx certbot python3-certbot-nginx
+sudo systemctl enable --now docker nginx
+```
+
+## 2. Codice e configurazione
+
+```bash
+git clone https://github.com/prinapo/BancoDiSolidarieta.git
+cd BancoDiSolidarieta
+cp .env.prod.example .env.prod
+# compilare .env.prod con valori reali; generare i segreti con:
+# openssl rand -hex 32
+```
+
+`.env.prod` è ignorato da git. Non copiarlo in issue, log o artifact.
+
+## 3. Build frontend
+
+Il compose di produzione serve `./dist/spa` con nginx:
+
+```bash
+npm ci
+npm run build
+```
+
+Se la VPS non ha Node, costruire l'artifact altrove e copiare solo `dist/spa`.
+
+## 4. Avvio stack di produzione
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml config
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
+docker compose --env-file .env.prod -f docker-compose.prod.yml ps
+```
+
+Servizi:
+
+- `db`: PostgreSQL 16 pinned, volume `banco_db_data`;
+- `directus`: Directus 11.17.4 pinned, uploads in `directus/uploads`;
+- `web`: nginx pinned, SPA + gateway verso Directus; configurazione in
+  `deploy/nginx.prod.conf`.
+
+Directus non pubblica porte sull'host. L'unico servizio esposto è `web`, in
+loopback: `127.0.0.1:9030` per la SPA e `127.0.0.1:8057` per API/Studio.
+
+Verifica diretta:
+
+```bash
+curl -fsS http://127.0.0.1:8057/server/health
+```
+
+## 5. Schema e bootstrap
+
+```bash
+node scripts/bootstrap.mjs
+# solo dati finti in dev; in produzione NON eseguire il seed demo
+```
+
+## 6. nginx e TLS
+
+Copiare `deploy/nginx.conf` in `/etc/nginx/sites-available/banco`, sostituire il dominio e i path TLS, poi:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/banco /etc/nginx/sites-enabled/banco
+sudo nginx -t
+sudo systemctl reload nginx
+sudo certbot --nginx -d esempio.org
+```
+
+L'nginx dell'host inoltra `/` a `127.0.0.1:9030`, `/api/` e `/admin` a
+`127.0.0.1:8057`.
+
+## 7. Backup
+
+```bash
+./scripts/backup.sh
+```
+
+Produce `backups/<timestamp>/db.dump`, `uploads.tar.gz` e `manifest.txt`.
+Configurare un cron giornaliero e copiare i backup fuori dall'host, cifrati.
+Dettagli in [`operations.md`](operations.md).
+
+## 8. Collaudo
+
+```bash
+BASE_URL=https://esempio.org ./scripts/smoke-prod.sh
+```
+
+Verifica HTTP 200 su `/`, `/prenota`, `/api/server/health`. Poi collaudare a
+mano:
+
+- prenotazione con email;
+- email non censita → notifica admin;
+- check-in staff;
+- fuori orario bloccato;
+- ripristino backup provato.
+
+## 9. Rollback
+
+- Conservare l'immagine/tag precedente.
+- `docker compose --env-file .env.prod -f docker-compose.prod.yml down`
+- Ripristinare il backup con `RESTORE=yes ./scripts/restore.sh <cartella>`.
+- Riavviare lo stack e ripetere lo smoke test.
+- Ripristinare nginx e TLS se modificati.
+
+## Note
+
+- Non eseguire il seed demo in produzione.
+- Non inserire dati reali in sviluppo.
+- Il dominio è ancora da creare: promemoria a M0, M3, M6.
+- Per l'adozione da parte di un altro banco: [`adoption.md`](adoption.md).
+- Per l'import dei dati: [`migration.md`](migration.md).

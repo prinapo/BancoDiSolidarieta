@@ -1,0 +1,422 @@
+#!/usr/bin/env node
+/**
+ * Crea lo schema Directus del prototipo BancoDiSolidarieta.
+ *
+ * Idempotente: le collezioni/campi/relazioni già presenti vengono saltati.
+ * Uso: node scripts/bootstrap.mjs
+ */
+import {
+  login,
+  request,
+  waitForDirectus,
+} from './lib/directus.mjs';
+
+const select = (choices) => ({
+  interface: 'select-dropdown',
+  options: { choices },
+});
+
+const choices = {
+  tipoAssistito: [
+    { text: 'Singolo', value: 'singolo' },
+    { text: 'Famiglia', value: 'famiglia' },
+  ],
+  statoAssistito: [
+    { text: 'Attivo', value: 'attivo' },
+    { text: 'Sospeso', value: 'sospeso' },
+    { text: 'Terminato', value: 'terminato' },
+  ],
+  statoVolontario: [
+    { text: 'Attivo', value: 'attivo' },
+    { text: 'Da verificare', value: 'da_verificare' },
+    { text: 'Sospeso', value: 'sospeso' },
+  ],
+  tipoEccezione: [
+    { text: 'Cancellata', value: 'cancellata' },
+    { text: 'Spostata', value: 'spostata' },
+    { text: 'Straordinaria', value: 'straordinaria' },
+  ],
+  statoPrenotazione: [
+    { text: 'Attiva', value: 'attiva' },
+    { text: 'Annullata', value: 'annullata' },
+    { text: 'Ritirata', value: 'ritirata' },
+    { text: 'Non ritirata', value: 'non_ritirata' },
+  ],
+  canalePrenotazione: [
+    { text: 'App', value: 'app' },
+    { text: 'Link pubblico', value: 'link' },
+    { text: 'Staff', value: 'staff' },
+  ],
+  esitoConsegna: [
+    { text: 'Consegnato', value: 'consegnato' },
+    { text: 'Non venuto', value: 'non_venuto' },
+  ],
+  statoNotifica: [
+    { text: 'Simulata', value: 'simulata' },
+    { text: 'Inviata', value: 'inviata' },
+    { text: 'Errore', value: 'errore' },
+  ],
+};
+
+const primaryKey = {
+  field: 'id',
+  type: 'uuid',
+  meta: { hidden: true, readonly: true, interface: 'input', special: ['uuid'] },
+  schema: { is_primary_key: true, has_auto_increment: false },
+};
+
+const string = (field, { nullable = true, unique = false, max = 255, interface: ui = 'input', options, note } = {}) => ({
+  field,
+  type: 'string',
+  meta: { interface: ui, options, note },
+  schema: { max_length: max, is_nullable: nullable, is_unique: unique },
+});
+
+const text = (field, { note } = {}) => ({
+  field,
+  type: 'text',
+  meta: { interface: 'input-multiline', note },
+  schema: {},
+});
+
+const dateField = (field, { nullable = true, note } = {}) => ({
+  field,
+  type: 'date',
+  meta: { interface: 'datetime', display: 'datetime', note },
+  schema: { is_nullable: nullable },
+});
+
+const timestampCreated = (field = 'date_created') => ({
+  field,
+  type: 'timestamp',
+  meta: {
+    interface: 'datetime',
+    display: 'datetime',
+    special: ['date-created'],
+    readonly: true,
+    hidden: true,
+  },
+  schema: { is_nullable: true },
+});
+
+const integer = (field, { default: defaultValue, nullable = true, note } = {}) => ({
+  field,
+  type: 'integer',
+  meta: { interface: 'input', note },
+  schema: { default_value: defaultValue, is_nullable: nullable },
+});
+
+const boolean = (field, { default: defaultValue = true, note } = {}) => ({
+  field,
+  type: 'boolean',
+  meta: { interface: 'boolean', note },
+  schema: { default_value: defaultValue, is_nullable: false },
+});
+
+const m2o = (field, { nullable = true, template, note } = {}) => ({
+  field,
+  type: 'uuid',
+  meta: {
+    interface: 'select-dropdown-m2o',
+    special: ['m2o'],
+    display: 'related-values',
+    options: template ? { template } : undefined,
+    note,
+  },
+  schema: { is_nullable: nullable },
+});
+
+const collections = [
+  {
+    collection: 'assistiti',
+    meta: {
+      icon: 'people',
+      note: 'Nuclei familiari e assistiti singoli (dati demo)',
+      display_template: '{{nome_referente}} ({{codice}})',
+      sort_field: 'codice',
+    },
+    fields: [
+      primaryKey,
+      string('codice', { nullable: false, unique: true, max: 50, note: 'Codice interno, es. FAM-001' }),
+      string('nome_referente', { nullable: false, note: 'Nome del referente o della famiglia' }),
+      {
+        field: 'tipo',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.tipoAssistito } },
+        schema: { max_length: 20, is_nullable: false, default_value: 'famiglia' },
+      },
+      {
+        field: 'stato',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.statoAssistito } },
+        schema: { max_length: 20, is_nullable: false, default_value: 'attivo' },
+      },
+      string('indirizzo', { max: 255 }),
+      string('telefono', { max: 50 }),
+      text('note'),
+    ],
+  },
+  {
+    collection: 'volontari',
+    meta: {
+      icon: 'volunteer_activism',
+      note: 'Volontari del banco (dati demo)',
+      display_template: '{{nome}}',
+      sort_field: 'nome',
+    },
+    fields: [
+      primaryKey,
+      string('nome', { nullable: false }),
+      string('email', { nullable: false, unique: true, max: 255 }),
+      string('telefono', { max: 50 }),
+      {
+        field: 'stato',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.statoVolontario } },
+        schema: { max_length: 20, is_nullable: false, default_value: 'attivo' },
+      },
+      m2o('user_id', { note: 'Utente Directus collegato (opzionale)' }),
+    ],
+  },
+  {
+    collection: 'assegnazioni',
+    meta: {
+      icon: 'link',
+      note: 'Assegnazione volontario ↔ assistito',
+    },
+    fields: [
+      primaryKey,
+      m2o('volontario', { nullable: false, template: '{{nome}}' }),
+      m2o('assistito', { nullable: false, template: '{{nome_referente}}' }),
+      string('ruolo', { max: 100 }),
+    ],
+  },
+  {
+    collection: 'calendario_aperture',
+    meta: {
+      icon: 'calendar_month',
+      note: 'Regole di apertura ricorrenti del banco',
+      display_template: '{{nome}}',
+    },
+    fields: [
+      primaryKey,
+      string('nome', { nullable: false }),
+      string('giorni_settimana', {
+        nullable: false,
+        max: 50,
+        note: 'Giorni ISO separati da virgola: 1=lunedì … 7=domenica',
+      }),
+      integer('intervallo_settimane', { default: 2, nullable: false, note: 'Ogni quante settimane si apre' }),
+      dateField('data_inizio', { nullable: false }),
+      dateField('data_fine'),
+      string('ora_inizio', { nullable: false, max: 5 }),
+      string('ora_fine', { nullable: false, max: 5 }),
+      integer('slot_minuti', { default: 5, nullable: false }),
+      integer('max_per_slot', { default: 3, nullable: false }),
+      boolean('attivo', { default: true }),
+    ],
+  },
+  {
+    collection: 'eccezioni_calendario',
+    meta: {
+      icon: 'event_busy',
+      note: 'Eccezioni a una singola occorrenza del calendario',
+    },
+    fields: [
+      primaryKey,
+      m2o('calendario', { nullable: false, template: '{{nome}}' }),
+      dateField('data_originale', { nullable: false }),
+      {
+        field: 'tipo',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.tipoEccezione } },
+        schema: { max_length: 20, is_nullable: false },
+      },
+      dateField('nuova_data'),
+      string('nuova_ora_inizio', { max: 5 }),
+      string('nuova_ora_fine', { max: 5 }),
+      text('note'),
+    ],
+  },
+  {
+    collection: 'prenotazioni',
+    meta: {
+      icon: 'event_available',
+      note: 'Prenotazioni dei ritiri',
+      display_template: '{{data}} {{ora_inizio}} — {{email_inserita}}',
+      sort_field: 'data',
+    },
+    fields: [
+      primaryKey,
+      m2o('assistito', { nullable: false, template: '{{nome_referente}} ({{codice}})' }),
+      m2o('volontario', { note: 'Volontario che ha prenotato' }),
+      dateField('data', { nullable: false }),
+      string('ora_inizio', { nullable: false, max: 5 }),
+      string('ora_fine', { nullable: false, max: 5 }),
+      string('email_inserita', { nullable: false, unique: false }),
+      {
+        field: 'stato',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.statoPrenotazione } },
+        schema: { max_length: 20, is_nullable: false, default_value: 'attiva' },
+      },
+      {
+        field: 'canale',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.canalePrenotazione } },
+        schema: { max_length: 20, is_nullable: false, default_value: 'link' },
+      },
+      text('note'),
+      m2o('sostituisce', { note: 'Prenotazione precedente sostituita (ripescaggio)' }),
+      timestampCreated(),
+    ],
+  },
+  {
+    collection: 'consegne',
+    meta: {
+      icon: 'inventory_2',
+      note: 'Esito reale della distribuzione',
+      sort_field: 'data',
+    },
+    fields: [
+      primaryKey,
+      m2o('prenotazione'),
+      m2o('assistito', { nullable: false, template: '{{nome_referente}} ({{codice}})' }),
+      dateField('data', { nullable: false }),
+      {
+        field: 'esito',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.esitoConsegna } },
+        schema: { max_length: 20, is_nullable: false },
+      },
+      string('motivo', { max: 255 }),
+      string('operatore', { max: 255 }),
+      text('note'),
+    ],
+  },
+  {
+    collection: 'notifiche_email',
+    meta: {
+      icon: 'mail',
+      note: 'Email simulate del prototipo (log)',
+      sort_field: 'date_created',
+    },
+    fields: [
+      primaryKey,
+      string('destinatario', { nullable: false }),
+      string('oggetto', { nullable: false }),
+      text('corpo'),
+      {
+        field: 'stato',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.statoNotifica } },
+        schema: { max_length: 20, is_nullable: false, default_value: 'simulata' },
+      },
+      timestampCreated(),
+    ],
+  },
+  {
+    collection: 'impostazioni',
+    meta: {
+      icon: 'settings',
+      note: 'Impostazioni applicative chiave/valore',
+      display_template: '{{chiave}}',
+    },
+    fields: [
+      primaryKey,
+      string('chiave', { nullable: false, unique: true, max: 100 }),
+      text('valore'),
+    ],
+  },
+];
+
+const relations = [
+  { collection: 'volontari', field: 'user_id', related_collection: 'directus_users', on_delete: 'SET NULL' },
+  { collection: 'assegnazioni', field: 'volontario', related_collection: 'volontari', on_delete: 'CASCADE' },
+  { collection: 'assegnazioni', field: 'assistito', related_collection: 'assistiti', on_delete: 'CASCADE' },
+  { collection: 'eccezioni_calendario', field: 'calendario', related_collection: 'calendario_aperture', on_delete: 'CASCADE' },
+  { collection: 'prenotazioni', field: 'assistito', related_collection: 'assistiti', on_delete: 'NO ACTION' },
+  { collection: 'prenotazioni', field: 'volontario', related_collection: 'volontari', on_delete: 'SET NULL' },
+  { collection: 'prenotazioni', field: 'sostituisce', related_collection: 'prenotazioni', on_delete: 'SET NULL' },
+  { collection: 'consegne', field: 'prenotazione', related_collection: 'prenotazioni', on_delete: 'SET NULL' },
+  { collection: 'consegne', field: 'assistito', related_collection: 'assistiti', on_delete: 'NO ACTION' },
+];
+
+async function ensureCollection(token, definition) {
+  const { status } = await request(`/collections/${definition.collection}`, { token, expectStatus: [403, 404] });
+  if (status === 200) {
+    const { data } = await request(`/fields/${definition.collection}`, { token });
+    const existing = new Set((data?.data ?? []).map((field) => field.field));
+    const missing = definition.fields.filter((field) => !existing.has(field.field));
+    for (const field of missing) {
+      await request(`/fields/${definition.collection}`, { method: 'POST', token, body: field });
+      console.log(`  + campo ${definition.collection}.${field.field}`);
+    }
+    if (!missing.length) console.log(`= ${definition.collection} già presente`);
+    return;
+  }
+
+  await request('/collections', {
+    method: 'POST',
+    token,
+    body: {
+      collection: definition.collection,
+      meta: definition.meta,
+      schema: {},
+      fields: definition.fields,
+    },
+  });
+  console.log(`+ collezione ${definition.collection}`);
+}
+
+function relationKey(relation) {
+  return `${relation.collection}.${relation.field}`;
+}
+
+async function ensureRelations(token) {
+  const { data } = await request('/relations', { token });
+  const existing = new Set((data?.data ?? []).map((relation) => relationKey(relation)));
+  for (const relation of relations) {
+    if (existing.has(relationKey(relation))) {
+      console.log(`= relazione ${relationKey(relation)} già presente`);
+      continue;
+    }
+    await request('/relations', {
+      method: 'POST',
+      token,
+      body: {
+        collection: relation.collection,
+        field: relation.field,
+        related_collection: relation.related_collection,
+        meta: {
+          many_collection: relation.collection,
+          many_field: relation.field,
+          one_collection: relation.related_collection,
+          one_field: null,
+          one_deselect_action: 'nullify',
+        },
+        schema: { on_delete: relation.on_delete },
+      },
+    });
+    console.log(`+ relazione ${relationKey(relation)} → ${relation.related_collection}`);
+  }
+}
+
+async function main() {
+  console.log('BancoDiSolidarieta — bootstrap schema Directus');
+  await waitForDirectus();
+  const token = await login();
+
+  for (const definition of collections) {
+    await ensureCollection(token, definition);
+  }
+  await ensureRelations(token);
+
+  console.log('\nSchema pronto.');
+}
+
+main().catch((error) => {
+  console.error('\nBootstrap fallito:', error.message);
+  if (error.data) console.error(JSON.stringify(error.data, null, 2));
+  process.exit(1);
+});

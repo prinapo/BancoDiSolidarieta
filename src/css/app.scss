@@ -1,0 +1,45 @@
+:root {
+  --banco-primary: #0f766e;
+  --banco-primary-dark: #115e59;
+  --banco-accent: #f59e0b;
+  --banco-bg: #f7f7f4;
+}
+
+body {
+  background: var(--banco-bg);
+  color: #1f2937;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.banco-card {
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(15, 118, 110, 0.08);
+}
+
+.page-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.banco-hero {
+  background: linear-gradient(135deg, var(--banco-primary), #14b8a6);
+  color: white;
+  border-radius: 24px;
+}
+
+.slot-button {
+  min-height: 44px;
+}
+
+.booking-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .booking-grid {
+    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  }
+}

@@ -1,0 +1,99 @@
+# E2E opzionale — solo avvio manuale.
+#
+# Scheletro pronto per Docker (PostgreSQL + Directus) e Playwright.
+# Non viene eseguito su push/PR per non consumare minuti e perché i test
+# E2E reali e la playwright.config.js verranno aggiunti dal QA.
+#
+# Per completarlo:
+#   1. aggiungere tests/e2e/*.spec.js e playwright.config.js;
+#   2. far avviare alla config Playwright il frontend (npm run preview);
+#   3. eseguire lo schema/bootstrap Directus dopo l'avvio dei container.
+
+name: E2E (opzionale)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Docker + Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Prepara .env di test (dati finti, nessun segreto reale)
+        run: |
+          cat > .env <<'EOF'
+          DIRECTUS_KEY=ci-only-key-not-a-secret
+          DIRECTUS_SECRET=ci-only-secret-not-a-secret
+          DB_DATABASE=banco_ci
+          DB_USER=banco_ci
+          DB_PASSWORD=ci-only-password
+          ADMIN_EMAIL=admin@example.org
+          ADMIN_PASSWORD=ci-only-admin-password
+          PUBLIC_URL=http://127.0.0.1:9030
+          CORS_ORIGIN=http://127.0.0.1:9030
+          EOF
+
+      - name: Avvia PostgreSQL + Directus
+        run: docker compose up -d
+
+      - name: Attendi Directus
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8057/server/health >/dev/null; then
+              echo "Directus pronto"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Directus non pronto: log del container"
+          docker compose logs directus
+          exit 1
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Playwright (scheletro)
+        run: |
+          npx playwright install --with-deps chromium
+          if find tests/e2e -type f \( -name '*.spec.*' -o -name '*.test.*' \) 2>/dev/null | grep -q .; then
+            npm run test:e2e
+          else
+            echo "Nessun test E2E trovato: step saltato."
+            echo "Aggiungere tests/e2e e playwright.config.js per attivare l'E2E."
+          fi
+
+      - name: Log e stop
+        if: always()
+        run: |
+          docker compose logs --no-color > docker-compose.log || true
+          docker compose down -v
+
+      - name: Salva log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-compose-log
+          path: docker-compose.log
+          if-no-files-found: ignore
+          retention-days: 7

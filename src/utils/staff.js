@@ -1,0 +1,584 @@
+import { capitalize, formatTime, humanizeKey, todayISO, weekdayCodes } from 'src/utils/format'
+
+const DAY_CODES = weekdayCodes()
+
+const ITALIAN_DAYS = {
+  lunedi: 'MO',
+  lunedì: 'MO',
+  martedi: 'TU',
+  martedì: 'TU',
+  mercoledi: 'WE',
+  mercoledì: 'WE',
+  giovedi: 'TH',
+  giovedì: 'TH',
+  venerdi: 'FR',
+  venerdì: 'FR',
+  sabato: 'SA',
+  domenica: 'SU'
+}
+
+export function unwrap(payload) {
+  if (payload == null) return payload
+  if (Array.isArray(payload)) return payload
+  if (typeof payload === 'object' && payload.data !== undefined) return unwrap(payload.data)
+  return payload
+}
+
+export function collectionFrom(raw, keys = []) {
+  if (Array.isArray(raw)) return raw
+  if (!raw || typeof raw !== 'object') return []
+  for (const key of keys) {
+    if (Array.isArray(raw[key])) return raw[key]
+  }
+  return []
+}
+
+export function toNumber(...values) {
+  for (const value of values) {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') continue
+    const number = Number(value)
+    if (Number.isFinite(number)) return number
+  }
+  return null
+}
+
+function text(...values) {
+  for (const value of values) {
+    if (value === null || value === undefined) continue
+    const result = String(value).trim()
+    if (result) return result
+  }
+  return ''
+}
+
+function flattenNumbers(value, prefix = '', target = {}) {
+  if (value === null || value === undefined) return target
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (prefix) target[prefix] = value
+    return target
+  }
+  if (Array.isArray(value) || typeof value !== 'object') return target
+  for (const [key, child] of Object.entries(value)) {
+    flattenNumbers(child, prefix ? `${prefix}.${key}` : key, target)
+  }
+  return target
+}
+
+function dayCode(value) {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'number') {
+    if (value === 0) return 'SU'
+    if (value >= 1 && value <= 7) return DAY_CODES[value - 1]
+    return ''
+  }
+
+  const raw = String(value).trim()
+  if (!raw) return ''
+  if (/^[0-9]$/.test(raw)) {
+    const numeric = Number(raw)
+    if (numeric === 0) return 'SU'
+    if (numeric >= 1 && numeric <= 7) return DAY_CODES[numeric - 1]
+  }
+  if (DAY_CODES.includes(raw.toUpperCase())) return raw.toUpperCase()
+  return ITALIAN_DAYS[raw.toLowerCase()] || ''
+}
+
+function normalizeDays(source) {
+  const list = Array.isArray(source)
+    ? source
+    : String(source || '')
+        .split(/[,;|\s]+/)
+        .filter(Boolean)
+  return DAY_CODES.filter((code) => list.map(dayCode).includes(code))
+}
+
+export function parseRRule(value) {
+  const result = { days: [], interval: 1, until: null, raw: value || '' }
+  if (!value) return result
+
+  String(value)
+    .replace(/^RRULE:/i, '')
+    .split(';')
+    .forEach((part) => {
+      const [rawKey, rawValue] = part.split('=')
+      if (!rawKey || !rawValue) return
+      const key = rawKey.toUpperCase()
+      if (key === 'BYDAY') result.days = normalizeDays(rawValue)
+      if (key === 'INTERVAL') result.interval = toNumber(rawValue) || 1
+      if (key === 'UNTIL') result.until = rawValue
+    })
+
+  return result
+}
+
+export function buildRRule(days = [], interval = 1) {
+  const selected = DAY_CODES.filter((code) => days.includes(code))
+  if (!selected.length) return ''
+  const parts = ['FREQ=WEEKLY']
+  const weeks = Math.max(1, Number(interval) || 1)
+  if (weeks > 1) parts.push(`INTERVAL=${weeks}`)
+  parts.push(`BYDAY=${selected.join(',')}`)
+  return parts.join(';')
+}
+
+const DAY_NUMBERS = { MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6, SU: 7 }
+
+function daysToNumbers(days = []) {
+  return DAY_CODES.filter((code) => days.includes(code))
+    .map((code) => DAY_NUMBERS[code])
+    .filter(Boolean)
+    .join(',')
+}
+
+export function buildAperturaPayload(form = {}) {
+  return {
+    nome: text(form.nome) || 'Apertura',
+    giorni_settimana: daysToNumbers(form.days),
+    intervallo_settimane: Math.max(1, Number(form.interval) || 1),
+    data_inizio: form.validFrom || todayISO(),
+    data_fine: form.validTo || null,
+    ora_inizio: form.oraInizio || null,
+    ora_fine: form.oraFine || null,
+    slot_minuti: toNumber(form.slot) ?? 5,
+    max_per_slot: toNumber(form.maxPerSlot) ?? 3,
+    attivo: true
+  }
+}
+
+export function buildEccezionePayload(form = {}) {
+  const cancelled = form.tipo === 'cancellata'
+  const date = form.date || todayISO()
+  return {
+    calendario: form.aperturaId || null,
+    data_originale: date,
+    tipo: form.tipo,
+    nuova_data: cancelled ? null : form.newDate || date,
+    nuova_ora_inizio: !cancelled && form.newStart ? form.newStart : null,
+    nuova_ora_fine: !cancelled && form.newEnd ? form.newEnd : null,
+    note: text(form.note) || null
+  }
+}
+
+const ASSISTITO_STATUS = {
+  attivo: { label: 'Attivo', classes: 'bg-green-1 text-green-9', color: 'green' },
+  sospeso: { label: 'Sospeso', classes: 'bg-amber-1 text-amber-10', color: 'amber' },
+  terminato: { label: 'Terminato', classes: 'bg-grey-3 text-grey-9', color: 'grey' },
+  in_valutazione: { label: 'In valutazione', classes: 'bg-blue-1 text-blue-9', color: 'blue' },
+  riaperto: { label: 'Riaperto', classes: 'bg-teal-1 text-teal-9', color: 'teal' }
+}
+
+const BOOKING_STATUS = {
+  attiva: { label: 'In attesa', classes: 'bg-blue-1 text-blue-9', color: 'blue', outcome: 'attesa' },
+  prenotata: { label: 'In attesa', classes: 'bg-blue-1 text-blue-9', color: 'blue', outcome: 'attesa' },
+  confermata: { label: 'Confermata', classes: 'bg-indigo-1 text-indigo-9', color: 'indigo', outcome: 'attesa' },
+  consegnato: { label: 'Consegnato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
+  consegnata: { label: 'Consegnato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
+  ritirata: { label: 'Ritirato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
+  ritirato: { label: 'Ritirato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
+  non_venuto: { label: 'Non venuto', classes: 'bg-red-1 text-red-9', color: 'red', outcome: 'non_venuto' },
+  non_ritirata: { label: 'Non ritirato', classes: 'bg-red-1 text-red-9', color: 'red', outcome: 'non_venuto' },
+  non_ritirato: { label: 'Non ritirato', classes: 'bg-red-1 text-red-9', color: 'red', outcome: 'non_venuto' },
+  annullata: { label: 'Annullata', classes: 'bg-grey-3 text-grey-9', color: 'grey', outcome: 'annullata' },
+  annullato: { label: 'Annullato', classes: 'bg-grey-3 text-grey-9', color: 'grey', outcome: 'annullato' }
+}
+
+export function statusInfo(kind, status) {
+  const key = String(status || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_')
+  const map = kind === 'assistito' ? ASSISTITO_STATUS : BOOKING_STATUS
+  if (map[key]) return map[key]
+  return {
+    label: key ? capitalize(key) : 'Non indicato',
+    classes: 'bg-grey-3 text-grey-9',
+    color: 'grey',
+    outcome: key || 'unknown'
+  }
+}
+
+function normalizeVolontario(value) {
+  if (!value) return null
+  if (typeof value === 'string') return { email: value }
+  return {
+    id: value.id || null,
+    email: text(value.email, value.mail, value.user_email),
+    nome: text(
+      value.nome,
+      [value.first_name, value.last_name].filter(Boolean).join(' ')
+    )
+  }
+}
+
+export function normalizeAssistitoRef(value) {
+  if (!value) return null
+  if (typeof value === 'string') return { id: value, codice: '', referente: '' }
+
+  const referente = text(
+    value.nome_referente,
+    value.denominazione,
+    [value.nome, value.cognome].filter(Boolean).join(' '),
+    value.referente?.nome,
+    value.referente?.denominazione
+  )
+
+  return {
+    id: value.id || null,
+    codice: text(value.codice, value.codice_esterno, value.codice_assistito, value.code),
+    referente,
+    tipo: text(value.tipo, value.tipo_nucleo),
+    stato: text(value.stato, value.status),
+    indirizzo: text(
+      value.indirizzo,
+      [value.via, value.cap, value.citta].filter(Boolean).join(' '),
+      value.contatto?.indirizzo
+    ),
+    telefono: text(
+      value.telefono,
+      value.phone,
+      value.cellulare,
+      value.contatto?.telefono,
+      Array.isArray(value.contatti)
+        ? value.contatti.map((contatto) => contatto?.telefono).find(Boolean)
+        : ''
+    ),
+    zona: text(value.zona),
+    note: text(value.note),
+    dataInizio: value.data_inizio || value.dataInizio || null,
+    ultimoRitiro:
+      value.ultimo_ritiro ||
+      value.ultima_consegna ||
+      value.last_pickup ||
+      value.ultimo_ritiro_data ||
+      null
+  }
+}
+
+export function normalizeAssistito(item) {
+  if (!item) return null
+  const base = normalizeAssistitoRef(item)
+  const ultimoRitiro = base.ultimoRitiro
+  return {
+    ...base,
+    ultimoRitiro:
+      ultimoRitiro && typeof ultimoRitiro === 'object'
+        ? ultimoRitiro.timestamp || ultimoRitiro.data || ultimoRitiro.date || null
+        : ultimoRitiro
+  }
+}
+
+export function normalizeBooking(item) {
+  if (!item) return null
+  const rawStatus = text(
+    item.esito,
+    item.consegna?.esito,
+    item.stato,
+    item.status
+  )
+  const info = statusInfo('booking', rawStatus)
+  return {
+    id: item.id || item.prenotazione_id || null,
+    time: formatTime(
+      item.time || item.ora || item.slot_inizio || item.slot?.time || item.turno?.ora_inizio
+    ),
+    assistito: normalizeAssistitoRef(item.assistito),
+    volontario: normalizeVolontario(item.volontario || item.volunteer || item.email_volontario),
+    stato: rawStatus,
+    statusInfo: info,
+    outcome: info.outcome,
+    note: text(item.note, item.motivo, item.consegna?.motivo)
+  }
+}
+
+export function normalizeOverview(payload) {
+  const raw = unwrap(payload) || {}
+  const next = raw.prossimo_turno || raw.next_shift || raw.prossimoTurno || null
+  return {
+    assistitiAttivi: toNumber(
+      raw.assistiti_attivi,
+      raw.assistiti?.attivi,
+      raw.assistitiAttivi
+    ),
+    prenotazioniOggi: toNumber(
+      raw.prenotazioni_oggi,
+      raw.prenotazioni?.oggi,
+      raw.prenotazioniOggi
+    ),
+    prossimoTurno: next
+      ? {
+          date: next.date || next.data || null,
+          booked: toNumber(next.booked, next.prenotati, next.prenotazioni),
+          max: toNumber(next.max, next.capienza, next.capienza_max)
+        }
+      : null,
+    daRicontattare: toNumber(raw.da_ricontattare, raw.daRicontattare)
+  }
+}
+
+export function normalizeDistribution(payload) {
+  const raw = unwrap(payload) || {}
+  const list = collectionFrom(raw, ['bookings', 'prenotazioni', 'items', 'results'])
+  return {
+    date: typeof raw.date === 'string' ? raw.date : null,
+    bookings: list.map(normalizeBooking).filter(Boolean)
+  }
+}
+
+export function normalizeAssistiti(payload) {
+  const raw = unwrap(payload)
+  return collectionFrom(raw, ['assistiti', 'items', 'results'])
+    .map(normalizeAssistito)
+    .filter(Boolean)
+}
+
+export function normalizeApertura(item) {
+  if (!item) return null
+  const rrule = text(item.rrule, item.rrule_string, item.recurrence)
+  const parsed = parseRRule(rrule)
+  const days = normalizeDays(
+    item.giorni_settimana || item.weekdays || item.giorni || parsed.days
+  )
+  return {
+    id: item.id || null,
+    nome: text(item.nome, item.name) || 'Apertura',
+    rrule,
+    days,
+    interval: toNumber(
+      item.intervallo_settimane,
+      item.interval_weeks,
+      item.interval,
+      parsed.interval
+    ) || 1,
+    timezone: text(item.timezone, item.fuso) || 'Europe/Rome',
+    oraInizio: item.ora_inizio || item.oraInizio || item.start_time || null,
+    oraFine: item.ora_fine || item.oraFine || item.end_time || null,
+    slot: toNumber(
+      item.duration_min,
+      item.slot_minuti,
+      item.slot_minutes,
+      item.slot_duration_min
+    ),
+    maxPerSlot: toNumber(
+      item.max_per_slot,
+      item.max_slot,
+      item.capienza_slot,
+      item.max_perSlot
+    ),
+    validFrom: item.valid_from || item.data_inizio || item.start_date || null,
+    validTo: item.valid_to || item.data_fine || item.end_date || null,
+    attivo: item.attivo !== false && item.attivo !== 0 && item.active !== false
+  }
+}
+
+export function normalizeEccezione(item) {
+  if (!item) return null
+  const calendar = item.calendario
+  return {
+    id: item.id || null,
+    calendarioId: typeof calendar === 'object' ? calendar?.id || null : calendar || null,
+    calendarioNome:
+      typeof calendar === 'object'
+        ? text(calendar?.nome, calendar?.name)
+        : text(item.calendario_nome),
+    occurrenceDate:
+      item.occurrence_date ||
+      item.data_occorrenza ||
+      item.data_originale ||
+      item.data ||
+      item.date ||
+      null,
+    tipo: text(item.tipo, item.type),
+    newDate: item.nuova_data || item.new_date || null,
+    newStart: item.nuova_ora_inizio || item.new_start || item.nuovo_inizio || null,
+    newEnd: item.nuova_ora_fine || item.new_end || item.nuovo_fine || null,
+    note: text(item.note, item.nota)
+  }
+}
+
+export function normalizeCalendar(payload) {
+  const raw = unwrap(payload)
+  const apertures = Array.isArray(raw)
+    ? raw
+    : collectionFrom(raw, [
+        'aperture',
+        'calendars',
+        'calendari',
+        'calendario_aperture',
+        'regole',
+        'rules',
+        'items'
+      ])
+  const exceptions = Array.isArray(raw)
+    ? []
+    : collectionFrom(raw, ['eccezioni', 'eccezioni_calendario', 'exceptions', 'items_eccezioni'])
+  const source = raw && !Array.isArray(raw) ? raw : {}
+  return {
+    aperture: apertures.map(normalizeApertura).filter(Boolean),
+    eccezioni: exceptions.map(normalizeEccezione).filter(Boolean),
+    whatsapp: text(source.whatsapp, source.numero_whatsapp, source.telefono)
+  }
+}
+
+export function normalizePrenotazioniStorico(payload) {
+  const raw = unwrap(payload)
+  return collectionFrom(raw, ['prenotazioni', 'items', 'results']).map((item) => ({
+    id: item.id,
+    date: item.turno?.data || item.data || item.slot_inizio || null,
+    time: formatTime(item.time || item.slot_inizio || item.turno?.ora_inizio),
+    stato: text(item.stato, item.status),
+    canale: text(item.canale, item.channel),
+    statusInfo: statusInfo('booking', text(item.stato, item.status))
+  }))
+}
+
+export function normalizeConsegneStorico(payload) {
+  const raw = unwrap(payload)
+  return collectionFrom(raw, ['consegne', 'items', 'results']).map((item) => ({
+    id: item.id,
+    date: item.turno?.data || item.timestamp || item.data || null,
+    time: formatTime(item.timestamp || item.data),
+    esito: text(item.esito, item.outcome),
+    motivo: text(item.motivo, item.reason),
+    statusInfo: statusInfo('booking', text(item.esito, item.outcome))
+  }))
+}
+
+export function normalizeStats(payload) {
+  const raw = unwrap(payload) || {}
+  const flat = flattenNumbers(raw)
+  const consumed = new Set()
+
+  function pick(...paths) {
+    for (const path of paths) {
+      if (Object.prototype.hasOwnProperty.call(flat, path)) {
+        consumed.add(path)
+        return flat[path]
+      }
+    }
+    return null
+  }
+
+  const attivi = pick(
+    'assistiti_attivi',
+    'assistiti.per_stato.attivo',
+    'assistiti.attivi',
+    'attivi',
+    'totale_assistiti_attivi'
+  )
+  const sospesi = pick('assistiti_sospesi', 'assistiti.per_stato.sospeso', 'assistiti.sospesi', 'sospesi')
+  const terminati = pick(
+    'assistiti_terminati',
+    'assistiti.per_stato.terminato',
+    'assistiti.terminati',
+    'terminati'
+  )
+  const valutazione = pick(
+    'assistiti_in_valutazione',
+    'assistiti.per_stato.in_valutazione',
+    'assistiti.in_valutazione',
+    'in_valutazione'
+  )
+  const prenotazioni = pick(
+    'prenotazioni_oggi',
+    'prenotazioni.totale',
+    'prenotazioni.attive_future',
+    'prenotazioni.totali',
+    'prenotazioni_attive',
+    'prenotazioni'
+  )
+  const consegnati = pick(
+    'consegnati',
+    'consegne.per_esito.consegnato',
+    'consegne.consegnati',
+    'consegne.consegnate',
+    'esiti.consegnati',
+    'distribuzione.consegnati'
+  )
+  const nonVenuti = pick(
+    'non_venuti',
+    'consegne.per_esito.non_venuto',
+    'consegne.non_venuti',
+    'esiti.non_venuti',
+    'distribuzione.non_venuti'
+  )
+  const ricontattare = pick('da_ricontattare', 'ricontattare')
+  const documentiScaduti = pick('documenti_scaduti', 'documenti.scaduti')
+  const tassoRaw = pick('tasso_presenza', 'presenza.tasso', 'percentuale_presenza', 'presenza.percentuale')
+  const tasso = tassoRaw == null
+    ? null
+    : tassoRaw <= 1
+      ? Math.round(tassoRaw * 1000) / 10
+      : tassoRaw
+
+  const tiles = []
+  const addTile = (key, label, value, icon, color, options = {}) => {
+    if (value == null) return
+    tiles.push({ key, label, value, icon, color, ...options })
+  }
+
+  addTile('attivi', 'Assistiti attivi', attivi, 'groups', 'teal', { to: '/assistiti' })
+  addTile('sospesi', 'Assistiti sospesi', sospesi, 'pause_circle', 'amber')
+  addTile('terminati', 'Assistiti terminati', terminati, 'inventory_2', 'grey')
+  addTile('valutazione', 'In valutazione', valutazione, 'hourglass_top', 'blue')
+  addTile('prenotazioni', 'Prenotazioni', prenotazioni, 'event_available', 'indigo', {
+    to: '/distribuzione'
+  })
+  addTile('consegnati', 'Consegnati', consegnati, 'check_circle', 'green')
+  addTile('nonVenuti', 'Non venuti', nonVenuti, 'person_off', 'red')
+  addTile('ricontattare', 'Da ricontattare', ricontattare, 'support_agent', 'deep-orange', {
+    to: '/assistiti'
+  })
+  addTile('documenti', 'Documenti scaduti', documentiScaduti, 'warning', 'orange')
+  addTile('tasso', 'Tasso di presenza', tasso, 'percent', 'teal', { unit: '%' })
+
+  const assistitiItems = [
+    { label: 'Attivi', value: attivi, color: 'teal' },
+    { label: 'Sospesi', value: sospesi, color: 'amber' },
+    { label: 'Terminati', value: terminati, color: 'grey-6' },
+    { label: 'In valutazione', value: valutazione, color: 'blue' }
+  ].filter((item) => item.value != null && item.value >= 0)
+  const assistitiTotal = assistitiItems.reduce((sum, item) => sum + item.value, 0)
+
+  const esitiItems = [
+    { label: 'Consegnati', value: consegnati, color: 'green' },
+    { label: 'Non venuti', value: nonVenuti, color: 'red' }
+  ].filter((item) => item.value != null && item.value >= 0)
+  const esitiTotal = esitiItems.reduce((sum, item) => sum + item.value, 0)
+
+  const extras = Object.entries(flat)
+    .filter(([path]) => !consumed.has(path))
+    .filter(([path]) => !/\.id$|^id$/.test(path))
+    .slice(0, 8)
+    .map(([path, value]) => ({ key: path, label: humanizeKey(path), value }))
+
+  return {
+    tiles,
+    assistiti: {
+      total: assistitiTotal,
+      items: assistitiItems.map((item) => ({
+        ...item,
+        percent: assistitiTotal > 0 ? (item.value / assistitiTotal) * 100 : 0
+      }))
+    },
+    esiti: {
+      total: esitiTotal,
+      items: esitiItems.map((item) => ({
+        ...item,
+        percent: esitiTotal > 0 ? (item.value / esitiTotal) * 100 : 0
+      }))
+    },
+    extras,
+    hasData: tiles.length > 0 || extras.length > 0
+  }
+}
+
+export function apiErrorMessage(error, fallback = 'Si è verificato un errore. Riprova.') {
+  const data = error?.response?.data
+  return (
+    data?.errors?.[0]?.message ||
+    data?.message ||
+    data?.error ||
+    error?.message ||
+    fallback
+  )
+}

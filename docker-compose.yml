@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-banco}
+      POSTGRES_USER: ${DB_USER:-banco}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD richiesto in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - banco_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-banco} -d ${DB_DATABASE:-banco}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  directus:
+    image: directus/directus:11.17.4
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8057:8055"
+    environment:
+      KEY: ${DIRECTUS_KEY:?DIRECTUS_KEY richiesto in .env}
+      SECRET: ${DIRECTUS_SECRET:?DIRECTUS_SECRET richiesto in .env}
+      DB_CLIENT: pg
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-banco}
+      DB_USER: ${DB_USER:-banco}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD richiesto in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL richiesto in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD richiesto in .env}
+      PUBLIC_URL: ${PUBLIC_URL:-http://banco.57.131.50.250.nip.io}
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://banco.57.131.50.250.nip.io,http://localhost:9030}
+      WEBSOCKETS_ENABLED: "true"
+      TELEMETRY: "false"
+    volumes:
+      - ./directus/uploads:/directus/uploads
+      - ./directus/extensions:/directus/extensions
+      - ./directus/templates:/directus/templates
+
+volumes:
+  banco_db_data:

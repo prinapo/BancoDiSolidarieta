@@ -1,0 +1,119 @@
+# BancoDiSolidarieta — Docker Compose di produzione.
+#
+# Uso:
+#   cp .env.prod.example .env.prod
+#   # compilare .env.prod con valori reali (mai committare)
+#   npm ci && npm run build
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
+#
+# Directus non pubblica porte sull'host: è raggiungibile solo dalla rete
+# interna del compose. Il servizio "web" (nginx) è l'unico esposto, in
+# loopback, per l'nginx dell'host:
+#   127.0.0.1:9030 -> SPA + /api
+#   127.0.0.1:8057 -> API Directus/Studio (percorsi già senza prefisso /api)
+#
+# Le variabili obbligatorie arrivano da .env.prod tramite --env-file.
+# Senza --env-file i valori restano vuoti e lo stack non parte: è voluto.
+
+name: ${COMPOSE_PROJECT_NAME:-banco}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16.9-alpine
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-banco}
+      POSTGRES_USER: ${DB_USER:-banco}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - banco_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - internal
+    logging: *default-logging
+
+  directus:
+    image: directus/directus:11.17.4
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.prod
+    environment:
+      KEY: ${DIRECTUS_KEY:-}
+      SECRET: ${DIRECTUS_SECRET:-}
+      DB_CLIENT: pg
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-banco}
+      DB_USER: ${DB_USER:-banco}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      WEBSOCKETS_ENABLED: "true"
+      TELEMETRY: "false"
+      EXTENSIONS_AUTO_RELOAD: "false"
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - ./directus/uploads:/directus/uploads
+      - ./directus/extensions:/directus/extensions:ro
+      - ./directus/templates:/directus/templates:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8055/server/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+    networks:
+      - internal
+    logging: *default-logging
+
+  web:
+    image: nginx:1.27.5-alpine
+    restart: unless-stopped
+    depends_on:
+      directus:
+        condition: service_healthy
+    ports:
+      - "${WEB_SPA_BIND:-127.0.0.1:9030}:80"
+      - "${WEB_API_BIND:-127.0.0.1:8057}:8080"
+    volumes:
+      - ./dist/spa:/usr/share/nginx/html:ro
+      - ./deploy/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+    logging: *default-logging
+
+volumes:
+  banco_db_data:
+
+networks:
+  internal:
+    driver: bridge
