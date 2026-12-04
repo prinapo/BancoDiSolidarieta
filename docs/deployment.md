@@ -18,8 +18,8 @@ Directus:
 
 | Ambiente | Backend |
 |---|---|
-| Sviluppo | **questa VPS** — `https://banco.57.131.50.250.nip.io/api` (temporaneo) |
-| Produzione | **altra VPS** — `https://api.volontari.bdsgp2.org` (da attivare) |
+| Sviluppo | **questa VPS** — `https://api-dev.bdsgp2.org` |
+| Produzione | **altra VPS** — `https://api.bdsgp2.org` (da attivare) |
 
 Il frontend di sviluppo è già collegato al Directus di questa VPS. Il frontend
 di produzione userà il Directus della VPS di produzione; finché quel backend non
@@ -28,11 +28,11 @@ esiste, il sito di produzione non avrà dati.
 `VITE_API_URL` di sviluppo è quindi:
 
 ```env
-VITE_API_URL=https://banco.57.131.50.250.nip.io/api
+VITE_API_URL=https://api-dev.bdsgp2.org
 ```
 
-Quando sarà disponibile un hostname API dedicato (es. `api.bdsgp2.org`),
-sostituirlo in `.env.development` e rifare il build. Il frontend non richiede
+Il frontend di sviluppo usa `https://api-dev.bdsgp2.org`.
+Per la produzione usare `https://api.bdsgp2.org`. Il frontend non richiede
 modifiche al codice.
 
 CORS del Directus di sviluppo deve includere:

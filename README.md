@@ -56,8 +56,8 @@ deploy/              nginx, produzione
 
 Domini:
 
-- sviluppo: `development.bdsgp2.org` → Directus su questa VPS (`https://banco.57.131.50.250.nip.io/api`)
-- produzione: `volontari.bdsgp2.org` → Directus su un'altra VPS (`https://api.volontari.bdsgp2.org`, da attivare)
+- sviluppo: `development.bdsgp2.org` → Directus su questa VPS (`https://api-dev.bdsgp2.org`)
+- produzione: `volontari.bdsgp2.org` → Directus su un'altra VPS (`https://api.bdsgp2.org`, da attivare)
 
 ```bash
 cp .env.ftp.example .env.ftp
