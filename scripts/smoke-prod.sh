@@ -4,12 +4,14 @@
 # Uso:
 #   BASE_URL=https://banco.example.org ./scripts/smoke-prod.sh
 #
-# Verifica HTTP 200 su /, /prenota e /api/server/health.
+# Verifica HTTP 200 su /, /prenota e sull'health Directus.
 # Variabili:
-#   BASE_URL        URL base (default: http://127.0.0.1:9030)
-#   RETRIES         tentativi per endpoint (default: 5)
-#   RETRY_DELAY     secondi tra i tentativi (default: 2)
-#   SMOKE_INSECURE  1 per accettare certificati self-signed (solo test)
+#   BASE_URL             URL base (default: http://127.0.0.1:9030)
+#   SMOKE_HEALTH_PATH    default /server/health (usa /api/server/health se
+#                        l'API è dietro il prefisso /api)
+#   RETRIES              tentativi per endpoint (default: 5)
+#   RETRY_DELAY          secondi tra i tentativi (default: 2)
+#   SMOKE_INSECURE       1 per accettare certificati self-signed (solo test)
 
 set -Eeuo pipefail
 
@@ -17,7 +19,8 @@ BASE_URL="${BASE_URL:-http://127.0.0.1:9030}"
 BASE_URL="${BASE_URL%/}"
 RETRIES="${RETRIES:-5}"
 RETRY_DELAY="${RETRY_DELAY:-2}"
-PATHS=("/" "/prenota" "/api/server/health")
+HEALTH_PATH="${SMOKE_HEALTH_PATH:-/server/health}"
+PATHS=("/" "/prenota" "$HEALTH_PATH")
 
 [[ "$RETRIES" =~ ^[0-9]+$ ]] && (( RETRIES > 0 )) || {
   printf 'RETRIES deve essere un intero > 0\n' >&2

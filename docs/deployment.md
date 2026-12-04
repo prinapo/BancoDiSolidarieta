@@ -9,10 +9,22 @@
 | Sviluppo | `development.bdsgp2.org` |
 | Produzione | `volontari.bdsgp2.org` |
 
-Il dominio definitivo è stato creato. Il backend Directus può stare sulla VPS
-IONOS e il frontend essere caricato via FTP sull'hosting dei due domini. In quel
-caso `VITE_API_URL` deve puntare all'URL pubblico di Directus (es.
-`https://api.bdsgp2.org`), non a `/api` relativo.
+I domini sono:
+
+- `https://development.bdsgp2.org`
+- `https://volontari.bdsgp2.org`
+
+`VITE_API_URL` usa il dominio **senza** suffisso `/api`:
+
+```env
+VITE_API_URL=https://development.bdsgp2.org
+VITE_API_URL=https://volontari.bdsgp2.org
+```
+
+Se Directus è su un host separato, sostituire con l'URL pubblico di quel
+backend. Se è sullo stesso dominio, nginx deve inoltrare `/auth`, `/items`,
+`/banco-api`, `/server`, `/admin` e gli altri path Directus al backend, e
+servire la SPA per le altre route.
 
 ## Deploy della SPA via FTP
 
@@ -147,8 +159,10 @@ sudo systemctl reload nginx
 sudo certbot --nginx -d esempio.org
 ```
 
-L'nginx dell'host inoltra `/` a `127.0.0.1:9030`, `/api/` e `/admin` a
-`127.0.0.1:8057`.
+Se Directus è sullo stesso dominio, l'nginx dell'host inoltra i path API
+(`/auth`, `/items`, `/banco-api`, `/server`, `/admin`, ...) a
+`127.0.0.1:8057` e serve la SPA per le altre route. In alternativa, usare un
+host separato per il backend e impostarlo in `VITE_API_URL`.
 
 ## 7. Backup
 
@@ -163,11 +177,11 @@ Dettagli in [`operations.md`](operations.md).
 ## 8. Collaudo
 
 ```bash
-BASE_URL=https://esempio.org ./scripts/smoke-prod.sh
+BASE_URL=https://development.bdsgp2.org ./scripts/smoke-prod.sh
 ```
 
-Verifica HTTP 200 su `/`, `/prenota`, `/api/server/health`. Poi collaudare a
-mano:
+Verifica HTTP 200 su `/`, `/prenota`, `/server/health`. Se l'API è dietro
+`/api`, usare `SMOKE_HEALTH_PATH=/api/server/health`. Poi collaudare a mano:
 
 - prenotazione con email;
 - email non censita → notifica admin;

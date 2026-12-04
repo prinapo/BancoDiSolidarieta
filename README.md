@@ -64,7 +64,7 @@ cp .env.ftp.example .env.ftp
 # compilare FTP_DEV_* e FTP_PROD_*
 cp .env.development.example .env.development
 cp .env.production.example .env.production
-# impostare VITE_API_URL sull'URL pubblico di Directus
+# impostare VITE_API_URL sul dominio, senza /api
 
 npm run deploy:init:dev
 npm run release:dev
