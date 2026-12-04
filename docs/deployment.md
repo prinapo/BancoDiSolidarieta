@@ -161,6 +161,8 @@ curl -fsS http://127.0.0.1:8057/server/health
 
 ```bash
 node scripts/bootstrap.mjs
+# migrazione per prenotazioni senza famiglia e delegati
+node scripts/migrate-booking-flow.mjs
 # solo dati finti in dev; in produzione NON eseguire il seed demo
 ```
 

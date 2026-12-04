@@ -117,12 +117,13 @@
             <div class="col" style="min-width: 0">
               <div class="row items-center q-gutter-sm">
                 <span class="text-subtitle1 text-weight-bold text-grey-9">
-                  {{ booking.assistito?.codice || 'Codice non disponibile' }}
+                  {{ booking.assistito?.codice || 'Famiglia da associare' }}
                 </span>
+                <q-badge v-if="!booking.assistito?.id" color="orange-8" label="da associare" />
                 <StatusBadge :status="booking.stato" />
               </div>
               <div class="text-body2 text-grey-9 q-mt-xs">
-                {{ booking.assistito?.referente || 'Referente non disponibile' }}
+                {{ booking.assistito?.referente || 'Da associare al ritiro' }}
               </div>
               <div
                 v-if="booking.volontario?.nome || booking.volontario?.email"
@@ -166,6 +167,10 @@
             <div class="text-caption text-grey-7">
               Esito registrato: {{ booking.statusInfo?.label || booking.stato }}
             </div>
+            <div v-if="booking.ritiratoDa" class="text-caption text-grey-7 q-mt-xs">
+              Ritirato da: {{ booking.ritiratoDa }}
+              <q-badge v-if="booking.delegato" color="orange-8" label="delegato" class="q-ml-xs" />
+            </div>
           </q-card-section>
         </q-card>
       </div>
@@ -184,6 +189,36 @@
             </span>
             <span v-if="selectedBooking?.time"> · ore {{ selectedBooking.time }}</span>
           </div>
+        </q-card-section>
+
+        <q-card-section v-if="selectedAction === 'consegnato'" class="q-pt-none">
+          <q-select
+            v-if="!selectedBooking?.assistito?.id"
+            v-model="selectedAssistitoId"
+            :options="assistitoOptions"
+            option-label="label"
+            option-value="value"
+            emit-value
+            map-options
+            outlined
+            label="Famiglia da associare"
+            hint="Il volontario chiede la famiglia al ritiro"
+            :error="Boolean(checkinFormError)"
+            :error-message="checkinFormError"
+          />
+          <div v-else class="text-body2 text-grey-8 q-mb-md">
+            Famiglia: <strong>{{ selectedBooking.assistito.codice }}</strong>
+            <span v-if="selectedBooking.assistito.referente"> · {{ selectedBooking.assistito.referente }}</span>
+          </div>
+
+          <q-input
+            v-model="ritiratoDa"
+            label="Chi ritira (opzionale)"
+            outlined
+            maxlength="255"
+            hint="Es. figlio, amico, delegato"
+          />
+          <q-checkbox v-model="delegato" label="Ritiro effettuato da un delegato" class="q-mt-sm" />
         </q-card-section>
 
         <q-card-section v-if="selectedAction === 'non_venuto'" class="q-pt-none">
@@ -240,8 +275,19 @@ const confirmOpen = ref(false)
 const selectedBooking = ref(null)
 const selectedAction = ref('consegnato')
 const motivo = ref('')
+const selectedAssistitoId = ref('')
+const ritiratoDa = ref('')
+const delegato = ref(false)
+const checkinFormError = ref('')
 
 const counts = computed(() => store.distributionCounts)
+
+const assistitoOptions = computed(() =>
+  (store.assistiti || []).map((assistito) => ({
+    label: `${assistito.codice || '—'} — ${assistito.referente || 'Senza nome'}`,
+    value: assistito.id
+  }))
+)
 
 const filteredBookings = computed(() => {
   const bookings = store.distribution.bookings || []
@@ -272,6 +318,10 @@ function openConfirm(booking, action) {
   selectedBooking.value = booking
   selectedAction.value = action
   motivo.value = ''
+  selectedAssistitoId.value = booking.assistito?.id || ''
+  ritiratoDa.value = ''
+  delegato.value = false
+  checkinFormError.value = ''
   confirmOpen.value = true
 }
 
@@ -284,10 +334,18 @@ function closeConfirm() {
 
 async function confirmCheckin() {
   if (!selectedBooking.value) return
+  if (selectedAction.value === 'consegnato' && !selectedAssistitoId.value) {
+    checkinFormError.value = 'Seleziona la famiglia prima di consegnare il pacco.'
+    return
+  }
+
   const success = await store.checkin({
     bookingId: selectedBooking.value.id,
     esito: selectedAction.value,
-    motivo: motivo.value.trim() || null
+    motivo: motivo.value.trim() || null,
+    assistitoId: selectedAssistitoId.value || null,
+    ritiratoDa: ritiratoDa.value.trim() || null,
+    delegato: delegato.value
   })
   if (!success) return
   Notify.create({
@@ -307,6 +365,7 @@ watch(date, (value) => {
 
 onMounted(() => {
   store.loadDistribution(date.value)
+  if (!store.assistiti.length) store.loadAssistiti()
 })
 </script>
 

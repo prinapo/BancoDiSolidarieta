@@ -20,7 +20,8 @@
     "deploy:init:dev": "node scripts/deploy-init.mjs --env development",
     "deploy:init:prod": "node scripts/deploy-init.mjs --env production",
     "rollback:dev": "node scripts/rollback.mjs --env development",
-    "rollback:prod": "node scripts/rollback.mjs --env production"
+    "rollback:prod": "node scripts/rollback.mjs --env production",
+    "migrate:booking-flow": "node scripts/migrate-booking-flow.mjs"
   },
   "dependencies": {
     "@quasar/extras": "^2.0.4",

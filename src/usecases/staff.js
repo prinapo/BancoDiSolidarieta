@@ -20,11 +20,11 @@ export async function loadDistribution(date = todayISO()) {
   return normalizeDistribution(await staffService.getDistribution(date))
 }
 
-export async function registerCheckin({ bookingId, esito, motivo }) {
+export async function registerCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato }) {
   if (!bookingId || !['consegnato', 'non_venuto'].includes(esito)) {
     throw new Error('Dati del check-in non validi.')
   }
-  await staffService.sendCheckin({ bookingId, esito, motivo })
+  await staffService.sendCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato })
 }
 
 export async function loadAssistiti() {

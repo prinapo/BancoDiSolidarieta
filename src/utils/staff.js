@@ -286,6 +286,9 @@ export function normalizeBooking(item) {
     stato: rawStatus,
     statusInfo: info,
     outcome: info.outcome,
+    consegna: item.consegna || null,
+    ritiratoDa: text(item.consegna?.ritirato_da, item.ritirato_da),
+    delegato: Boolean(item.consegna?.delegato ?? item.delegato),
     note: text(item.note, item.motivo, item.consegna?.motivo)
   }
 }

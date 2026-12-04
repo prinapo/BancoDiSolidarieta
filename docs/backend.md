@@ -51,8 +51,8 @@ Collezioni create:
 | `assegnazioni` | `id`, `volontario`, `assistito`, `ruolo` |
 | `calendario_aperture` | `id`, `nome`, `giorni_settimana`, `intervallo_settimane`, `data_inizio`, `data_fine`, `ora_inizio`, `ora_fine`, `slot_minuti`, `max_per_slot`, `attivo` |
 | `eccezioni_calendario` | `id`, `calendario`, `data_originale`, `tipo`, `nuova_data`, `nuova_ora_inizio`, `nuova_ora_fine`, `note` |
-| `prenotazioni` | `id`, `assistito`, `volontario`, `data`, `ora_inizio`, `ora_fine`, `email_inserita`, `stato`, `canale`, `note`, `sostituisce`, `date_created` |
-| `consegne` | `id`, `prenotazione`, `assistito`, `data`, `esito`, `motivo`, `operatore`, `note` |
+| `prenotazioni` | `id`, `assistito` (nullable), `volontario`, `data`, `ora_inizio`, `ora_fine`, `email_inserita`, `stato`, `canale`, `note`, `sostituisce`, `date_created` |
+| `consegne` | `id`, `prenotazione`, `assistito` (nullable), `data`, `esito`, `motivo`, `operatore`, `ritirato_da`, `delegato`, `note` |
 | `notifiche_email` | `id`, `destinatario`, `oggetto`, `corpo`, `stato`, `date_created` |
 | `impostazioni` | `id`, `chiave` (unique), `valore` |
 
@@ -134,7 +134,9 @@ Regole applicate:
 - una sola prenotazione attiva per assistito: la nuova annulla la precedente;
 - email sconosciuta → volontario `da_verificare` + notifica simulata all'admin;
 - assistito non attivo → `409`;
-- per un volontario noto con assegnazioni, l'assistito deve essere assegnato.
+- per un volontario noto con assegnazioni, l'assistito deve essere assegnato se il codice è indicato;
+- senza codice famiglia la prenotazione nasce `da_associare` e può essere associata al check-in;
+- il check-in può registrare `ritirato_da` e `delegato`.
 
 ### Staff
 
@@ -144,7 +146,7 @@ Richiedono `Authorization: Bearer <access_token>`.
 |---|---|---|
 | GET | `/banco-api/staff/overview` | Contatori e prossimo turno |
 | GET | `/banco-api/staff/distribution?date=YYYY-MM-DD` | Prenotazioni del giorno |
-| POST | `/banco-api/staff/checkin` | `{ booking_id, esito, motivo }`, idempotente |
+| POST | `/banco-api/staff/checkin` | `{ booking_id, esito, motivo, assistito_id, ritirato_da, delegato }`, idempotente |
 | GET | `/banco-api/staff/assistiti` | Anagrafica + ultimo ritiro |
 | GET | `/banco-api/staff/calendar` | Calendari, eccezioni e prossime aperture |
 | GET | `/banco-api/staff/stats` | Contatori dashboard |

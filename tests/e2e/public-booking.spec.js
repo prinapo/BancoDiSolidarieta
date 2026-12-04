@@ -72,10 +72,8 @@ test.describe('Prenotazione pubblica', () => {
     await page.getByRole('button', { name: 'Continua' }).click()
 
     // Email non censita: la UI chiede il codice assistito.
-    await expect(
-      page.getByText('Email non ancora registrata: inserisci il codice assistito.')
-    ).toBeVisible()
-    await page.getByLabel('Codice assistito').fill('FAM-008')
+    await expect(page.locator('#app').getByText(/Email non ancora registrata/).first()).toBeVisible()
+    await page.getByLabel(/Codice assistito/).fill('FAM-008')
 
     // Seleziona esplicitamente il primo giorno e il primo slot libero.
     await page.locator('.day-btn').first().click()

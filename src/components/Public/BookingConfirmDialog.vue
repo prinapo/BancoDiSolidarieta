@@ -38,7 +38,7 @@
           </div>
           <div class="summary-row">
             <dt>Assistito</dt>
-            <dd>{{ assistitoLabel(assistito) || '—' }}</dd>
+            <dd>{{ assistitoLabel(assistito) || 'Famiglia da associare al ritiro' }}</dd>
           </div>
         </dl>
 

@@ -228,7 +228,7 @@
               Verifica dell'email in corso…
             </div>
             <div v-else class="text-caption text-brown-10 q-mt-xs">
-              Email non ancora registrata: inserisci il codice assistito.
+              Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.
             </div>
           </div>
           <q-btn
@@ -251,7 +251,7 @@
           Chi ritira
         </h2>
         <p class="text-caption text-grey-7 q-mb-md">
-          Seleziona l'assistito per cui stai prenotando.
+          Se conosci l'assistito selezionalo. Altrimenti il banco assocerà la famiglia al ritiro.
         </p>
 
         <template v-if="hasAssignedAssistiti">
@@ -264,6 +264,7 @@
             emit-value
             map-options
             label="Assistito assegnato"
+            clearable
             outlined
             color="teal-9"
             :error="Boolean(assistitoError)"
@@ -275,7 +276,7 @@
             </template>
           </q-select>
           <p class="text-caption text-grey-7 q-mt-sm q-mb-none">
-            Vedrai solo gli assistiti a te assegnati.
+            Puoi lasciare vuoto se non conosci la famiglia: il banco la assocerà al ritiro.
           </p>
         </template>
 
@@ -283,7 +284,7 @@
           <q-input
             ref="assistitoInput"
             v-model="manualCode"
-            label="Codice assistito"
+            label="Codice assistito (opzionale)"
             placeholder="es. FAM-001"
             outlined
             color="teal-9"
@@ -299,7 +300,7 @@
             </template>
           </q-input>
           <p class="text-caption text-grey-7 q-mt-sm q-mb-none">
-            Lo trovi sul modulo del banco. Se non lo conosci, contatta i volontari.
+            Se non lo conosci, lascia vuoto: il banco assocerà la famiglia al ritiro.
           </p>
         </template>
       </q-card>
@@ -433,7 +434,7 @@ const activeBookingDayLabel = computed(() => {
 })
 
 const activeBookingAssistitoLabel = computed(() =>
-  assistitoLabel(store.existingBooking?.assistito)
+  assistitoLabel(store.existingBooking?.assistito) || 'Famiglia da associare al ritiro'
 )
 
 function ensureSelectedDate() {
@@ -528,7 +529,7 @@ async function submitEmail() {
         type: store.volunteer ? 'positive' : 'info',
         message: store.volunteer
           ? 'Email riconosciuta. Scegli giorno e orario.'
-          : 'Email non ancora registrata: indica il codice assistito per prenotare.',
+          : 'Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.',
         icon: store.volunteer ? 'verified' : 'info',
         timeout: 3500
       })
@@ -576,24 +577,6 @@ async function openConfirm(slot) {
     return
   }
 
-  if (!selectedAssistito.value) {
-    assistitoError.value = hasAssignedAssistiti.value
-      ? 'Seleziona l’assistito.'
-      : 'Inserisci il codice assistito.'
-
-    Notify.create({
-      type: 'warning',
-      message: assistitoError.value,
-      icon: 'badge',
-      timeout: 3000
-    })
-
-    await nextTick()
-    if (hasAssignedAssistiti.value) assistitoSelect.value?.focus()
-    else assistitoInput.value?.focus()
-    return
-  }
-
   store.clearActionError()
   pendingSlot.value = slot
   confirmOpen.value = true
@@ -601,10 +584,10 @@ async function openConfirm(slot) {
 
 async function confirmBooking() {
   if (store.submitting) return
-  if (!pendingSlot.value || !selectedAssistito.value || !selectedDay.value) return
+  if (!pendingSlot.value || !selectedDay.value) return
 
   const result = await store.book({
-    codiceAssistito: selectedAssistito.value.codice,
+    codiceAssistito: selectedAssistito.value?.codice || '',
     date: selectedDay.value.date,
     time: pendingSlot.value.time
   })

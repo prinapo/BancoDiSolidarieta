@@ -56,7 +56,7 @@ function apiErrorMessage(error, fallback) {
 
   const status = error.response.status
   if (status === 400) {
-    return 'I dati inseriti non sono validi. Controlla email e codice assistito.'
+    return 'I dati inseriti non sono validi. Controlla email e dati della prenotazione.'
   }
   if (status === 404) {
     return 'Prenotazione non trovata. Aggiorna la pagina e riprova.'

@@ -100,11 +100,11 @@ export const useStaffStore = defineStore('staff', {
       if (data) this.distribution = data
     },
 
-    async checkin({ bookingId, esito, motivo }) {
+    async checkin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato }) {
       this.checkinLoadingId = bookingId
       this.checkinError = null
       try {
-        await registerCheckin({ bookingId, esito, motivo })
+        await registerCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato })
         await this.loadDistribution(this.distributionDate)
         return true
       } catch (error) {

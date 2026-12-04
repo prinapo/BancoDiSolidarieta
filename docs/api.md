@@ -35,7 +35,8 @@ Restituisce solo gli appuntamenti nei prossimi **10 giorni**.
     "id": "uuid",
     "date": "2026-12-09",
     "time": "09:00",
-    "assistito": { "codice": "FAM-001", "nome_referente": "Famiglia Rossi" }
+    "assistito": null,
+    "stato": "da_associare"
   }
 }
 ```
@@ -47,7 +48,7 @@ Restituisce solo gli appuntamenti nei prossimi **10 giorni**.
 ```json
 {
   "email": "mario@example.org",
-  "codice_assistito": "FAM-001",
+  "codice_assistito": "FAM-001",  // opzionale: se assente la famiglia sarà associata al ritiro
   "date": "2026-12-09",
   "time": "09:00"
 }
@@ -67,7 +68,8 @@ Risposte:
     "id": "uuid",
     "date": "2026-12-09",
     "time": "09:00",
-    "assistito": { "codice": "FAM-001", "nome_referente": "Famiglia Rossi" }
+    "assistito": null,
+    "stato": "da_associare"
   },
   "created_volunteer": false,
   "admin_notified": false
@@ -113,7 +115,14 @@ Risposte:
 ### `POST /api/banco-api/staff/checkin`
 
 ```json
-{ "booking_id": "uuid", "esito": "consegnato", "motivo": null }
+{
+  "booking_id": "uuid",
+  "esito": "consegnato",
+  "motivo": null,
+  "assistito_id": "uuid",
+  "ritirato_da": "Figlio delegato",
+  "delegato": true
+}
 ```
 
 ### `GET /api/banco-api/staff/assistiti`

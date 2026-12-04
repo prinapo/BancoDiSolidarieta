@@ -391,7 +391,7 @@ function serializeExistingBooking(booking, assistito) {
 async function findActiveBookingsForVolunteer(context, schema, volunteer, assignedIds) {
   if (!volunteer && !assignedIds.length) return [];
   const bookings = await readAll(context, schema, 'prenotazioni', {
-    filter: { stato: { _eq: 'attiva' } },
+    filter: { stato: { _in: ['attiva', 'da_associare'] } },
     sort: ['data', 'ora_inizio'],
   });
   return bookings.filter(
@@ -468,7 +468,7 @@ export default function registerBancoApi(router, context) {
       const activeCalendars = calendars.filter((calendar) => calendar.attivo !== false);
       const occurrences = buildOccurrences(activeCalendars, exceptions, today, maxDate);
       const bookings = await readAll(context, schema, 'prenotazioni', {
-        filter: { stato: { _eq: 'attiva' } },
+        filter: { stato: { _in: ['attiva', 'da_associare'] } },
       });
       const slots = buildSlots(occurrences, bookedMap(bookings), today, nowMinutes);
 
@@ -518,24 +518,26 @@ export default function registerBancoApi(router, context) {
       const time = normalizeTime(req.body?.time);
 
       if (!EMAIL.test(email)) return sendError(res, 400, 'Email non valida.');
-      if (!codice) return sendError(res, 400, 'codice_assistito è obbligatorio.');
       if (!isValidDate(date)) return sendError(res, 400, 'Data non valida (formato YYYY-MM-DD).');
       if (!isValidTime(time)) return sendError(res, 400, 'Ora non valida (formato HH:mm).');
       if (date < today) return sendError(res, 409, 'La data è nel passato.');
       if (date > maxDate) return sendError(res, 409, 'La data è oltre la finestra di prenotazione.');
 
-      const assistiti = await readAll(context, schema, 'assistiti');
-      const assistito = assistiti.find((item) => item.codice === codice);
-      if (!assistito) return sendError(res, 400, 'Codice assistito non valido.');
-      if (assistito.stato !== 'attivo') {
-        return sendError(res, 409, 'L’assistito non è attivo e non può prenotare.');
+      let assistito = null;
+      if (codice) {
+        const assistiti = await readAll(context, schema, 'assistiti');
+        assistito = assistiti.find((item) => item.codice === codice) || null;
+        if (!assistito) return sendError(res, 400, 'Codice assistito non valido.');
+        if (assistito.stato !== 'attivo') {
+          return sendError(res, 409, 'L’assistito non è attivo e non può prenotare.');
+        }
       }
 
       const { calendars, exceptions } = await loadCalendarData(context, schema);
       const activeCalendars = calendars.filter((calendar) => calendar.attivo !== false);
       const occurrences = buildOccurrences(activeCalendars, exceptions, date, date);
       const allBookings = await readAll(context, schema, 'prenotazioni', {
-        filter: { stato: { _eq: 'attiva' } },
+        filter: { stato: { _in: ['attiva', 'da_associare'] } },
       });
       const counts = bookedMap(allBookings);
       const slots = buildSlots(occurrences, counts, today, nowMinutes);
@@ -574,13 +576,26 @@ export default function registerBancoApi(router, context) {
       }
 
       const assigned = await volunteerContext(context, schema, volunteer);
-      if (!createdVolunteer && assigned.assignedIds.length && !assigned.assignedIds.includes(assistito.id)) {
+      if (
+        assistito &&
+        !createdVolunteer &&
+        assigned.assignedIds.length &&
+        !assigned.assignedIds.includes(assistito.id)
+      ) {
         return sendError(res, 400, 'L’assistito non è associato a questo volontario.');
       }
 
-      const activeForAssistito = allBookings.filter(
-        (booking) => booking.assistito === assistito.id && booking.stato === 'attiva',
-      );
+      const activeForAssistito = assistito
+        ? allBookings.filter(
+            (booking) =>
+              booking.assistito === assistito.id && ['attiva', 'da_associare'].includes(booking.stato),
+          )
+        : allBookings.filter(
+            (booking) =>
+              !booking.assistito &&
+              booking.volontario === volunteer.id &&
+              ['attiva', 'da_associare'].includes(booking.stato),
+          );
 
       let bookingId = null;
       await context.database.transaction(async (trx) => {
@@ -592,13 +607,13 @@ export default function registerBancoApi(router, context) {
           });
         }
         bookingId = await bookings.createOne({
-          assistito: assistito.id,
+          assistito: assistito?.id ?? null,
           volontario: volunteer.id,
           data: date,
           ora_inizio: time,
           ora_fine: addMinutes(time, slot.slot),
           email_inserita: email,
-          stato: 'attiva',
+          stato: assistito ? 'attiva' : 'da_associare',
           canale: 'link',
           note: null,
           sostituisce: activeForAssistito[0]?.id || null,
@@ -613,7 +628,9 @@ export default function registerBancoApi(router, context) {
         body: [
           `Ciao ${volunteer.nome},`,
           '',
-          `la prenotazione per ${assistito.nome_referente} (${assistito.codice}) è confermata.`,
+          assistito
+            ? `la prenotazione per ${assistito.nome_referente} (${assistito.codice}) è confermata.`
+            : 'la prenotazione è confermata. La famiglia sarà associata al ritiro.',
           `Data: ${dateLabel(date)} alle ${time}.`,
           '',
           'Per modificare o annullare la prenotazione riapri il link pubblico.',
@@ -621,14 +638,14 @@ export default function registerBancoApi(router, context) {
       });
 
       let adminNotified = false;
-      if (createdVolunteer) {
+      if (createdVolunteer || !assistito) {
         adminNotified = await notifyEmail(context, schema, {
           to: settings.adminEmail,
           subject: 'Nuovo volontario da verificare',
           body: [
             `È stata inserita una prenotazione con una nuova email: ${email}.`,
             `Volontario creato con stato "da_verificare".`,
-            `Assistito: ${assistito.nome_referente} (${assistito.codice})`,
+            `Assistito: ${assistito ? `${assistito.nome_referente} (${assistito.codice})` : 'da associare'}`,
             `Data: ${date}.`,
             '',
             'Verificare il volontario in Directus.',
@@ -640,12 +657,17 @@ export default function registerBancoApi(router, context) {
       res.status(replaced ? 200 : 201).json({
         message: replaced
           ? 'Prenotazione attiva. La prenotazione precedente è stata cancellata.'
-          : 'Prenotazione attiva.',
+          : assistito
+            ? 'Prenotazione attiva.'
+            : 'Prenotazione attiva. La famiglia sarà associata al ritiro.',
         booking: {
           id: booking.id,
           date: booking.data,
           time: normalizeTime(booking.ora_inizio),
-          assistito: { codice: assistito.codice, nome_referente: assistito.nome_referente },
+          assistito: assistito
+            ? { codice: assistito.codice, nome_referente: assistito.nome_referente }
+            : null,
+          stato: booking.stato,
         },
         created_volunteer: createdVolunteer,
         admin_notified: adminNotified,
@@ -683,7 +705,7 @@ export default function registerBancoApi(router, context) {
       if (booking.stato === 'annullata') {
         return res.json({ message: 'Prenotazione già annullata.', booking: { id: booking.id, stato: booking.stato } });
       }
-      if (booking.stato !== 'attiva') {
+      if (!['attiva', 'da_associare'].includes(booking.stato)) {
         return sendError(res, 409, 'La prenotazione non è più annullabile.');
       }
 
@@ -771,16 +793,20 @@ export default function registerBancoApi(router, context) {
       const date = String(req.query.date || todayRome()).trim();
       if (!isValidDate(date)) return sendError(res, 400, 'Data non valida (formato YYYY-MM-DD).');
 
-      const [bookings, assistiti, volontari] = await Promise.all([
+      const [bookings, assistiti, volontari, consegne] = await Promise.all([
         readAll(context, schema, 'prenotazioni', {
           filter: { data: { _eq: date } },
           sort: ['ora_inizio'],
         }),
         readAll(context, schema, 'assistiti'),
         readAll(context, schema, 'volontari'),
+        readAll(context, schema, 'consegne'),
       ]);
       const assistitiById = new Map(assistiti.map((assistito) => [assistito.id, assistito]));
       const volontariById = new Map(volontari.map((volunteer) => [volunteer.id, volunteer]));
+      const consegnaByBooking = new Map(
+        consegne.filter((item) => item.prenotazione).map((item) => [item.prenotazione, item]),
+      );
 
       res.json({
         date,
@@ -797,6 +823,14 @@ export default function registerBancoApi(router, context) {
                 ? { id: assistito.id, codice: assistito.codice, nome_referente: assistito.nome_referente }
                 : null,
               volontario: volunteer ? { id: volunteer.id, email: volunteer.email, nome: volunteer.nome } : null,
+              consegna: consegnaByBooking.get(booking.id)
+                ? {
+                    esito: consegnaByBooking.get(booking.id).esito,
+                    motivo: consegnaByBooking.get(booking.id).motivo,
+                    ritirato_da: consegnaByBooking.get(booking.id).ritirato_da || null,
+                    delegato: Boolean(consegnaByBooking.get(booking.id).delegato),
+                  }
+                : null,
               stato: booking.stato,
             };
           }),
@@ -814,6 +848,9 @@ export default function registerBancoApi(router, context) {
       const bookingId = String(req.body?.booking_id ?? '').trim();
       const esito = String(req.body?.esito ?? '').trim();
       const motivo = req.body?.motivo == null ? null : String(req.body.motivo);
+      const assistitoId = String(req.body?.assistito_id ?? '').trim();
+      const ritiratoDa = req.body?.ritirato_da == null ? null : String(req.body.ritirato_da).trim() || null;
+      const delegato = Boolean(req.body?.delegato);
 
       if (!isUuid(bookingId)) return sendError(res, 400, 'booking_id non valido.');
       if (!['consegnato', 'non_venuto'].includes(esito)) {
@@ -826,6 +863,25 @@ export default function registerBancoApi(router, context) {
         booking = await bookings.readOne(bookingId);
       } catch {
         return sendError(res, 404, 'Prenotazione non trovata.');
+      }
+
+      let finalAssistitoId = booking.assistito || null;
+      if (assistitoId) {
+        if (!isUuid(assistitoId)) return sendError(res, 400, 'assistito_id non valido.');
+        const assistiti = makeService(context, schema, 'assistiti');
+        let assistito;
+        try {
+          assistito = await assistiti.readOne(assistitoId);
+        } catch {
+          return sendError(res, 400, 'Famiglia non trovata.');
+        }
+        if (assistito.stato !== 'attivo') {
+          return sendError(res, 409, 'La famiglia non è attiva.');
+        }
+        finalAssistitoId = assistito.id;
+      }
+      if (esito === 'consegnato' && !finalAssistitoId) {
+        return sendError(res, 400, 'Seleziona la famiglia prima di segnare il pacco consegnato.');
       }
 
       const consegne = makeService(context, schema, 'consegne');
@@ -856,16 +912,21 @@ export default function registerBancoApi(router, context) {
       const consegna = await consegne.readOne(
         await consegne.createOne({
           prenotazione: booking.id,
-          assistito: booking.assistito,
+          assistito: finalAssistitoId,
           data: booking.data,
           esito,
           motivo,
           operatore: operator,
+          ritirato_da: ritiratoDa,
+          delegato,
           note: null,
         }),
       );
       const newState = esito === 'consegnato' ? 'ritirata' : 'non_ritirata';
-      await bookings.updateOne(booking.id, { stato: newState });
+      await bookings.updateOne(booking.id, {
+        stato: newState,
+        ...(finalAssistitoId && finalAssistitoId !== booking.assistito ? { assistito: finalAssistitoId } : {}),
+      });
 
       res.status(201).json({
         message: esito === 'consegnato' ? 'Consegna registrata.' : 'Assenza registrata.',

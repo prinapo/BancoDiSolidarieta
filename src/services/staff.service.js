@@ -18,11 +18,14 @@ export function getDistribution(date) {
   return get(`${STAFF_BASE}/distribution`, { params: { date } })
 }
 
-export function sendCheckin({ bookingId, esito, motivo }) {
+export function sendCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato }) {
   return post(`${STAFF_BASE}/checkin`, {
     booking_id: bookingId,
     esito,
-    motivo: motivo || null
+    motivo: motivo || null,
+    assistito_id: assistitoId || null,
+    ritirato_da: ritiratoDa || null,
+    delegato: Boolean(delegato)
   })
 }
 

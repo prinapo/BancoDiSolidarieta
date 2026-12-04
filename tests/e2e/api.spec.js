@@ -173,6 +173,35 @@ test.describe('API banco-api', () => {
     expect(afterCancelPayload.existing_booking).toBeNull()
   })
 
+  test('POST booking senza codice crea una prenotazione da associare', async ({ request }) => {
+    const slotsResponse = await request.get(`${API}/banco-api/public/slots`)
+    expect(slotsResponse.status()).toBe(200)
+    const slots = await slotsResponse.json()
+    const target = firstAvailableSlot(slots)
+    expect(target, 'nessuno slot disponibile per il test').not.toBeNull()
+
+    const email = uniqueEmail('nofamily')
+    const createResponse = await request.post(`${API}/banco-api/public/bookings`, {
+      data: { email, date: target.date, time: target.time }
+    })
+
+    expect([200, 201]).toContain(createResponse.status())
+    const created = await createResponse.json()
+    expect(created.booking?.id).toBeTruthy()
+    expect(created.booking.assistito).toBeNull()
+    expect(created.booking.stato).toBe('da_associare')
+    expect(created.created_volunteer).toBe(true)
+    expect(created.message).toMatch(/famiglia sarà associata/i)
+
+    pendingCleanup = { email, bookingId: created.booking.id }
+
+    const cancelResponse = await request.post(`${API}/banco-api/public/bookings/cancel`, {
+      data: { email, booking_id: created.booking.id }
+    })
+    expect(cancelResponse.status()).toBe(200)
+    pendingCleanup = null
+  })
+
   test('POST booking fuori orario di apertura risponde 409', async ({ request }) => {
     const slotsResponse = await request.get(`${API}/banco-api/public/slots`)
     const slots = await slotsResponse.json()

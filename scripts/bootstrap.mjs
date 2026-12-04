@@ -38,6 +38,7 @@ const choices = {
   ],
   statoPrenotazione: [
     { text: 'Attiva', value: 'attiva' },
+    { text: 'Da associare', value: 'da_associare' },
     { text: 'Annullata', value: 'annullata' },
     { text: 'Ritirata', value: 'ritirata' },
     { text: 'Non ritirata', value: 'non_ritirata' },
@@ -248,7 +249,7 @@ const collections = [
     },
     fields: [
       primaryKey,
-      m2o('assistito', { nullable: false, template: '{{nome_referente}} ({{codice}})' }),
+      m2o('assistito', { nullable: true, note: 'Può essere nullo se la famiglia non è nota alla prenotazione', template: '{{nome_referente}} ({{codice}})' }),
       m2o('volontario', { note: 'Volontario che ha prenotato' }),
       dateField('data', { nullable: false }),
       string('ora_inizio', { nullable: false, max: 5 }),
@@ -281,7 +282,7 @@ const collections = [
     fields: [
       primaryKey,
       m2o('prenotazione'),
-      m2o('assistito', { nullable: false, template: '{{nome_referente}} ({{codice}})' }),
+      m2o('assistito', { nullable: true, note: 'Può essere nullo se la famiglia non è nota alla prenotazione', template: '{{nome_referente}} ({{codice}})' }),
       dateField('data', { nullable: false }),
       {
         field: 'esito',
@@ -291,6 +292,8 @@ const collections = [
       },
       string('motivo', { max: 255 }),
       string('operatore', { max: 255 }),
+      string('ritirato_da', { max: 255, note: 'Persona che ha fisicamente ritirato il pacco' }),
+      boolean('delegato', { default: false, note: 'Il ritiro è stato fatto da un delegato' }),
       text('note'),
     ],
   },
