@@ -2,6 +2,69 @@
 
 > La produzione è gestita solo dall'umano. L'agente non ha accesso alla VPS, ai dati reali o ai segreti.
 
+## Domini
+
+| Ambiente | Dominio |
+|---|---|
+| Sviluppo | `development.bdsgp2.org` |
+| Produzione | `volontari.bdsgp2.org` |
+
+Il dominio definitivo è stato creato. Il backend Directus può stare sulla VPS
+IONOS e il frontend essere caricato via FTP sull'hosting dei due domini. In quel
+caso `VITE_API_URL` deve puntare all'URL pubblico di Directus (es.
+`https://api.bdsgp2.org`), non a `/api` relativo.
+
+## Deploy della SPA via FTP
+
+Approccio identico a `volontari`: build statica + upload FTP + release di backup
++ rollback.
+
+### 1. Credenziali
+
+```bash
+cp .env.ftp.example .env.ftp
+# compilare FTP_DEV_* e FTP_PROD_*
+```
+
+`.env.ftp` è ignorato da git. Non committarlo.
+
+### 2. URL API della build
+
+```bash
+cp .env.development.example .env.development
+cp .env.production.example .env.production
+# impostare VITE_API_URL sull'URL pubblico di Directus
+```
+
+### 3. Primo deploy
+
+```bash
+npm run deploy:init:dev    # salva la build corrente come v0-legacy
+npm run release:dev        # build + upload in root + releases/v<versione>/
+```
+
+### 4. Deploy successivi
+
+```bash
+npm run release:dev
+npm run release:prod
+```
+
+Produzione richiede `--yes` per evitare deploy accidentali:
+
+```bash
+npm run deploy:prod -- --yes
+```
+
+### 5. Rollback
+
+```bash
+npm run rollback:dev -- v0-legacy
+npm run rollback:prod -- v0.1.0
+```
+
+Le release precedenti restano in `releases/v<versione>/` sul server FTP.
+
 ## Prerequisiti
 
 - VPS IONOS con Docker e Docker Compose.

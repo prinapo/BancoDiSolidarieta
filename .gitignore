@@ -4,6 +4,11 @@ dist/
 .env.*
 !.env.example
 !.env.prod.example
+!.env.ftp.example
+!.env.development.example
+!.env.production.example
+.env.ftp
+.deploy-cache/
 backups/
 import-reports/
 directus/uploads/*

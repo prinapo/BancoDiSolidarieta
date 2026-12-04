@@ -5,12 +5,22 @@
   "type": "module",
   "description": "BancoDiSolidarieta — gestione assistiti, volontari, distribuzioni e prenotazioni",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 9030",
+    "dev": "vite --mode devlocal --host 0.0.0.0 --port 9030",
     "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "build:prod": "vite build --mode production",
     "preview": "vite preview --host 0.0.0.0 --port 9030",
     "lint": "eslint src --ext .js,.vue --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "deploy:dev": "node scripts/deploy-ftp.mjs --env development",
+    "deploy:prod": "node scripts/deploy-ftp.mjs --env production",
+    "release:dev": "npm run build:dev && node scripts/deploy-ftp.mjs --env development",
+    "release:prod": "npm run build:prod && node scripts/deploy-ftp.mjs --env production",
+    "deploy:init:dev": "node scripts/deploy-init.mjs --env development",
+    "deploy:init:prod": "node scripts/deploy-init.mjs --env production",
+    "rollback:dev": "node scripts/rollback.mjs --env development",
+    "rollback:prod": "node scripts/rollback.mjs --env production"
   },
   "dependencies": {
     "@quasar/extras": "^2.0.4",
@@ -25,6 +35,7 @@
     "@quasar/vite-plugin": "^2.0.2",
     "@vitejs/plugin-vue": "^6.0.5",
     "@vue/test-utils": "^2.4.6",
+    "basic-ftp": "^6.2.6",
     "eslint": "^9.39.0",
     "eslint-plugin-vue": "^10.6.0",
     "jsdom": "^27.0.0",

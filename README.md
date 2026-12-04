@@ -52,6 +52,27 @@ deploy/              nginx, produzione
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — codice di condotta
 - [`AGENTS.md`](AGENTS.md) — regole per gli agenti
 
+## Deploy FTP
+
+Domini:
+
+- sviluppo: `development.bdsgp2.org`
+- produzione: `volontari.bdsgp2.org`
+
+```bash
+cp .env.ftp.example .env.ftp
+# compilare FTP_DEV_* e FTP_PROD_*
+cp .env.development.example .env.development
+cp .env.production.example .env.production
+# impostare VITE_API_URL sull'URL pubblico di Directus
+
+npm run deploy:init:dev
+npm run release:dev
+npm run release:prod
+```
+
+Dettagli in [`docs/deployment.md`](docs/deployment.md).
+
 ## Licenza
 
 MIT — vedi [`LICENSE`](LICENSE).
