@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 import {
+  API_URL,
   hasStaffCredentials,
   STAFF_EMAIL,
   STAFF_PASSWORD
 } from './support/env.js'
 
-const API = '/api'
+const API = API_URL
 
 // Email fisse per i test API: evitano di creare un volontario nuovo a ogni
 // esecuzione. Il test pubblico usa invece un'email nuova per coprire il caso

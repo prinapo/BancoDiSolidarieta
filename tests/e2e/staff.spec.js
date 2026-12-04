@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
+  API_URL,
   hasStaffCredentials,
   STAFF_EMAIL,
   STAFF_PASSWORD
@@ -63,7 +64,7 @@ test.describe('Area staff', () => {
     await expect(page.getByText('Non venuti')).toBeVisible()
 
     // Sceglie un giorno con prenotazioni attive esposto dal link pubblico.
-    const slotsResponse = await request.get('/api/banco-api/public/slots')
+    const slotsResponse = await request.get(`${API_URL}/banco-api/public/slots`)
     expect(slotsResponse.ok()).toBeTruthy()
     const { days } = await slotsResponse.json()
     expect(Array.isArray(days)).toBeTruthy()
@@ -75,7 +76,7 @@ test.describe('Area staff', () => {
     const dateInput = page.locator('input[type="date"]').first()
     const distributionResponse = page.waitForResponse(
       (response) =>
-        response.url().includes('/api/banco-api/staff/distribution') &&
+        response.url().includes('/banco-api/staff/distribution') &&
         response.status() === 200
     )
     await dateInput.fill(targetDay.date)

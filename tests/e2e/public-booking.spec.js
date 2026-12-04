@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { API_URL } from './support/env.js'
 
 // Email usa-e-getta: nessun dato reale. Il cleanup in afterEach annulla
 // l'eventuale prenotazione rimasta attiva se il test si interrompe.
@@ -8,7 +9,7 @@ async function cancelLeftoverBooking(request, email) {
   if (!email) return
   try {
     const slotsResponse = await request.get(
-      `/api/banco-api/public/slots?email=${encodeURIComponent(email)}`
+      `${API_URL}/banco-api/public/slots?email=${encodeURIComponent(email)}`
     )
     if (!slotsResponse.ok()) return
 
@@ -16,7 +17,7 @@ async function cancelLeftoverBooking(request, email) {
     const existing = payload.existing_booking
     if (!existing?.id) return
 
-    await request.post('/api/banco-api/public/bookings/cancel', {
+    await request.post(`${API_URL}/banco-api/public/bookings/cancel`, {
       data: { email, booking_id: existing.id }
     })
   } catch {
@@ -49,12 +50,12 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.locator('.day-btn[aria-pressed="true"]')).toHaveCount(1)
 
     await expect(page.getByRole('heading', { name: "Scegli l'orario" })).toBeVisible()
-    const availableSlots = page.locator('.slot-button:not(.q-btn--disabled)')
+    const availableSlots = page.locator('.slot-button:not([disabled])')
     await expect(availableSlots.first()).toBeVisible()
     expect(await availableSlots.count()).toBeGreaterThan(0)
 
     // Gli slot pieni devono essere disabilitati e mostrare lo stato "Pieno".
-    const fullSlots = page.locator('.slot-button.q-btn--disabled')
+    const fullSlots = page.locator('.slot-button[disabled]')
     const fullCount = await fullSlots.count()
     if (fullCount > 0) {
       await expect(fullSlots.first()).toContainText('Pieno')
@@ -78,7 +79,7 @@ test.describe('Prenotazione pubblica', () => {
 
     // Seleziona esplicitamente il primo giorno e il primo slot libero.
     await page.locator('.day-btn').first().click()
-    const firstSlot = page.locator('.slot-button:not(.q-btn--disabled)').first()
+    const firstSlot = page.locator('.slot-button:not([disabled])').first()
     await expect(firstSlot).toBeVisible()
     const slotTime = (await firstSlot.innerText()).split('\n')[0].trim()
 
@@ -90,7 +91,7 @@ test.describe('Prenotazione pubblica', () => {
 
     const bookingResponse = page.waitForResponse(
       (response) =>
-        response.url().includes('/api/banco-api/public/bookings') &&
+        response.url().includes('/banco-api/public/bookings') &&
         response.request().method() === 'POST'
     )
     await dialog.getByRole('button', { name: 'Conferma prenotazione' }).click()
@@ -102,7 +103,7 @@ test.describe('Prenotazione pubblica', () => {
     expect(bookingPayload.booking?.id).toBeTruthy()
 
     await expect(
-      page.locator('[role="status"]').filter({ hasText: /Prenotazione attiva/ })
+      page.locator('.q-banner').filter({ hasText: /attiva/i }).first()
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'La tua prenotazione' })).toBeVisible()
 
@@ -118,7 +119,7 @@ test.describe('Prenotazione pubblica', () => {
 
     const cancelResponse = page.waitForResponse(
       (res) =>
-        res.url().includes('/api/banco-api/public/bookings/cancel') &&
+        res.url().includes('/banco-api/public/bookings/cancel') &&
         res.request().method() === 'POST'
     )
     await cancelDialog.getByRole('button', { name: 'Annulla prenotazione' }).click()
