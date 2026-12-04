@@ -11,20 +11,36 @@
 
 I domini sono:
 
-- `https://development.bdsgp2.org`
-- `https://volontari.bdsgp2.org`
+- `https://development.bdsgp2.org` — frontend di sviluppo
+- `https://volontari.bdsgp2.org` — frontend di produzione
 
-`VITE_API_URL` usa il dominio **senza** suffisso `/api`:
+Directus:
+
+| Ambiente | Backend |
+|---|---|
+| Sviluppo | **questa VPS** — `https://banco.57.131.50.250.nip.io/api` (temporaneo) |
+| Produzione | **altra VPS** — `https://api.volontari.bdsgp2.org` (da attivare) |
+
+Il frontend di sviluppo è già collegato al Directus di questa VPS. Il frontend
+di produzione userà il Directus della VPS di produzione; finché quel backend non
+esiste, il sito di produzione non avrà dati.
+
+`VITE_API_URL` di sviluppo è quindi:
 
 ```env
-VITE_API_URL=https://development.bdsgp2.org
-VITE_API_URL=https://volontari.bdsgp2.org
+VITE_API_URL=https://banco.57.131.50.250.nip.io/api
 ```
 
-Se Directus è su un host separato, sostituire con l'URL pubblico di quel
-backend. Se è sullo stesso dominio, nginx deve inoltrare `/auth`, `/items`,
-`/banco-api`, `/server`, `/admin` e gli altri path Directus al backend, e
-servire la SPA per le altre route.
+Quando sarà disponibile un hostname API dedicato (es. `api.bdsgp2.org`),
+sostituirlo in `.env.development` e rifare il build. Il frontend non richiede
+modifiche al codice.
+
+CORS del Directus di sviluppo deve includere:
+
+```text
+https://development.bdsgp2.org
+https://volontari.bdsgp2.org
+```
 
 ## Deploy della SPA via FTP
 

@@ -56,15 +56,15 @@ deploy/              nginx, produzione
 
 Domini:
 
-- sviluppo: `development.bdsgp2.org`
-- produzione: `volontari.bdsgp2.org`
+- sviluppo: `development.bdsgp2.org` → Directus su questa VPS (`https://banco.57.131.50.250.nip.io/api`)
+- produzione: `volontari.bdsgp2.org` → Directus su un'altra VPS (`https://api.volontari.bdsgp2.org`, da attivare)
 
 ```bash
 cp .env.ftp.example .env.ftp
 # compilare FTP_DEV_* e FTP_PROD_*
 cp .env.development.example .env.development
 cp .env.production.example .env.production
-# impostare VITE_API_URL sul dominio, senza /api
+# verificare VITE_API_URL del backend
 
 npm run deploy:init:dev
 npm run release:dev
