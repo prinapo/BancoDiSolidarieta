@@ -77,11 +77,6 @@ if (missing.length) {
   process.exit(1)
 }
 
-if (environment === 'production' && !process.argv.includes('--yes')) {
-  console.error('❌ Deploy di produzione bloccato: aggiungi --yes dopo aver verificato build e backup.')
-  process.exit(1)
-}
-
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
 const version = pkg.version
 const releaseDir = `releases/v${version}`

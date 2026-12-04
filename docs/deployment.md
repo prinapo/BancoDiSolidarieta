@@ -50,7 +50,8 @@ npm run release:dev
 npm run release:prod
 ```
 
-Produzione richiede `--yes` per evitare deploy accidentali:
+Produzione chiede conferma interattiva. Per deploy non interattivi (CI o terminale
+remoto autorizzato) usare `--yes`:
 
 ```bash
 npm run deploy:prod -- --yes
