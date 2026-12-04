@@ -3,6 +3,11 @@ Options -MultiViews
 RewriteEngine On
 RewriteBase /
 
+# Forza HTTPS, lasciando raggiungibile la validazione ACME via HTTP.
+RewriteCond %{HTTPS} off
+RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
 # Non riscrivere file e directory esistenti
 RewriteRule ^index\.html$ - [L]
 RewriteCond %{REQUEST_FILENAME} !-f
