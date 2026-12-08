@@ -251,7 +251,7 @@ da_verificare → valido
 - **Fuori dai giorni e dagli orari di apertura non si può prenotare nulla**: il “magazzino è chiuso”. Il blocco è lato server, non solo lato UI.
 - Il calendario mostra solo gli appuntamenti disponibili nei **prossimi 10 giorni**. Quelli oltre i 10 giorni restano **invisibili**.
 - Prenotazione consentita **fino a 5 minuti prima** dell’inizio dello slot.
-- Slot da **5 minuti**.
+- Slot da **3 minuti**.
 - Slot **non esclusivi**, ma con **tetto soft di 3 prenotazioni per slot**, configurabile dall’admin. Se lo slot è pieno, il sistema propone lo slot precedente o successivo.
 - Lo staff può forzare una prenotazione oltre il tetto soft, con motivazione.
 - Una sola prenotazione attiva per assistito/ciclo.
@@ -350,7 +350,7 @@ Regola: il ruolo **Volontario distribuzione** vede solo il turno corrente e può
 ### 5.4 Flusso prenotazione
 
 1. Il volontario autenticato prenota dall’app; il volontario non ancora autenticato usa il **link pubblico unico** ricevuto su WhatsApp.
-2. Il calendario mostra solo i giorni di apertura nei **prossimi 10 giorni** e gli slot di 5 minuti. Quelli oltre i 10 giorni restano invisibili.
+2. Il calendario mostra solo i giorni di apertura nei **prossimi 10 giorni** e gli slot di 3 minuti. Quelli oltre i 10 giorni restano invisibili.
 3. Si può prenotare **fino a 5 minuti prima** dell’inizio dello slot.
 4. Gli slot **non sono esclusivi**, ma hanno un **tetto soft di 3 prenotazioni** (configurabile dall’admin).
 5. Se lo slot è pieno, il sistema propone lo slot precedente o successivo.
@@ -844,7 +844,7 @@ Non eseguire deploy in produzione. Consegna un release bundle verificabile dall�
 | **M0 — Fondamenta** | repo, Docker, Directus, Quasar, CI, seed, docs | `docker compose up` + login + test base |
 | **M1 — MVP anagrafica** | assistiti, contatti, richieste, volontari | CRUD completo + permessi + import |
 | **M2 — MVP distribuzione** | turni, liste, check-in, conteggi, statistiche base | un turno reale simulato end-to-end |
-| **M3 — Prenotazioni** | calendario aperture ricorrenti, slot 5 min, finestra 10 giorni, link pubblico | prenotazione e annullamento testati |
+| **M3 — Prenotazioni** | calendario aperture ricorrenti, slot 3 min, finestra 10 giorni, link pubblico | prenotazione e annullamento testati |
 | **M4 — Documenti e visite** | upload, scadenze, GDPR, visite | documenti protetti + alert |
 | **M5 — Magazzino** | prodotti, lotti, movimenti, pacco | scarico su consegna + alert scadenze |
 | **M6 — Handoff** | hardening, backup, deploy docs, formazione | release bundle + collaudo produzione |
@@ -1007,7 +1007,7 @@ Non eseguire deploy in produzione. Consegna un release bundle verificabile dall�
 5. Secondo accesso con cookie → riconosciuto senza reinserire email.
 6. Appuntamento oltre i 10 giorni → non visibile nel calendario; tentativo diretto → bloccato.
 7. Tentativo di prenotare in un giorno/orario non aperto → bloccato lato server.
-8. Tre prenotazioni sullo stesso slot da 5 minuti → accettate; la quarta → bloccata con suggerimento slot adiacente.
+8. Tre prenotazioni sullo stesso slot da 3 minuti → accettate; la quarta → bloccata con suggerimento slot adiacente.
 9. Staff forza la quarta prenotazione sullo stesso slot → accettata con nota.
 10. Riprenotazione → vecchia annullata, nuova attiva, messaggio UI + email.
 11. Prenotazione a 4 minuti dallo slot → bloccata; a 6 minuti → accettata.
@@ -1172,7 +1172,7 @@ Non eseguire deploy in produzione. Consegna un release bundle verificabile dall�
 - Primo accesso con email; accessi successivi riconosciuti con cookie/sessione.
 - Email non censita: **non bloccare**, crea volontario `da_verificare`, collega la prenotazione e invia email all’admin.
 - Prenotazioni visibili solo allo staff.
-- Slot da 5 minuti, non esclusivi, con tetto soft di **3 prenotazioni per slot configurabile dall’admin** e suggerimento slot adiacenti.
+- Slot da 3 minuti, non esclusivi, con tetto soft di **3 prenotazioni per slot configurabile dall’admin** e suggerimento slot adiacenti.
 - Calendario visibile solo per gli appuntamenti nei **prossimi 10 giorni**; quelli oltre restano invisibili.
 - Prenotabile fino a **5 minuti prima** dell’inizio dello slot.
 - Calendario interno con ricorrenza in stile meeting: giorni, intervallo, data di inizio/fine, eccezioni per singola occorrenza.

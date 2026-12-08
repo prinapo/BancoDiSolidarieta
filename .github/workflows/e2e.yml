@@ -40,6 +40,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Install estensione banco-api
+        run: npm --prefix directus/extensions/banco-api ci
+
       - name: Prepara .env di test (dati finti, nessun segreto reale)
         run: |
           cat > .env <<'EOF'

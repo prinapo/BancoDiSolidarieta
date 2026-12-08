@@ -1,0 +1,237 @@
+<template>
+  <q-card class="banco-card q-pa-md q-mb-md">
+    <div class="row items-center justify-between q-mb-sm">
+      <div>
+        <h2 class="text-h6 text-primary q-my-none">Calendario</h2>
+      </div>
+      <div class="row items-center q-gutter-xs">
+        <q-btn flat dense round icon="chevron_left" aria-label="Mese precedente" @click="moveMonth(-1)" />
+        <div class="month-label text-weight-medium">{{ monthLabel }}</div>
+        <q-btn flat dense round icon="chevron_right" aria-label="Mese successivo" @click="moveMonth(1)" />
+        <q-btn flat dense no-caps color="primary" label="Oggi" @click="goToday" />
+      </div>
+    </div>
+
+    <div class="calendar-weekdays">
+      <div v-for="day in weekdays" :key="day" class="calendar-weekday">{{ day }}</div>
+    </div>
+    <div class="calendar-grid">
+      <button
+        v-for="cell in cells"
+        :key="cell.date"
+        type="button"
+        class="public-calendar-day"
+        :class="{
+          'public-calendar-day--outside': !cell.inMonth,
+          'public-calendar-day--today': cell.date === today,
+          'public-calendar-day--selected': cell.date === selectedDate,
+          'public-calendar-day--bookable': cell.slots.some((slot) => slot.available)
+        }"
+        :style="cell.style"
+        :aria-label="dayAriaLabel(cell)"
+        :aria-pressed="cell.date === selectedDate"
+        @click="$emit('select', cell.date)"
+      >
+        <span class="calendar-day__number">{{ cell.day }}</span>
+        <span class="calendar-day__dots" aria-hidden="true">
+          <span v-if="cell.slots.length" class="calendar-dot calendar-dot--delivery" />
+          <span
+            v-for="(event, index) in cell.events.slice(0, 3)"
+            :key="`${event.id}-${index}`"
+            class="calendar-dot"
+            :style="{ background: eventColor(event) }"
+          />
+        </span>
+      </button>
+    </div>
+
+    <div class="calendar-legend text-caption text-muted q-mt-md">
+      <span><span class="calendar-dot calendar-dot--delivery" /> Consegne</span>
+      <span><span class="calendar-dot calendar-dot--event" /> Eventi</span>
+    </div>
+  </q-card>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { eventColor } from 'src/utils/theme'
+import { addDaysISO, formatDateFull } from 'src/utils/format'
+import { monthStart, weekdayNumber } from 'src/utils/calendar'
+
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  days: { type: Array, default: () => [] },
+  selectedDate: { type: String, default: '' }
+})
+
+const emit = defineEmits(['update:modelValue', 'select'])
+
+const TZ = 'Europe/Rome'
+const weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']
+const today = new Date().toLocaleDateString('en-CA', { timeZone: TZ })
+
+const cursor = computed(() => {
+  const month = props.modelValue || today.slice(0, 7)
+  return new Date(`${month}-01T12:00:00Z`)
+})
+
+const monthLabel = computed(() => {
+  const label = new Intl.DateTimeFormat('it-IT', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: TZ
+  }).format(cursor.value)
+  return label.charAt(0).toUpperCase() + label.slice(1)
+})
+
+const dayMap = computed(() => new Map((props.days || []).map((day) => [day.date, day])))
+
+const cells = computed(() => {
+  const first = monthStart(cursor.value.toISOString().slice(0, 10))
+  const gridStart = addDaysISO(first, -(weekdayNumber(first) - 1))
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = addDaysISO(gridStart, index)
+    const day = dayMap.value.get(date)
+    const slots = day?.slots || []
+    const events = day?.events || []
+    const mainEventColor = events[0] ? eventColor(events[0]) : ''
+    const primary = mainEventColor || (slots.length ? 'var(--banco-primary)' : '')
+    return {
+      date,
+      day: Number(date.slice(8, 10)),
+      inMonth: date.slice(0, 7) === first.slice(0, 7),
+      slots,
+      events,
+      style: primary
+        ? { background: `color-mix(in srgb, ${primary} 12%, var(--banco-surface))` }
+        : {}
+    }
+  })
+})
+
+function moveMonth(delta) {
+  const date = new Date(cursor.value)
+  date.setUTCMonth(date.getUTCMonth() + delta)
+  emit('update:modelValue', date.toISOString().slice(0, 7))
+}
+
+function goToday() {
+  emit('update:modelValue', today.slice(0, 7))
+  emit('select', today)
+}
+
+function dayAriaLabel(cell) {
+  const parts = []
+  if (cell.slots.length) parts.push('consegne')
+  if (cell.events.length) parts.push(cell.events.map((event) => event.titolo).join(', '))
+  return `${formatDateFull(cell.date)}${parts.length ? `: ${parts.join('; ')}` : ''}`
+}
+</script>
+
+<style scoped>
+.month-label {
+  min-width: 140px;
+  text-align: center;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  color: var(--banco-muted);
+  padding-bottom: 4px;
+}
+
+.public-calendar-day {
+  min-height: 58px;
+  border: 1px solid var(--banco-border);
+  border-radius: 12px;
+  background: var(--banco-surface);
+  padding: 6px;
+  text-align: left;
+  position: relative;
+}
+
+.public-calendar-day:hover {
+  box-shadow: var(--banco-shadow-sm);
+}
+
+.public-calendar-day--outside {
+  opacity: 0.4;
+}
+
+.public-calendar-day--today {
+  outline: 2px solid var(--banco-primary);
+  outline-offset: -2px;
+}
+
+.public-calendar-day--selected {
+  box-shadow: var(--banco-focus-ring);
+}
+
+.calendar-day__number {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--banco-ink);
+}
+
+.calendar-day__dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 7px;
+}
+
+.calendar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.calendar-dot--delivery {
+  background: var(--banco-primary);
+}
+
+.calendar-dot--event {
+  background: var(--banco-accent);
+}
+
+.calendar-legend {
+  display: flex;
+  gap: 16px;
+}
+
+.calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 599px) {
+  .calendar-grid {
+    gap: 3px;
+  }
+
+  .public-calendar-day {
+    min-height: 48px;
+    padding: 4px;
+    border-radius: 8px;
+  }
+
+  .calendar-day__number {
+    font-size: 11px;
+  }
+
+  .calendar-dot {
+    width: 6px;
+    height: 6px;
+  }
+}
+</style>

@@ -25,7 +25,32 @@ async function cancelLeftoverBooking(request, email) {
   }
 }
 
+async function ensureBookingView(page) {
+  const selector = page.locator('.q-btn-dropdown').filter({ hasText: 'Scegli cosa vedere' })
+  const heading = page.getByRole('heading', { name: "Scegli l'orario" })
+  await expect(selector.or(heading).first()).toBeVisible()
+  if (await selector.isVisible().catch(() => false)) {
+    const menu = page.locator('.event-menu-popup')
+    if (!(await menu.isVisible().catch(() => false))) await selector.click()
+    await expect(menu).toBeVisible()
+    await menu.getByText('Prenotazione consegna').click()
+  }
+  await expect(heading).toBeVisible()
+}
+
 test.describe('Prenotazione pubblica', () => {
+  test('espone il link di accesso staff dalla home', async ({ page }) => {
+    await page.goto('/prenota')
+
+    const staffLink = page.getByRole('link', { name: 'Accesso staff' })
+    await expect(staffLink).toBeVisible()
+
+    await staffLink.click()
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByLabel('Email')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible()
+  })
+
   test.afterEach(async ({ request }) => {
     await cancelLeftoverBooking(request, createdEmail)
     createdEmail = ''
@@ -40,26 +65,92 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.getByText('Prenota il ritiro del pacco')).toBeVisible()
     await expect(page.getByText('Prototipo con dati dimostrativi')).toBeVisible()
 
-    await expect(page.getByRole('heading', { name: 'Scegli il giorno' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    await expect(page.getByText('Scegli un giorno per vedere gli orari.')).toHaveCount(0)
 
-    const days = page.locator('.day-btn')
+    const days = page.locator('.public-calendar-day--bookable')
     await expect(days.first()).toBeVisible()
     expect(await days.count()).toBeGreaterThan(0)
 
     // Almeno un giorno deve essere selezionato e avere slot prenotabili.
-    await expect(page.locator('.day-btn[aria-pressed="true"]')).toHaveCount(1)
+    await expect(page.locator('.public-calendar-day[aria-pressed="true"]')).toHaveCount(1)
 
-    await expect(page.getByRole('heading', { name: "Scegli l'orario" })).toBeVisible()
+    await ensureBookingView(page)
     const availableSlots = page.locator('.slot-button:not([disabled])')
     await expect(availableSlots.first()).toBeVisible()
     expect(await availableSlots.count()).toBeGreaterThan(0)
+    await expect(availableSlots.first()).not.toContainText('posti')
 
-    // Gli slot pieni devono essere disabilitati e mostrare lo stato "Pieno".
+    // Gli slot non prenotabili sono disabilitati e solo colorati.
     const fullSlots = page.locator('.slot-button[disabled]')
     const fullCount = await fullSlots.count()
     if (fullCount > 0) {
-      await expect(fullSlots.first()).toContainText('Pieno')
+      await expect(fullSlots.first()).toHaveClass(/slot-button--full/)
+      await expect(fullSlots.first()).not.toContainText('posti')
     }
+  })
+
+  test('cliccando un giorno con un evento mostra il blocco evento', async ({ page }) => {
+    await page.goto('/prenota')
+
+    let eventDay = page.getByRole('button', { name: /Scarico camion/i }).first()
+    if ((await eventDay.count()) === 0) {
+      await page.getByRole('button', { name: 'Mese successivo' }).click()
+      await page.waitForTimeout(400)
+      eventDay = page.getByRole('button', { name: /Scarico camion/i }).first()
+    }
+
+    await expect(eventDay).toBeVisible()
+    await eventDay.click()
+
+    const selector = page.locator('.q-btn-dropdown').filter({ hasText: 'Scegli cosa vedere' })
+    if (await selector.count()) {
+      const menu = page.locator('.event-menu-popup')
+      if (!(await menu.isVisible().catch(() => false))) await selector.click()
+      await expect(menu).toBeVisible()
+      await menu.getByText('Scarico camion').click()
+    }
+
+    await expect(
+      page.locator('.public-event').filter({ hasText: 'Scarico camion' }).first()
+    ).toBeVisible()
+  })
+
+  test('con consegna ed evento mostra il selettore', async ({ page, request }) => {
+    const month = new Date()
+      .toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' })
+      .slice(0, 7)
+    const response = await request.get(
+      `${API_URL}/banco-api/public/calendar?month=${encodeURIComponent(month)}`
+    )
+    expect(response.ok()).toBeTruthy()
+    const payload = await response.json()
+    const day = payload.days.find(
+      (item) => item.slots?.length && item.events?.length && item.date.startsWith(month)
+    )
+    test.skip(!day, 'nessun giorno demo con consegna ed evento nello stesso mese')
+
+    const event = day.events[0]
+    const escaped = event.titolo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    await page.goto('/prenota')
+
+    await page
+      .getByRole('button', { name: new RegExp(`consegne.*${escaped}|${escaped}.*consegne`, 'i') })
+      .first()
+      .click()
+
+    await expect(page.locator('.q-btn-dropdown')).toContainText('Scegli cosa vedere')
+    await expect(page.locator('.slot-button')).toHaveCount(0)
+    await expect(page.locator('.public-event')).toHaveCount(0)
+
+    await page.locator('.event-menu-popup').getByText('Prenotazione consegna').click()
+    await expect(page.locator('.slot-button').first()).toBeVisible()
+    await expect(page.locator('.public-event')).toHaveCount(0)
+
+    await page.locator('.q-btn-dropdown').click()
+    await page.locator('.event-menu-popup').getByText(event.titolo).click()
+    await expect(page.locator('.public-event').first()).toBeVisible()
+    await expect(page.locator('.slot-button')).toHaveCount(0)
   })
 
   test('prenota con email nuova e poi annulla', async ({ page }) => {
@@ -76,7 +167,8 @@ test.describe('Prenotazione pubblica', () => {
     await page.getByLabel(/Codice assistito/).fill('FAM-008')
 
     // Seleziona esplicitamente il primo giorno e il primo slot libero.
-    await page.locator('.day-btn').first().click()
+    await page.locator('.public-calendar-day--bookable').first().click()
+    await ensureBookingView(page)
     const firstSlot = page.locator('.slot-button:not([disabled])').first()
     await expect(firstSlot).toBeVisible()
     const slotTime = (await firstSlot.innerText()).split('\n')[0].trim()
@@ -109,8 +201,12 @@ test.describe('Prenotazione pubblica', () => {
     await expect(activeBooking).toContainText('FAM-008')
     await expect(activeBooking).toContainText(slotTime)
 
-    // Annulla dal link pubblico.
-    await activeBooking.getByRole('button', { name: 'Annulla prenotazione' }).click()
+    // Cliccare lo slot prenotato chiede conferma di annullamento.
+    const mySlot = page.getByRole('button', {
+      name: new RegExp(`^${slotTime}, la tua prenotazione`)
+    })
+    await expect(mySlot).toBeVisible()
+    await mySlot.click()
 
     const cancelDialog = page.getByRole('dialog', { name: 'Annullare la prenotazione?' })
     await expect(cancelDialog).toBeVisible()

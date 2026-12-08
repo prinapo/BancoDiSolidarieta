@@ -5,6 +5,8 @@ import {
   formatPercent,
   formatTime,
   formatWeekdays,
+  formatDateFull,
+  addDaysISO,
   humanizeKey,
   phoneDigits,
   telHref,
@@ -26,6 +28,16 @@ describe('formattazione date e orari', () => {
   it('formatta una data breve in italiano', () => {
     expect(formatDateShort('2026-12-08')).toBe('08/12/2026')
     expect(formatDateShort('')).toBe('—')
+  })
+
+  it('formatta la data completa con anno', () => {
+    expect(formatDateFull('2026-12-08')).toBe('martedì 8 dicembre 2026')
+  })
+
+  it('aggiunge giorni a una data ISO', () => {
+    expect(addDaysISO('2026-12-04', -1)).toBe('2026-12-03')
+    expect(addDaysISO('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDaysISO('non-data', 1)).toBe('non-data')
   })
 
   it('genera la data odierna in formato ISO', () => {

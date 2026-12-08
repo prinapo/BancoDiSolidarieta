@@ -3,14 +3,14 @@
     <div class="page-wrap">
       <PageHeader title="Dashboard" :subtitle="welcomeText" />
 
-      <q-banner v-if="store.overviewError" class="bg-red-1 text-red-9 q-mb-md" rounded>
+      <q-banner v-if="store.overviewError" class="banco-error-banner q-mb-md" rounded>
         <div class="row items-center justify-between no-wrap q-gutter-sm">
           <span>{{ store.overviewError }}</span>
           <q-btn
             flat
             dense
             no-caps
-            color="red-9"
+            color="negative"
             icon="refresh"
             label="Riprova"
             @click="store.loadOverview()"
@@ -26,7 +26,7 @@
 
       <q-card class="banco-card q-pa-md">
         <q-card-section class="q-pb-sm">
-          <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-my-none">Link rapidi</h2>
+          <h2 class="text-subtitle1 text-primary text-weight-bold q-my-none">Link rapidi</h2>
         </q-card-section>
         <q-card-section class="q-pt-none">
           <div class="row q-col-gutter-sm">
@@ -35,7 +35,7 @@
                 outline
                 no-caps
                 align="left"
-                color="teal-9"
+                color="primary"
                 class="full-width quick-link"
                 :icon="link.icon"
                 :label="link.label"

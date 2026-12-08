@@ -20,6 +20,19 @@
 8. Check-in distribuzione.
 9. Doppio check-in → idempotenza.
 10. Permessi ruoli.
+11. Registrazione passkey, login con impronta e rimozione dispositivo
+    (`tests/e2e/passkeys.spec.js`).
+12. Manifest, icone e service worker della PWA (`tests/e2e/pwa.spec.js`).
+
+## Passkey e PWA
+
+Dettagli e comandi in [`docs/passkeys.md`](./passkeys.md). In sintesi:
+
+```bash
+E2E_BASE_URL=http://localhost:9030 npx playwright test tests/e2e/passkeys.spec.js
+npm run build:dev && npx vite preview --port 9031
+E2E_BASE_URL=http://127.0.0.1:9031 npx playwright test tests/e2e/pwa.spec.js
+```
 
 ## Comandi
 

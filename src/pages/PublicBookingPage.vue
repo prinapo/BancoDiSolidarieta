@@ -7,19 +7,56 @@
             <q-icon name="volunteer_activism" size="30px" />
           </div>
           <div class="col">
-            <h1 class="text-h5 text-weight-bold q-my-none">BancoDiSolidarieta</h1>
-            <p class="text-subtitle1 q-mb-none">Prenota il ritiro del pacco</p>
+            <h1 class="text-h6 text-sm-h5 text-weight-bold q-my-none">BancoDiSolidarieta</h1>
+            <p class="text-subtitle2 text-sm-subtitle1 q-mb-none">Prenota il ritiro del pacco</p>
           </div>
         </div>
         <p class="public-hero__text text-body2 q-mt-md q-mb-none">
-          Scegli uno degli appuntamenti disponibili nei prossimi 10 giorni. Il link è
-          unico per tutti e non contiene dati personali.
+          Scegli un giorno dal calendario. Le prenotazioni dei ritiri sono aperte nei
+          prossimi 10 giorni; gli eventi si possono prenotare dal loro giorno.
         </p>
+        <div class="row justify-end q-mt-sm">
+          <q-btn
+            outline
+            no-caps
+            color="white"
+            icon="lock"
+            to="/login"
+            label="Accesso staff"
+            class="public-login-link"
+            aria-label="Accesso staff"
+          />
+        </div>
       </div>
     </header>
 
     <main class="public-container q-px-md q-py-md q-pb-xl">
-      <q-banner class="bg-amber-1 text-brown-10 q-mb-md" rounded role="status">
+      <q-banner
+        v-if="auth.isAuthenticated && auth.isVolunteer"
+        class="bg-primary-soft text-primary-strong q-mb-md"
+        rounded
+        role="status"
+      >
+        <template #avatar>
+          <q-icon name="info" aria-hidden="true" />
+        </template>
+        <div class="text-body2 text-weight-medium">
+          Accesso volontario: prenota dal link pubblico.
+        </div>
+        <template #action>
+          <q-btn
+            outline
+            no-caps
+            color="primary"
+            label="Esci"
+            icon="logout"
+            :loading="loggingOut"
+            @click="logoutVolunteer"
+          />
+        </template>
+      </q-banner>
+
+      <q-banner class="bg-accent-soft text-ink q-mb-md" rounded role="status">
         <template #avatar>
           <q-icon name="science" aria-hidden="true" />
         </template>
@@ -31,7 +68,7 @@
 
       <q-banner
         v-if="store.error"
-        class="bg-red-1 text-red-10 q-mb-md"
+        class="banco-error-banner q-mb-md"
         rounded
         role="alert"
       >
@@ -46,7 +83,7 @@
           <q-btn
             outline
             no-caps
-            color="red-10"
+            color="negative"
             label="Riprova"
             icon="refresh"
             :loading="store.loadingSlots"
@@ -58,7 +95,7 @@
       <q-banner
         v-if="store.successMessage"
         ref="successBanner"
-        class="bg-teal-1 text-teal-10 q-mb-md"
+        class="bg-primary-soft text-primary q-mb-md"
         rounded
         role="status"
         tabindex="-1"
@@ -87,20 +124,20 @@
         <div class="row items-start no-wrap q-mb-sm">
           <q-icon
             name="event_available"
-            color="teal-9"
+            color="primary"
             size="27px"
             class="q-mr-sm q-mt-xs"
             aria-hidden="true"
           />
           <div class="col">
-            <h2 id="active-booking-title" class="text-h6 text-teal-10 q-my-none">
+            <h2 id="active-booking-title" class="text-h6 text-primary q-my-none">
               La tua prenotazione
             </h2>
-            <p class="text-caption text-grey-7 q-mb-none">
+            <p class="text-caption text-muted q-mb-none">
               Puoi averne una sola attiva per volta.
             </p>
           </div>
-          <q-badge color="teal-9" label="Attiva" />
+          <q-badge color="primary" label="Attiva" />
         </div>
 
         <dl class="summary-list">
@@ -138,16 +175,16 @@
         <div class="row items-center no-wrap">
           <q-icon
             name="mark_email_unread"
-            color="teal-9"
+            color="primary"
             size="28px"
             class="q-mr-sm"
             aria-hidden="true"
           />
           <div>
-            <h2 id="email-title" class="text-h6 text-teal-10 q-my-none">
+            <h2 id="email-title" class="text-h6 text-primary q-my-none">
               Inizia da qui
             </h2>
-            <p class="text-body1 text-grey-8 q-mb-none">
+            <p class="text-body1 text-ink q-mb-none">
               La prima volta inserisci la tua email
             </p>
           </div>
@@ -163,7 +200,7 @@
             autocomplete="email"
             inputmode="email"
             outlined
-            color="teal-9"
+            color="primary"
             :error="Boolean(emailError)"
             :error-message="emailError"
             :disable="submittingEmail"
@@ -178,7 +215,7 @@
             type="submit"
             unelevated
             no-caps
-            color="teal-9"
+            color="primary"
             label="Continua"
             icon-right="arrow_forward"
             class="full-width q-mt-md public-action"
@@ -186,11 +223,6 @@
             :disable="submittingEmail"
           />
         </q-form>
-
-        <p class="text-caption text-grey-7 q-mt-md q-mb-none">
-          Usiamo l'email solo per riconoscere la tua prenotazione. Non mostriamo nomi di
-          altri assistiti o volontari.
-        </p>
       </q-card>
 
       <q-card
@@ -201,19 +233,19 @@
         <div class="row items-center no-wrap">
           <q-icon
             name="mark_email_read"
-            color="teal-9"
+            color="primary"
             size="27px"
             class="q-mr-sm"
             aria-hidden="true"
           />
           <div class="col">
-            <h2 id="identity-title" class="text-caption text-grey-7 q-my-none">
+            <h2 id="identity-title" class="text-caption text-muted q-my-none">
               Stai prenotando come
             </h2>
             <div class="text-body1 text-weight-medium break-email">
               {{ store.email }}
             </div>
-            <div v-if="store.volunteer" class="text-caption text-teal-9 q-mt-xs">
+            <div v-if="store.volunteer" class="text-caption text-primary q-mt-xs">
               <q-icon name="verified" size="14px" aria-hidden="true" />
               Email riconosciuta
               <span v-if="store.volunteer.stato === 'da_verificare'">
@@ -222,19 +254,19 @@
             </div>
             <div
               v-else-if="store.loadingSlots"
-              class="text-caption text-grey-7 q-mt-xs"
+              class="text-caption text-muted q-mt-xs"
             >
               <q-spinner-dots size="14px" class="q-mr-xs" aria-hidden="true" />
               Verifica dell'email in corso…
             </div>
-            <div v-else class="text-caption text-brown-10 q-mt-xs">
+            <div v-else class="text-caption text-warning-strong q-mt-xs">
               Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.
             </div>
           </div>
           <q-btn
             flat
             no-caps
-            color="teal-9"
+            color="primary"
             label="Cambia"
             aria-label="Cambia email"
             @click="changeEmail"
@@ -247,26 +279,28 @@
         class="banco-card assistito-card q-pa-md q-mb-md"
         aria-labelledby="assistito-title"
       >
-        <h2 id="assistito-title" class="text-h6 text-teal-10 q-my-none">
+        <h2 id="assistito-title" class="text-h6 text-primary q-my-none">
           Chi ritira
         </h2>
-        <p class="text-caption text-grey-7 q-mb-md">
+        <p class="text-caption text-muted q-mb-md">
           Se conosci l'assistito selezionalo. Altrimenti il banco assocerà la famiglia al ritiro.
         </p>
 
         <template v-if="hasAssignedAssistiti">
           <q-select
             ref="assistitoSelect"
-            v-model="selectedCode"
+            v-model="selectedCodes"
             :options="assistitoOptions"
             option-label="label"
             option-value="value"
             emit-value
             map-options
-            label="Assistito assegnato"
+            multiple
+            use-chips
+            label="Famiglie assegnate"
             clearable
             outlined
-            color="teal-9"
+            color="primary"
             :error="Boolean(assistitoError)"
             :error-message="assistitoError"
             @update:model-value="assistitoError = ''"
@@ -275,7 +309,7 @@
               <q-icon name="family_restroom" aria-hidden="true" />
             </template>
           </q-select>
-          <p class="text-caption text-grey-7 q-mt-sm q-mb-none">
+          <p class="text-caption text-muted q-mt-sm q-mb-none">
             Puoi lasciare vuoto se non conosci la famiglia: il banco la assocerà al ritiro.
           </p>
         </template>
@@ -287,7 +321,7 @@
             label="Codice assistito (opzionale)"
             placeholder="es. FAM-001"
             outlined
-            color="teal-9"
+            color="primary"
             maxlength="32"
             autocomplete="off"
             autocapitalize="characters"
@@ -299,36 +333,141 @@
               <q-icon name="badge" aria-hidden="true" />
             </template>
           </q-input>
-          <p class="text-caption text-grey-7 q-mt-sm q-mb-none">
+          <p class="text-caption text-muted q-mt-sm q-mb-none">
             Se non lo conosci, lascia vuoto: il banco assocerà la famiglia al ritiro.
           </p>
         </template>
       </q-card>
 
-      <BookingDayPicker
-        v-if="store.days.length || store.loadingSlots || !store.error"
-        :days="store.days"
+      <PublicMonthCalendar
+        v-model="store.calendarMonth"
+        :days="store.calendarDays"
         :selected-date="selectedDate"
-        :loading="store.loadingSlots"
         @select="selectDay"
-        @refresh="reload"
+        @update:model-value="changeMonth"
       />
 
-      <BookingSlotPicker
-        v-if="selectedDay"
-        :day="selectedDay"
-        :current-booking="store.existingBooking"
-        :loading="store.loadingSlots"
-        @select="openConfirm"
-      />
+      <q-banner v-if="store.calendarError" class="banco-error-banner q-mb-md" rounded role="alert">
+        {{ store.calendarError }}
+      </q-banner>
 
-      <footer class="public-footer text-center text-caption text-grey-7 q-mt-lg">
-        <p class="q-mb-xs">
-          Per assistenza contatta i volontari del banco.
-        </p>
+      <div ref="dayDetail" class="day-detail">
+        <q-card v-if="dayOptions.length > 1" class="banco-card q-pa-md q-mb-md">
+          <q-btn-dropdown
+            v-model="dayMenuOpen"
+            class="event-menu-trigger full-width"
+            outline
+            no-caps
+            color="primary"
+            icon="list"
+            :label="dayMenuLabel"
+            content-class="event-menu-popup"
+            menu-anchor="bottom left"
+            menu-self="top left"
+          >
+            <q-list>
+              <q-item
+                v-for="option in dayOptions"
+                :key="option.key"
+                clickable
+                v-close-popup
+                @click="selectDayOption(option)"
+              >
+                <q-item-section avatar>
+                  <q-icon
+                    v-if="option.type === 'booking'"
+                    name="schedule"
+                    color="primary"
+                    aria-hidden="true"
+                  />
+                  <span
+                    v-else
+                    class="event-dot"
+                    :style="{ background: eventColor(option.event) }"
+                    aria-hidden="true"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label class="text-weight-medium">{{ option.label }}</q-item-label>
+                  <q-item-label caption>{{ option.caption }}</q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-icon
+                    v-if="activeOption?.key === option.key"
+                    name="check"
+                    aria-hidden="true"
+                  />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
+        </q-card>
+
+        <BookingSlotPicker
+          v-if="activeOption?.type === 'booking'"
+          :day="selectedDay"
+          :current-booking="store.existingBooking"
+          :loading="store.loadingSlots"
+          @select="openConfirm"
+          @cancel="openCancel"
+        />
+
+        <q-card v-if="activeEvent" class="banco-card q-pa-md q-mb-md">
+          <div
+            :id="`event-${activeEvent.id}`"
+            class="public-event"
+            :style="{ borderLeftColor: eventColor(activeEvent) }"
+          >
+            <div class="row items-start no-wrap q-gutter-sm">
+              <span class="event-dot" :style="{ background: eventColor(activeEvent) }" aria-hidden="true" />
+              <div class="col" style="min-width: 0">
+                <div class="text-subtitle1 text-weight-medium text-ink">{{ activeEvent.titolo }}</div>
+                <div class="text-caption text-muted q-mt-xs">
+                  {{ formatDateLabel(activeEvent.data) }} · {{ activeEvent.ora_inizio }}<span v-if="activeEvent.ora_fine">–{{ activeEvent.ora_fine }}</span>
+                  <span v-if="activeEvent.luogo"> · {{ activeEvent.luogo }}</span>
+                </div>
+                <div v-if="activeEvent.descrizione" class="text-body2 text-ink q-mt-xs">{{ activeEvent.descrizione }}</div>
+                <div class="row items-center q-gutter-sm q-mt-sm">
+                  <span class="text-caption text-muted">
+                    {{ activeEvent.iscritti }} {{ activeEvent.iscritti === 1 ? 'iscritto' : 'iscritti' }}
+                  </span>
+                  <q-btn
+                    v-if="!activeEvent.iscritto"
+                    unelevated
+                    no-caps
+                    color="primary"
+                    icon="how_to_reg"
+                    label="Partecipo"
+                    size="sm"
+                    :loading="store.signingEventId === activeEvent.id"
+                    @click="joinEvent(activeEvent)"
+                  />
+                  <q-btn
+                    v-else
+                    outline
+                    no-caps
+                    color="negative"
+                    icon="cancel"
+                    label="Annulla iscrizione"
+                    size="sm"
+                    :loading="store.signingEventId === activeEvent.id"
+                    @click="leaveEvent(activeEvent)"
+                  />
+                  <q-badge v-if="activeEvent.iscritto" class="bg-positive-soft text-positive-strong" label="Sei iscritto" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </q-card>
+
+        <q-card v-if="selectedDate && !dayOptions.length" class="banco-card q-pa-md q-mb-md">
+          <div class="text-body2 text-muted">Nessun appuntamento in questo giorno.</div>
+        </q-card>
+      </div>
+
+      <footer class="public-footer text-center text-caption text-muted q-mt-lg">
         <p class="q-mb-none">
-          Questa pagina mostra solo la tua prenotazione: i nomi degli altri assistiti
-          non sono visibili.
+          Per assistenza contatta i volontari del banco.
         </p>
       </footer>
     </main>
@@ -336,8 +475,9 @@
     <BookingConfirmDialog
       v-model="confirmOpen"
       :day-label="selectedDayLabel"
-      :slot="pendingSlot"
+      :booking-slot="pendingSlot"
       :assistito="selectedAssistito"
+      :assistiti="selectedAssistiti"
       :existing-booking="store.existingBooking"
       :loading="store.submitting"
       :error="store.actionError"
@@ -356,15 +496,17 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Notify } from 'quasar'
+import { useAuthStore } from 'src/stores/auth'
 import { usePublicBookingStore } from 'src/stores/publicBooking'
-import BookingDayPicker from 'src/components/Public/BookingDayPicker.vue'
+import PublicMonthCalendar from 'src/components/Public/PublicMonthCalendar.vue'
 import BookingSlotPicker from 'src/components/Public/BookingSlotPicker.vue'
+import { eventColor } from 'src/utils/theme'
 import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue'
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import {
   assistitoLabel,
-  availableSlotCount,
   dayLabel,
   formatDateLabel,
   isSlotAvailable
@@ -373,15 +515,20 @@ import {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const store = usePublicBookingStore()
+const auth = useAuthStore()
+const router = useRouter()
 
 const emailDraft = ref(store.email)
 const emailError = ref('')
 const submittingEmail = ref(false)
+const loggingOut = ref(false)
 const emailInput = ref(null)
 const emailCard = ref(null)
 
 const selectedDate = ref('')
-const selectedCode = ref('')
+const selectedDayView = ref('')
+const dayMenuOpen = ref(false)
+const selectedCodes = ref([])
 const manualCode = ref('')
 const assistitoError = ref('')
 const assistitoSelect = ref(null)
@@ -391,14 +538,64 @@ const pendingSlot = ref(null)
 const confirmOpen = ref(false)
 const cancelOpen = ref(false)
 const successBanner = ref(null)
+const dayDetail = ref(null)
 
 const selectedDay = computed(
-  () => store.days.find((day) => day.date === selectedDate.value) || null
+  () =>
+    store.calendarDays.find((day) => day.date === selectedDate.value) ||
+    store.days.find((day) => day.date === selectedDate.value) ||
+    null
 )
 
 const selectedDayLabel = computed(() =>
   selectedDay.value ? dayLabel(selectedDay.value) : ''
 )
+
+const dayOptions = computed(() => {
+  const day = selectedDay.value
+  if (!day) return []
+
+  const options = []
+  if ((day.slots || []).length) {
+    options.push({
+      key: 'booking',
+      type: 'booking',
+      label: 'Prenotazione consegna',
+      caption: 'Scegli l’orario di ritiro'
+    })
+  }
+
+  for (const event of day.events || []) {
+    const time = event.ora_fine
+      ? `${event.ora_inizio}–${event.ora_fine}`
+      : event.ora_inizio
+    options.push({
+      key: `event:${event.id}`,
+      type: 'event',
+      event,
+      label: event.titolo,
+      caption: [time, event.luogo].filter(Boolean).join(' · ')
+    })
+  }
+
+  return options
+})
+
+const activeOption = computed(() => {
+  const options = dayOptions.value
+  const chosen = options.find((option) => option.key === selectedDayView.value)
+  if (chosen) return chosen
+  return options.length === 1 ? options[0] : null
+})
+
+const activeEvent = computed(() =>
+  activeOption.value?.type === 'event' ? activeOption.value.event : null
+)
+
+const dayMenuLabel = computed(() => {
+  if (dayOptions.value.length < 2) return ''
+  return activeOption.value?.label || `Scegli cosa vedere (${dayOptions.value.length})`
+})
 
 const hasAssignedAssistiti = computed(
   () => (store.volunteer?.assistiti || []).length > 0
@@ -413,18 +610,18 @@ const assistitoOptions = computed(() =>
     }))
 )
 
-const selectedAssistito = computed(() => {
+const selectedAssistiti = computed(() => {
   if (hasAssignedAssistiti.value) {
-    return (
-      (store.volunteer?.assistiti || []).find(
-        (assistito) => assistito.codice === selectedCode.value
-      ) || null
+    return (store.volunteer?.assistiti || []).filter((assistito) =>
+      selectedCodes.value.includes(assistito.codice)
     )
   }
 
   const code = manualCode.value.trim().toUpperCase()
-  return code ? { codice: code, nome_referente: null } : null
+  return code ? [{ codice: code, nome_referente: null }] : []
 })
+
+const selectedAssistito = computed(() => selectedAssistiti.value[0] || null)
 
 const activeBookingDayLabel = computed(() => {
   const booking = store.existingBooking
@@ -438,23 +635,37 @@ const activeBookingAssistitoLabel = computed(() =>
 )
 
 function ensureSelectedDate() {
-  if (!store.days.length) {
+  const days = store.calendarDays.length ? store.calendarDays : store.days
+  if (!days.length) {
     selectedDate.value = ''
+    selectedDayView.value = ''
+    dayMenuOpen.value = false
     return
   }
 
-  if (selectedDate.value && store.days.some((day) => day.date === selectedDate.value)) {
+  if (selectedDate.value && days.some((day) => day.date === selectedDate.value)) {
     return
   }
 
   const bookingDate = store.existingBooking?.date
-  if (bookingDate && store.days.some((day) => day.date === bookingDate)) {
+  if (bookingDate && days.some((day) => day.date === bookingDate)) {
     selectedDate.value = bookingDate
     return
   }
 
-  const firstAvailableDay = store.days.find((day) => availableSlotCount(day) > 0)
-  selectedDate.value = (firstAvailableDay || store.days[0]).date
+  const firstBookableDay = days.find((day) =>
+    (day.slots || []).some((slot) => slot.available)
+  )
+  const firstEventDay = days.find((day) => (day.events || []).length > 0)
+  selectedDate.value = (firstBookableDay || firstEventDay || days[0]).date
+}
+
+async function changeMonth(month) {
+  selectedDate.value = ''
+  selectedDayView.value = ''
+  dayMenuOpen.value = false
+  await store.loadCalendar(month)
+  ensureSelectedDate()
 }
 
 function syncAssistitoSelection() {
@@ -464,20 +675,28 @@ function syncAssistitoSelection() {
 
   if (assistiti.length) {
     manualCode.value = ''
-    if (!assistiti.some((assistito) => assistito.codice === selectedCode.value)) {
-      const preferred =
-        assistiti.find((assistito) => assistito.codice === bookingCode) || assistiti[0]
-      selectedCode.value = preferred?.codice || ''
+    const available = new Set(assistiti.map((assistito) => assistito.codice))
+    const bookingCodes = (store.existingBooking?.famiglie || [])
+      .map((famiglia) => famiglia.codice)
+      .filter((code) => available.has(code))
+    const current = selectedCodes.value.filter((code) => available.has(code))
+    if (current.length) {
+      selectedCodes.value = current
+      return
     }
+    selectedCodes.value = bookingCodes.length
+      ? bookingCodes
+      : [assistiti.find((assistito) => assistito.codice === bookingCode)?.codice || assistiti[0].codice]
     return
   }
 
-  selectedCode.value = ''
+  selectedCodes.value = []
   if (!manualCode.value && bookingCode) manualCode.value = bookingCode
 }
 
 async function refreshSlots({ syncSelection = true } = {}) {
   const result = await store.loadSlots()
+  await store.loadCalendar(store.calendarMonth, { silent: true })
 
   if (result.ok) {
     ensureSelectedDate()
@@ -518,7 +737,9 @@ async function submitEmail() {
   store.clearSuccess()
   store.clearActionError()
   selectedDate.value = ''
-  selectedCode.value = ''
+  selectedDayView.value = ''
+  dayMenuOpen.value = false
+  selectedCodes.value = []
   manualCode.value = ''
   assistitoError.value = ''
 
@@ -544,7 +765,9 @@ async function changeEmail() {
   store.clearSuccess()
   emailDraft.value = ''
   selectedDate.value = ''
-  selectedCode.value = ''
+  selectedDayView.value = ''
+  dayMenuOpen.value = false
+  selectedCodes.value = []
   manualCode.value = ''
   assistitoError.value = ''
 
@@ -557,8 +780,32 @@ async function reload() {
   await refreshSlots({ syncSelection: true })
 }
 
-function selectDay(day) {
-  selectedDate.value = day.date
+async function scrollToDayDetail() {
+  await nextTick()
+  dayDetail.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function selectDay(dayOrDate) {
+  const date = typeof dayOrDate === 'string' ? dayOrDate : dayOrDate.date
+  selectedDate.value = date
+  selectedDayView.value = ''
+  dayMenuOpen.value = false
+
+  await nextTick()
+  const options = dayOptions.value
+  if (options.length === 1) selectedDayView.value = options[0].key
+
+  await scrollToDayDetail()
+  if (options.length > 1) {
+    await nextTick()
+    dayMenuOpen.value = true
+  }
+}
+
+async function selectDayOption(option) {
+  selectedDayView.value = option.key
+  dayMenuOpen.value = false
+  await scrollToDayDetail()
 }
 
 async function openConfirm(slot) {
@@ -587,6 +834,7 @@ async function confirmBooking() {
   if (!pendingSlot.value || !selectedDay.value) return
 
   const result = await store.book({
+    codiciAssistiti: selectedCodes.value,
     codiceAssistito: selectedAssistito.value?.codice || '',
     date: selectedDay.value.date,
     time: pendingSlot.value.time
@@ -594,6 +842,7 @@ async function confirmBooking() {
 
   if (result.ok) {
     confirmOpen.value = false
+    await store.loadCalendar(store.calendarMonth, { silent: true })
     ensureSelectedDate()
     syncAssistitoSelection()
     await focusSuccess()
@@ -610,13 +859,58 @@ async function confirmCancel() {
   const result = await store.cancel()
   if (result.ok) {
     cancelOpen.value = false
+    await store.loadCalendar(store.calendarMonth, { silent: true })
     await focusSuccess()
+  }
+}
+
+async function requireEmailForEvent() {
+  if (store.email) return true
+  Notify.create({
+    type: 'warning',
+    message: 'Inserisci prima la tua email per segnarti all’evento.',
+    icon: 'mail',
+    timeout: 3000
+  })
+  await nextTick()
+  emailCard.value?.$el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  emailInput.value?.focus()
+  return false
+}
+
+async function joinEvent(event) {
+  if (!(await requireEmailForEvent())) return
+  const result = await store.signupEvent(event.id)
+  if (!result.ok) {
+    Notify.create({ type: 'negative', message: result.message, timeout: 4000 })
+    return
+  }
+  Notify.create({ type: 'positive', message: result.message, timeout: 3500 })
+}
+
+async function leaveEvent(event) {
+  if (!(await requireEmailForEvent())) return
+  const result = await store.cancelEventSignup(event.id)
+  if (!result.ok) {
+    Notify.create({ type: 'negative', message: result.message, timeout: 4000 })
+    return
+  }
+  Notify.create({ type: 'positive', message: result.message, timeout: 3500 })
+}
+
+async function logoutVolunteer() {
+  loggingOut.value = true
+  try {
+    await auth.logout()
+    router.replace('/prenota')
+  } finally {
+    loggingOut.value = false
   }
 }
 
 onMounted(async () => {
   emailDraft.value = store.email
-  await refreshSlots({ syncSelection: true })
+  await Promise.all([refreshSlots({ syncSelection: true }), store.loadCalendar(store.calendarMonth)])
 })
 </script>
 
@@ -632,10 +926,14 @@ onMounted(async () => {
   margin: 0 auto;
 }
 
+.day-detail {
+  scroll-margin-top: 12px;
+}
+
 .public-hero {
-  background: linear-gradient(135deg, #115e59, #0f766e);
+  background: linear-gradient(135deg, var(--banco-primary-dark), var(--banco-primary));
   border-radius: 0 0 28px 28px;
-  box-shadow: 0 10px 30px rgba(15, 118, 110, 0.16);
+  box-shadow: 0 10px 30px var(--banco-shadow);
 }
 
 .hero-icon {
@@ -646,7 +944,7 @@ onMounted(async () => {
   height: 52px;
   flex: 0 0 52px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--banco-white-18);
 }
 
 .public-hero__text {
@@ -655,14 +953,14 @@ onMounted(async () => {
 }
 
 .email-card {
-  border: 1px solid #99f6e4;
-  box-shadow: 0 12px 30px rgba(15, 118, 110, 0.13);
+  border: 1px solid var(--banco-border);
+  box-shadow: 0 12px 30px var(--banco-shadow-sm);
 }
 
 .identity-card,
 .assistito-card,
 .active-booking {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--banco-border);
 }
 
 .break-email {
@@ -681,12 +979,12 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 16px;
   padding: 10px 12px;
-  background: #f0fdfa;
+  background: var(--banco-primary-soft);
   border-radius: 10px;
 }
 
 .summary-row dt {
-  color: #4b5563;
+  color: var(--banco-muted);
   font-size: 0.82rem;
 }
 
@@ -702,6 +1000,22 @@ onMounted(async () => {
   font-size: 1rem;
 }
 
+.public-event {
+  border: 1px solid var(--banco-border);
+  border-left: 5px solid var(--banco-primary);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--banco-surface);
+}
+
+.event-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  margin-top: 6px;
+}
+
 .public-footer {
   max-width: 620px;
   margin-right: auto;
@@ -710,7 +1024,7 @@ onMounted(async () => {
 }
 
 .public-booking :deep(.q-field--focused .q-field__control) {
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+  box-shadow: 0 0 0 3px var(--banco-focus-ring);
 }
 
 .public-booking :deep(.q-banner__actions) {

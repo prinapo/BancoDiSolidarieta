@@ -10,12 +10,37 @@ function post(url, payload) {
   return api.post(url, payload).then((response) => response.data)
 }
 
+function patch(url, payload) {
+  return api.patch(url, payload).then((response) => response.data)
+}
+
+function del(url) {
+  return api.delete(url).then((response) => response.data)
+}
+
+function searchConfig(search) {
+  const term = String(search || '').trim()
+  return term ? { params: { search: term } } : undefined
+}
+
+export function getMe() {
+  return get(`${STAFF_BASE}/me`)
+}
+
 export function getOverview() {
   return get(`${STAFF_BASE}/overview`)
 }
 
 export function getDistribution(date) {
   return get(`${STAFF_BASE}/distribution`, { params: { date } })
+}
+
+export function createWalkin(payload) {
+  return post(`${STAFF_BASE}/walkin`, payload)
+}
+
+export function sendCheckinUndo({ bookingId }) {
+  return post(`${STAFF_BASE}/checkin/undo`, { booking_id: bookingId })
 }
 
 export function sendCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato }) {
@@ -33,6 +58,10 @@ export function getAssistiti() {
   return get(`${STAFF_BASE}/assistiti`)
 }
 
+export function getAssistitoHistory(assistitoId) {
+  return get(`${STAFF_BASE}/assistiti/${encodeURIComponent(assistitoId)}/history`)
+}
+
 export function getCalendar() {
   return get(`${STAFF_BASE}/calendar`)
 }
@@ -42,31 +71,91 @@ export function getStats() {
 }
 
 export function createApertura(payload) {
-  return post('/items/calendario_aperture', payload)
+  return post(`${STAFF_BASE}/calendar/aperture`, payload)
+}
+
+export function updateApertura(id, payload) {
+  return patch(`${STAFF_BASE}/calendar/aperture/${encodeURIComponent(id)}`, payload)
 }
 
 export function createEccezione(payload) {
-  return post('/items/eccezioni_calendario', payload)
+  return post(`${STAFF_BASE}/calendar/exceptions`, payload)
 }
 
-export function getPrenotazioniAssistito(assistitoId) {
-  return get('/items/prenotazioni', {
-    params: {
-      'filter[assistito][_eq]': assistitoId,
-      fields: 'id,slot_inizio,slot_fine,stato,canale,turno.id,turno.data',
-      sort: '-slot_inizio',
-      limit: 30
-    }
-  })
+export function updateEccezione(id, payload) {
+  return patch(`${STAFF_BASE}/calendar/exceptions/${encodeURIComponent(id)}`, payload)
 }
 
-export function getConsegneAssistito(assistitoId) {
-  return get('/items/consegne', {
-    params: {
-      'filter[assistito][_eq]': assistitoId,
-      fields: 'id,esito,motivo,timestamp,turno.id,turno.data',
-      sort: '-timestamp',
-      limit: 30
-    }
-  })
+export function deleteEccezione(id) {
+  return del(`${STAFF_BASE}/calendar/exceptions/${encodeURIComponent(id)}`)
+}
+
+export function getVolunteers(search = '') {
+  return get(`${STAFF_BASE}/volunteers`, searchConfig(search))
+}
+
+export function createVolunteer(payload) {
+  return post(`${STAFF_BASE}/volunteers`, payload)
+}
+
+export function updateVolunteer(id, payload) {
+  return patch(`${STAFF_BASE}/volunteers/${encodeURIComponent(id)}`, payload)
+}
+
+export function getAssignments(search = '') {
+  return get(`${STAFF_BASE}/assignments`, searchConfig(search))
+}
+
+export function createAssignment(payload) {
+  return post(`${STAFF_BASE}/assignments`, payload)
+}
+
+export function deleteAssignment(id) {
+  return del(`${STAFF_BASE}/assignments/${encodeURIComponent(id)}`)
+}
+
+export function getUsers(search = '') {
+  return get(`${STAFF_BASE}/users`, searchConfig(search))
+}
+
+export function createUser(payload) {
+  return post(`${STAFF_BASE}/users`, payload)
+}
+
+export function updateUserLevel(id, level) {
+  return patch(`${STAFF_BASE}/users/${encodeURIComponent(id)}/level`, { level })
+}
+
+export function getEvents() {
+  return get(`${STAFF_BASE}/events`)
+}
+
+export function createEvent(payload) {
+  return post(`${STAFF_BASE}/events`, payload)
+}
+
+export function updateEvent(id, payload) {
+  return patch(`${STAFF_BASE}/events/${encodeURIComponent(id)}`, payload)
+}
+
+export function deleteEvent(id) {
+  return del(`${STAFF_BASE}/events/${encodeURIComponent(id)}`)
+}
+
+export function cancelBooking(id, message = '') {
+  return post(`${STAFF_BASE}/bookings/${encodeURIComponent(id)}/cancel`, { message })
+}
+
+export function sendBookingMessage(id, message) {
+  return post(`${STAFF_BASE}/bookings/${encodeURIComponent(id)}/message`, { message })
+}
+
+export function removeEventSignup(eventId, signupId) {
+  return del(
+    `${STAFF_BASE}/events/${encodeURIComponent(eventId)}/signups/${encodeURIComponent(signupId)}`
+  )
+}
+
+export function sendEventMessage(eventId, message) {
+  return post(`${STAFF_BASE}/events/${encodeURIComponent(eventId)}/message`, { message })
 }

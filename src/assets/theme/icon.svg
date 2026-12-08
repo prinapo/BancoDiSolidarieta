@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Banco di Solidarietà">
+  <rect width="512" height="512" rx="112" fill="%PRIMARY%"/>
+  <g fill="none" stroke="%ON_PRIMARY%" stroke-linecap="round">
+    <path d="M256 128c-70.7 0-128 57.3-128 128 0 26 7.8 50.2 21.2 70.5" stroke-width="22"/>
+    <path d="M256 168c-48.6 0-88 39.4-88 88 0 18.5 5.7 35.7 15.5 49.9" stroke-width="22"/>
+    <path d="M256 208c-26.5 0-48 21.5-48 48 0 11.4 4 21.9 10.6 30.1" stroke-width="22"/>
+    <path d="M256 248c-4.4 0-8 3.6-8 8v80c0 24 8 45 21 61" stroke-width="22"/>
+    <path d="M256 128c70.7 0 128 57.3 128 128 0 20.4-4.8 39.7-13.3 56.8" stroke-width="22"/>
+    <path d="M256 168c48.6 0 88 39.4 88 88 0 14.5-3.5 28.2-9.7 40.3" stroke-width="22"/>
+    <path d="M256 208c26.5 0 48 21.5 48 48 0 8.9-2.4 17.2-6.6 24.3" stroke-width="22"/>
+    <path d="M304 320c0 20.7-5.4 40.2-14.8 57.2" stroke-width="22"/>
+  </g>
+</svg>

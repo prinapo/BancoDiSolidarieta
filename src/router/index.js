@@ -7,6 +7,13 @@ import DistributionPage from 'src/pages/DistributionPage.vue'
 import AssistitiPage from 'src/pages/AssistitiPage.vue'
 import CalendarPage from 'src/pages/CalendarPage.vue'
 import StatsPage from 'src/pages/StatsPage.vue'
+import SecurityPage from 'src/pages/SecurityPage.vue'
+import VolontariPage from 'src/pages/VolontariPage.vue'
+import UtentiPage from 'src/pages/UtentiPage.vue'
+import AssegnazioniPage from 'src/pages/AssegnazioniPage.vue'
+import { ROUTE_LEVELS, canAccess, homeRouteFor, isVolunteerBlocked, normalizeLevel } from 'src/utils/roles'
+
+const LEVEL = ROUTE_LEVELS
 
 const routes = [
   { path: '/', redirect: '/prenota' },
@@ -17,11 +24,60 @@ const routes = [
     component: MainLayout,
     meta: { requiresAuth: true },
     children: [
-      { path: 'dashboard', name: 'dashboard', component: DashboardPage },
-      { path: 'distribuzione', name: 'distribution', component: DistributionPage },
-      { path: 'assistiti', name: 'assistiti', component: AssistitiPage },
-      { path: 'calendario', name: 'calendar', component: CalendarPage },
-      { path: 'statistiche', name: 'stats', component: StatsPage }
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: DashboardPage,
+        meta: { level: LEVEL.dashboard }
+      },
+      {
+        path: 'distribuzione',
+        name: 'distribution',
+        component: DistributionPage,
+        meta: { level: LEVEL.distribution }
+      },
+      {
+        path: 'assistiti',
+        name: 'assistiti',
+        component: AssistitiPage,
+        meta: { level: LEVEL.assistiti }
+      },
+      {
+        path: 'calendario',
+        name: 'calendar',
+        component: CalendarPage,
+        meta: { level: LEVEL.calendar }
+      },
+      {
+        path: 'statistiche',
+        name: 'stats',
+        component: StatsPage,
+        meta: { level: LEVEL.stats }
+      },
+      {
+        path: 'volontari',
+        name: 'volunteers',
+        component: VolontariPage,
+        meta: { level: LEVEL.volunteers }
+      },
+      {
+        path: 'assegnazioni',
+        name: 'assignments',
+        component: AssegnazioniPage,
+        meta: { level: LEVEL.assignments }
+      },
+      {
+        path: 'utenti',
+        name: 'users',
+        component: UtentiPage,
+        meta: { level: LEVEL.users }
+      },
+      {
+        path: 'sicurezza',
+        name: 'security',
+        component: SecurityPage,
+        meta: { level: LEVEL.security }
+      }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/prenota' }
@@ -32,10 +88,31 @@ const router = createRouter({
   routes
 })
 
+function storedLevel() {
+  return normalizeLevel(localStorage.getItem('banco_level'))
+}
+
 router.beforeEach((to) => {
   const token = localStorage.getItem('banco_access_token')
-  if (to.meta.requiresAuth && !token) return { name: 'login', query: { redirect: to.fullPath } }
-  if (to.name === 'login' && token) return { name: 'dashboard' }
+  const level = storedLevel()
+
+  if (to.meta.requiresAuth && !token) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.name === 'login' && token) {
+    return { path: homeRouteFor(level) }
+  }
+
+  if (!token || !level) return true
+
+  const required = normalizeLevel(to.meta.level)
+  if (required && isVolunteerBlocked(level, to.name)) {
+    return { name: 'public-booking' }
+  }
+  if (required && !canAccess(level, required)) {
+    return { path: homeRouteFor(level) }
+  }
   return true
 })
 

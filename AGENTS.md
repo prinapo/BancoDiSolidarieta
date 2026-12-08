@@ -15,8 +15,8 @@ Portale per banchi di solidarietà: assistiti, volontari, distribuzioni, prenota
 ## Ambienti
 
 - `local`: sviluppo dell'agente, dati finti.
-- `dev`: eventuale ambiente condiviso, dati finti.
-- `prod`: VPS IONOS, solo umano.
+- `dev`: piattaforma di test condivisa, dati finti. Il deploy in development è consentito agli agenti senza autorizzazione.
+- `prod`: VPS IONOS, solo umano e solo con autorizzazione esplicita.
 
 **L'agente non ha accesso alla produzione, non usa dati reali e non inserisce segreti nel repository.**
 
@@ -42,6 +42,11 @@ Directus admin locale: `http://127.0.0.1:8057/admin` (credenziali in `.env` loca
 - Gestione errori centralizzata, niente try/catch duplicati.
 - Mobile-first, accessibilità di base, testi in italiano.
 - Non introdurre dipendenze senza motivazione.
+- **Usa prima i componenti Quasar**; niente equivalenti custom se esiste un modulo adatto.
+- **Nessun colore diretto nei componenti**: solo token `--banco-*` o palette Quasar.
+- **Niente logica duplicata**: estrai in `src/utils/`, composable o componente condiviso.
+- **Esegui sempre `npm run lint`, `npm test` e `npm run build:dev`.**
+- Dettagli in [`docs/coding-standards.md`](docs/coding-standards.md).
 
 ## Aree di proprietà
 

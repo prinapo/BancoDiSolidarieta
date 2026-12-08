@@ -6,7 +6,7 @@
           <q-btn
             outline
             no-caps
-            color="teal-9"
+            color="primary"
             icon="refresh"
             label="Aggiorna"
             :loading="store.assistitiLoading"
@@ -43,19 +43,19 @@
             />
           </div>
         </div>
-        <div class="text-caption text-grey-6 q-mt-sm">
+        <div class="text-caption text-muted q-mt-sm">
           {{ filteredAssistiti.length }} di {{ store.assistiti.length }} assistiti
         </div>
       </q-card>
 
-      <q-banner v-if="store.assistitiError" class="bg-red-1 text-red-9 q-mb-md" rounded>
+      <q-banner v-if="store.assistitiError" class="banco-error-banner q-mb-md" rounded>
         <div class="row items-center justify-between no-wrap q-gutter-sm">
           <span>{{ store.assistitiError }}</span>
           <q-btn
             flat
             dense
             no-caps
-            color="red-9"
+            color="negative"
             icon="refresh"
             label="Riprova"
             @click="store.loadAssistiti()"
@@ -105,19 +105,19 @@
 
             <div class="col" style="min-width: 0">
               <div class="row items-center q-gutter-sm">
-                <span class="text-subtitle1 text-weight-bold text-grey-9">
+                <span class="text-subtitle1 text-weight-bold text-ink">
                   {{ assistito.referente || 'Referente non disponibile' }}
                 </span>
                 <StatusBadge :status="assistito.stato" kind="assistito" />
               </div>
 
-              <div class="text-caption text-grey-7 q-mt-xs">
+              <div class="text-caption text-muted q-mt-xs">
                 <span v-if="assistito.codice">Codice {{ assistito.codice }}</span>
                 <span v-if="assistito.codice && assistito.tipo"> · </span>
                 <span v-if="assistito.tipo">{{ assistito.tipo }}</span>
               </div>
 
-              <div v-if="assistito.indirizzo" class="text-body2 text-grey-8 q-mt-xs">
+              <div v-if="assistito.indirizzo" class="text-body2 text-ink q-mt-xs">
                 <q-icon name="place" size="16px" class="q-mr-xs" aria-hidden="true" />
                 {{ assistito.indirizzo }}
               </div>
@@ -126,21 +126,21 @@
                 <a
                   v-if="assistito.telefono"
                   :href="telHref(assistito.telefono)"
-                  class="text-teal-9"
+                  class="text-primary"
                   @click.stop
                   @keydown.stop
                 >
                   <q-icon name="call" size="16px" class="q-mr-xs" aria-hidden="true" />
                   {{ assistito.telefono }}
                 </a>
-                <span v-if="assistito.ultimoRitiro" class="text-grey-7">
+                <span v-if="assistito.ultimoRitiro" class="text-muted">
                   <q-icon name="history" size="16px" class="q-mr-xs" aria-hidden="true" />
                   Ultimo ritiro: {{ formatDate(assistito.ultimoRitiro) }}
                 </span>
               </div>
             </div>
 
-            <q-icon name="chevron_right" class="text-grey-5 self-center" aria-hidden="true" />
+            <q-icon name="chevron_right" class="text-muted self-center" aria-hidden="true" />
           </q-card-section>
         </q-card>
       </div>
@@ -224,7 +224,7 @@ onMounted(() => {
 
 .assistito-card:hover {
   transform: translateY(-1px);
-  box-shadow: 0 14px 32px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 14px 32px var(--banco-shadow-lg);
 }
 
 .assistito-card:focus-visible {
@@ -237,7 +237,7 @@ onMounted(() => {
   height: 44px;
   flex: 0 0 44px;
   border-radius: 14px;
-  background: #e7f5f3;
+  background: var(--banco-primary-soft);
   color: var(--banco-primary);
 }
 </style>

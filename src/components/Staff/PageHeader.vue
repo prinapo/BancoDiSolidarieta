@@ -1,8 +1,8 @@
 <template>
   <div class="page-header q-mb-lg">
     <div class="page-header__text">
-      <h1 class="text-h5 text-teal-9 text-weight-bold q-my-none">{{ title }}</h1>
-      <p v-if="subtitle" class="text-body2 text-grey-7 q-mt-xs q-mb-none">{{ subtitle }}</p>
+      <h1 class="text-h5 text-primary text-weight-bold q-my-none">{{ title }}</h1>
+      <p v-if="subtitle" class="text-body2 text-muted q-mt-xs q-mb-none">{{ subtitle }}</p>
     </div>
     <div v-if="$slots.actions" class="page-header__actions">
       <slot name="actions" />

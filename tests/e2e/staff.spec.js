@@ -57,11 +57,17 @@ test.describe('Area staff', () => {
 
   test('distribuzione: elenco e contatori del giorno', async ({ page, request }) => {
     await login(page)
-    await openSection(page, '/distribuzione', 'Distribuzione')
+    await page.goto('/distribuzione')
+    await expect(page.locator('input[type="date"]')).toBeVisible()
 
     await expect(page.getByText('Prenotati')).toBeVisible()
     await expect(page.getByText('Consegnati')).toBeVisible()
     await expect(page.getByText('Non venuti')).toBeVisible()
+    await expect(page.locator('.count-row')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Aggiorna prenotazioni' })).toBeVisible()
+    await expect(
+      page.getByText('Prenotazioni del giorno e check-in del ritiro.')
+    ).toHaveCount(0)
 
     // Sceglie un giorno con prenotazioni attive esposto dal link pubblico.
     const slotsResponse = await request.get(`${API_URL}/banco-api/public/slots`)
@@ -85,8 +91,20 @@ test.describe('Area staff', () => {
 
     await expect(page.locator('.booking-card').first()).toBeVisible()
     const firstBooking = page.locator('.booking-card').first()
-    await expect(firstBooking).toContainText(/FAM-\d{3}/)
+    await expect(firstBooking).toContainText(/Famiglia/)
     await expect(firstBooking).toContainText(/\d{2}:\d{2}/)
+    await expect(firstBooking).not.toContainText(/FAM-\d{3}/)
+
+    await page.getByLabel('Solo da consegnare').check()
+    await expect(
+      page.locator('.booking-card').filter({ hasText: 'Consegnato' })
+    ).toHaveCount(0)
+    await page.getByLabel('Solo da consegnare').uncheck()
+
+    // Il giorno selezionato resta dopo un reload.
+    const selectedDate = await dateInput.inputValue()
+    await page.reload()
+    await expect(page.locator('input[type="date"]')).toHaveValue(selectedDate)
   })
 
   test('assistiti: elenco, ricerca e dettaglio', async ({ page }) => {
@@ -129,7 +147,75 @@ test.describe('Area staff', () => {
 
     await expect(page.getByLabel('Link prenotazioni')).toHaveValue(/\/prenota$/)
     await expect(page.getByRole('button', { name: 'Crea regola' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Nuova eccezione' })).toBeVisible()
+    await expect(page.getByText('Tieni premuto un giorno per modificarlo.')).toBeVisible()
+  })
+
+  test('calendario: mese, eventi colorati e navigazione', async ({ page }) => {
+    await login(page)
+    await openSection(page, '/calendario', 'Calendario')
+
+    await expect(page.getByText('Calendario del mese')).toBeVisible()
+    await expect(page.getByText('Scarico camion').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mese successivo' })).toBeVisible()
+
+    const monthLabel = page.locator('.month-label')
+    const before = await monthLabel.innerText()
+    await page.getByRole('button', { name: 'Mese successivo' }).click()
+    await expect(monthLabel).not.toHaveText(before)
+    await page.getByRole('button', { name: 'Mese precedente' }).click()
+    await expect(monthLabel).toHaveText(before)
+  })
+
+  test('calendario: pannello del giorno con click destro', async ({ page }) => {
+    await login(page)
+    await openSection(page, '/calendario', 'Calendario')
+
+    const day = page
+      .locator('.calendar-day')
+      .filter({ has: page.locator('.calendar-day__dots') })
+      .first()
+    await expect(day).toBeVisible()
+    await day.click({ button: 'right' })
+
+    await expect(page.getByText('Crea o modifica gli elementi del giorno.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Nuovo evento' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Nuova eccezione' })).toBeVisible()
+  })
+
+  test('calendario: long press apre il pannello del giorno', async ({ page }) => {
+    await login(page)
+    await openSection(page, '/calendario', 'Calendario')
+
+    const day = page
+      .locator('.calendar-day')
+      .filter({ has: page.locator('.calendar-day__dots') })
+      .first()
+    const box = await day.boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(650)
+    await page.mouse.up()
+
+    await expect(page.getByText('Crea o modifica gli elementi del giorno.')).toBeVisible()
+  })
+
+  test('distribuzione: data da URL e menu azioni prenotazione', async ({ page, request }) => {
+    await login(page)
+
+    const slotsResponse = await request.get(`${API_URL}/banco-api/public/slots`)
+    expect(slotsResponse.ok()).toBeTruthy()
+    const { days } = await slotsResponse.json()
+    const targetDay = days.find((day) => day.slots.some((slot) => slot.booked > 0)) || days[0]
+
+    await page.goto(`/distribuzione?date=${targetDay.date}`)
+    await page.waitForTimeout(600)
+    await expect(page.locator('input[type="date"]')).toHaveValue(targetDay.date)
+
+    const card = page.locator('.booking-card').filter({ hasText: 'In attesa' }).first()
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: 'Altre azioni' }).click()
+    await expect(page.getByText('Invia messaggio')).toBeVisible()
+    await expect(page.getByText('Annulla prenotazione')).toBeVisible()
   })
 
   test('statistiche: pagina caricata e indicatori visibili', async ({ page }) => {
@@ -140,7 +226,7 @@ test.describe('Area staff', () => {
     await expect(page.getByText('Da ricontattare').first()).toBeVisible()
 
     // Nessun banner di errore deve comparire.
-    await expect(page.locator('.bg-red-1')).toHaveCount(0)
+    await expect(page.locator('.banco-error-banner')).toHaveCount(0)
   })
 
   test(

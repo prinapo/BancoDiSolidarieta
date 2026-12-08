@@ -9,7 +9,7 @@
           <q-btn
             outline
             no-caps
-            color="teal-9"
+            color="primary"
             icon="content_copy"
             label="Copia link pubblico"
             @click="copyLink"
@@ -18,7 +18,7 @@
             v-if="whatsappUrl"
             unelevated
             no-caps
-            color="green-7"
+            color="positive"
             icon="chat"
             label="Apri WhatsApp"
             @click="openWhatsApp"
@@ -26,14 +26,14 @@
         </template>
       </PageHeader>
 
-      <q-banner v-if="store.calendarError" class="bg-red-1 text-red-9 q-mb-md" rounded>
+      <q-banner v-if="store.calendarError" class="banco-error-banner q-mb-md" rounded>
         <div class="row items-center justify-between no-wrap q-gutter-sm">
           <span>{{ store.calendarError }}</span>
           <q-btn
             flat
             dense
             no-caps
-            color="red-9"
+            color="negative"
             icon="refresh"
             label="Riprova"
             @click="store.loadCalendar()"
@@ -41,129 +41,44 @@
         </div>
       </q-banner>
 
+      <MonthCalendar
+        v-model="monthCursor"
+        :apertures="store.calendar.aperture"
+        :events="store.events"
+        :exceptions="store.calendar.eccezioni"
+        :selected-date="selectedDay"
+        @select="selectedDay = $event"
+        @edit="openDayEditor"
+      />
+
+      <CalendarEventList
+        :events="store.events"
+        :loading="store.eventsLoading"
+        @edit="openDayEditor"
+        @refresh="store.loadEvents()"
+      />
+
       <div class="row q-col-gutter-md">
         <div class="col-12 col-lg-8">
-          <q-card class="banco-card q-pa-md q-mb-md">
-            <div class="row items-center justify-between q-mb-sm">
-              <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-my-none">
-                Aperture ricorrenti
-              </h2>
-              <q-btn
-                flat
-                dense
-                round
-                icon="refresh"
-                aria-label="Aggiorna calendario"
-                :loading="store.calendarLoading"
-                @click="store.loadCalendar()"
-              />
-            </div>
+          <CalendarRulesList
+            :apertures="store.calendar.aperture"
+            :loading="store.calendarLoading"
+            @refresh="store.loadCalendar()"
+            @close="openCloseDialog"
+          />
 
-            <div v-if="store.calendarLoading" class="q-gutter-sm">
-              <q-skeleton v-for="index in 3" :key="index" type="rect" height="92px" />
-            </div>
-
-            <EmptyState
-              v-else-if="!store.calendar.aperture.length"
-              title="Nessuna apertura configurata"
-              description="Crea una regola per indicare giorni e orari di apertura."
-              icon="event_available"
-            />
-
-            <div v-else class="q-gutter-sm">
-              <div
-                v-for="apertura in store.calendar.aperture"
-                :key="apertura.id"
-                class="apertura-row"
-              >
-                <div class="row items-start justify-between q-gutter-sm no-wrap">
-                  <div style="min-width: 0">
-                    <div class="text-subtitle2 text-weight-medium text-grey-9">
-                      {{ apertura.nome }}
-                    </div>
-                    <div class="text-caption text-grey-7 q-mt-xs">
-                      {{ formatWeekdays(apertura.days) }} · {{ intervalLabel(apertura.interval) }}
-                    </div>
-                    <div class="text-body2 text-grey-8 q-mt-xs">
-                      {{ formatTime(apertura.oraInizio) || '—' }}–{{
-                        formatTime(apertura.oraFine) || '—'
-                      }}
-                      <span v-if="apertura.slot"> · slot {{ apertura.slot }} min</span>
-                      <span v-if="apertura.maxPerSlot">
-                        · max {{ apertura.maxPerSlot }} per slot
-                      </span>
-                    </div>
-                    <div class="text-caption text-grey-6 q-mt-xs">
-                      {{ validityLabel(apertura) }}
-                    </div>
-                  </div>
-                  <q-badge
-                    rounded
-                    :class="
-                      apertura.attivo ? 'bg-green-1 text-green-9' : 'bg-grey-3 text-grey-9'
-                    "
-                    :label="apertura.attivo ? 'Attiva' : 'Sospesa'"
-                  />
-                </div>
-              </div>
-            </div>
-          </q-card>
-
-          <q-card class="banco-card q-pa-md">
-            <div class="row items-center justify-between q-mb-sm">
-              <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-my-none">Eccezioni</h2>
-              <q-badge rounded class="bg-grey-2 text-grey-8">
-                {{ store.calendar.eccezioni.length }}
-              </q-badge>
-            </div>
-
-            <div v-if="store.calendarLoading" class="q-gutter-sm">
-              <q-skeleton v-for="index in 2" :key="index" type="rect" height="76px" />
-            </div>
-
-            <EmptyState
-              v-else-if="!sortedEccezioni.length"
-              title="Nessuna eccezione"
-              description="Cancellazioni, spostamenti e aperture straordinarie compariranno qui."
-              icon="event_busy"
-            />
-
-            <div v-else class="q-gutter-sm">
-              <div v-for="eccezione in sortedEccezioni" :key="eccezione.id" class="eccezione-row">
-                <div class="row items-center q-gutter-sm">
-                  <q-badge rounded :class="typeInfo(eccezione.tipo).classes">
-                    <q-icon :name="typeInfo(eccezione.tipo).icon" size="12px" class="q-mr-xs" />
-                    {{ typeInfo(eccezione.tipo).label }}
-                  </q-badge>
-                  <span class="text-body2 text-weight-medium text-grey-9">
-                    {{ formatDate(eccezione.occurrenceDate) }}
-                  </span>
-                </div>
-                <div v-if="eccezione.calendarioNome" class="text-caption text-grey-7 q-mt-xs">
-                  {{ eccezione.calendarioNome }}
-                </div>
-                <div
-                  v-if="eccezione.newStart || eccezione.newEnd"
-                  class="text-body2 text-grey-8 q-mt-xs"
-                >
-                  Nuovo orario: {{ formatTime(eccezione.newStart) || '—' }}–{{
-                    formatTime(eccezione.newEnd) || '—'
-                  }}
-                </div>
-                <div v-if="eccezione.note" class="text-caption text-grey-7 q-mt-xs">
-                  {{ eccezione.note }}
-                </div>
-              </div>
-            </div>
-          </q-card>
+          <CalendarExceptionsList
+            :exceptions="store.calendar.eccezioni"
+            :loading="store.calendarLoading"
+          />
         </div>
 
         <div class="col-12 col-lg-4">
           <q-card class="banco-card q-pa-md">
-            <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-mt-none q-mb-sm">
+            <h2 class="text-subtitle1 text-primary text-weight-bold q-mt-none q-mb-sm">
               Link pubblico
             </h2>
-            <p class="text-body2 text-grey-7 q-mb-md">
+            <p class="text-body2 text-muted q-mb-md">
               Il link è unico per il banco. Copialo o invialo su WhatsApp: mostra solo gli
               appuntamenti disponibili.
             </p>
@@ -184,7 +99,7 @@
             <q-btn
               unelevated
               no-caps
-              color="teal-9"
+              color="primary"
               icon="content_copy"
               label="Copia link pubblico"
               class="full-width q-mt-sm"
@@ -204,14 +119,14 @@
             <q-btn
               unelevated
               no-caps
-              color="green-7"
+              color="positive"
               icon="chat"
               label="Apri WhatsApp"
               class="full-width q-mt-sm"
               :disable="!whatsappUrl"
               @click="openWhatsApp"
             />
-            <div v-if="!whatsappUrl" class="text-caption text-grey-6 q-mt-sm">
+            <div v-if="!whatsappUrl" class="text-caption text-muted q-mt-sm">
               Inserisci un numero per aprire WhatsApp con il messaggio precompilato. Il link
               resta comunque copiabile.
             </div>
@@ -219,18 +134,11 @@
         </div>
       </div>
 
-      <q-card class="banco-card q-pa-md q-mt-lg">
-        <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-mt-none q-mb-sm">
+      <q-card id="nuova-regola" class="banco-card q-pa-md q-mt-lg">
+        <h2 class="text-subtitle1 text-primary text-weight-bold q-mt-none q-mb-sm">
           Configura il calendario
         </h2>
 
-        <q-tabs v-model="formTab" dense no-caps align="left" class="text-teal-9 q-mb-md">
-          <q-tab name="regola" icon="add" label="Nuova regola" />
-          <q-tab name="eccezione" icon="event_busy" label="Nuova eccezione" />
-        </q-tabs>
-
-        <q-tab-panels v-model="formTab" animated class="bg-transparent">
-          <q-tab-panel name="regola" class="q-pa-none">
             <q-form @submit.prevent="submitApertura">
               <div class="row q-col-gutter-md">
                 <div class="col-12">
@@ -245,7 +153,7 @@
 
                 <div class="col-12">
                   <div
-                    class="text-caption text-grey-7 q-mb-xs"
+                    class="text-caption text-muted q-mb-xs"
                     id="giorni-apertura-label"
                   >
                     Giorni della settimana
@@ -335,7 +243,7 @@
                 </div>
               </div>
 
-              <q-banner v-if="store.aperturaError" class="bg-red-1 text-red-9 q-mt-md" rounded>
+              <q-banner v-if="store.aperturaError" class="banco-error-banner q-mt-md" rounded>
                 {{ store.aperturaError }}
               </q-banner>
 
@@ -344,121 +252,75 @@
                   type="submit"
                   unelevated
                   no-caps
-                  color="teal-9"
+                  color="primary"
                   icon="save"
                   label="Crea regola"
                   :loading="store.savingApertura"
                 />
               </div>
             </q-form>
-          </q-tab-panel>
-
-          <q-tab-panel name="eccezione" class="q-pa-none">
-            <q-form @submit.prevent="submitEccezione">
-              <div class="row q-col-gutter-md">
-                <div class="col-12 col-sm-6">
-                  <q-select
-                    v-model="eccezioneForm.aperturaId"
-                    :options="apertureOptions"
-                    outlined
-                    dense
-                    emit-value
-                    map-options
-                    label="Regola di apertura"
-                    :disable="!apertureOptions.length"
-                  />
-                  <div v-if="!apertureOptions.length" class="text-caption text-grey-6 q-mt-xs">
-                    Crea prima una regola di apertura.
-                  </div>
-                </div>
-                <div class="col-12 col-sm-3">
-                  <q-input
-                    v-model="eccezioneForm.date"
-                    type="date"
-                    outlined
-                    dense
-                    label="Data occorrenza"
-                  />
-                </div>
-                <div class="col-12 col-sm-3">
-                  <q-select
-                    v-model="eccezioneForm.tipo"
-                    :options="tipoOptions"
-                    outlined
-                    dense
-                    emit-value
-                    map-options
-                    label="Tipo"
-                  />
-                </div>
-
-                <template v-if="eccezioneForm.tipo !== 'cancellata'">
-                  <div class="col-12 col-sm-3">
-                    <q-input
-                      v-model="eccezioneForm.newStart"
-                      type="time"
-                      outlined
-                      dense
-                      label="Nuovo inizio"
-                    />
-                  </div>
-                  <div class="col-12 col-sm-3">
-                    <q-input
-                      v-model="eccezioneForm.newEnd"
-                      type="time"
-                      outlined
-                      dense
-                      label="Nuova fine"
-                    />
-                  </div>
-                </template>
-
-                <div class="col-12">
-                  <q-input
-                    v-model="eccezioneForm.note"
-                    type="textarea"
-                    autogrow
-                    outlined
-                    dense
-                    maxlength="300"
-                    label="Note (opzionale)"
-                  />
-                </div>
-              </div>
-
-              <q-banner v-if="store.eccezioneError" class="bg-red-1 text-red-9 q-mt-md" rounded>
-                {{ store.eccezioneError }}
-              </q-banner>
-
-              <div class="row justify-end q-mt-md">
-                <q-btn
-                  type="submit"
-                  unelevated
-                  no-caps
-                  color="teal-9"
-                  icon="save"
-                  label="Aggiungi eccezione"
-                  :loading="store.savingEccezione"
-                />
-              </div>
-            </q-form>
-          </q-tab-panel>
-        </q-tab-panels>
       </q-card>
     </div>
+
+    <q-dialog v-model="closeDialogOpen">
+      <q-card style="width: min(460px, 92vw); border-radius: 18px">
+        <q-card-section>
+          <div class="text-h6 text-primary">Interrompi regola</div>
+          <div class="text-body2 text-muted q-mt-xs">
+            {{ closeTarget?.nome || 'Regola di apertura' }}
+          </div>
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <q-input
+            v-model="closeDate"
+            type="date"
+            outlined
+            dense
+            label="Interrompi da"
+          />
+          <div class="text-caption text-muted q-mt-xs">
+            La regola sarà valida fino al {{ formatDate(previousCloseDate) }}.
+          </div>
+          <q-checkbox
+            v-model="createAfterClose"
+            label="Crea una nuova regola da questa data"
+            class="q-mt-sm"
+          />
+          <q-banner v-if="closeError || store.aperturaError" class="banco-error-banner q-mt-sm" rounded>
+            {{ closeError || store.aperturaError }}
+          </q-banner>
+        </q-card-section>
+        <q-card-actions align="right" class="q-pa-md">
+          <q-btn flat no-caps label="Annulla" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            label="Interrompi"
+            :loading="store.savingApertura"
+            @click="confirmCloseApertura"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <DayEditorDialog v-model="dayEditorOpen" :date="dayEditorDate" />
   </q-page>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Notify, copyToClipboard } from 'quasar'
-import EmptyState from 'src/components/Staff/EmptyState.vue'
+import MonthCalendar from 'src/components/Calendar/MonthCalendar.vue'
+import DayEditorDialog from 'src/components/Calendar/DayEditorDialog.vue'
+import CalendarEventList from 'src/components/Calendar/CalendarEventList.vue'
+import CalendarRulesList from 'src/components/Calendar/CalendarRulesList.vue'
+import CalendarExceptionsList from 'src/components/Calendar/CalendarExceptionsList.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import { useStaffStore } from 'src/stores/staff'
 import {
+  addDaysISO,
   formatDate,
-  formatTime,
-  formatWeekdays,
   todayISO,
   weekdayCodes,
   weekdayLabel,
@@ -468,22 +330,24 @@ import {
 const STORAGE_KEY = 'banco_whatsapp_number'
 
 const store = useStaffStore()
-const formTab = ref('regola')
+const monthCursor = ref(todayISO().slice(0, 7))
+const selectedDay = ref(todayISO())
+const dayEditorOpen = ref(false)
+const dayEditorDate = ref(todayISO())
 const whatsappNumber = ref(localStorage.getItem(STORAGE_KEY) || '')
+const closeDialogOpen = ref(false)
+const closeTarget = ref(null)
+const closeDate = ref(todayISO())
+const createAfterClose = ref(true)
+const closeError = ref('')
 
 const weekdays = weekdayCodes().map((code) => ({
   value: code,
   label: weekdayLabel(code, true)
 }))
 
-const tipoOptions = [
-  { label: 'Cancellata', value: 'cancellata' },
-  { label: 'Spostata', value: 'spostata' },
-  { label: 'Straordinaria', value: 'straordinaria' }
-]
 
 const aperturaForm = ref(defaultAperturaForm())
-const eccezioneForm = ref(defaultEccezioneForm())
 
 const publicLink = computed(() => `${window.location.origin}/prenota`)
 const whatsappMessage = computed(
@@ -491,18 +355,8 @@ const whatsappMessage = computed(
 )
 const whatsappUrl = computed(() => whatsappHref(whatsappNumber.value, whatsappMessage.value))
 
-const apertureOptions = computed(() =>
-  store.calendar.aperture.map((apertura) => ({
-    label: `${apertura.nome} · ${formatWeekdays(apertura.days)}`,
-    value: apertura.id
-  }))
-)
 
-const sortedEccezioni = computed(() =>
-  [...store.calendar.eccezioni].sort((first, second) =>
-    String(second.occurrenceDate || '').localeCompare(String(first.occurrenceDate || ''))
-  )
-)
+const previousCloseDate = computed(() => addDaysISO(closeDate.value, -1))
 
 function defaultAperturaForm() {
   return {
@@ -513,61 +367,59 @@ function defaultAperturaForm() {
     validTo: '',
     oraInizio: '09:00',
     oraFine: '12:30',
-    slot: 5,
+    slot: 3,
     maxPerSlot: 3
   }
 }
 
-function defaultEccezioneForm() {
-  return {
-    aperturaId: '',
-    date: todayISO(),
-    tipo: 'cancellata',
-    newStart: '',
-    newEnd: '',
-    note: ''
-  }
+function openDayEditor(date) {
+  dayEditorDate.value = date
+  selectedDay.value = date
+  dayEditorOpen.value = true
 }
 
-function intervalLabel(interval) {
-  const value = Number(interval) || 1
-  return value === 1 ? 'ogni settimana' : `ogni ${value} settimane`
+function openCloseDialog(apertura) {
+  closeTarget.value = apertura
+  closeDate.value = todayISO()
+  createAfterClose.value = true
+  closeError.value = ''
+  store.clearAperturaError()
+  closeDialogOpen.value = true
 }
 
-function validityLabel(apertura) {
-  if (apertura.validFrom && apertura.validTo) {
-    return `Dal ${formatDate(apertura.validFrom)} al ${formatDate(apertura.validTo)}`
+async function confirmCloseApertura() {
+  const target = closeTarget.value
+  if (!target) return
+  if (!closeDate.value || (target.validFrom && closeDate.value <= target.validFrom)) {
+    closeError.value = 'La data di interruzione deve essere successiva all’inizio della regola.'
+    return
   }
-  if (apertura.validFrom) return `Dal ${formatDate(apertura.validFrom)}`
-  if (apertura.validTo) return `Fino al ${formatDate(apertura.validTo)}`
-  return 'Nessun limite di validità'
-}
+  if (target.validTo && closeDate.value > target.validTo) {
+    closeError.value = 'La regola è già impostata per finire prima di questa data.'
+    return
+  }
+  const endDate = await store.closeApertura(target.id, closeDate.value)
+  if (!endDate) return
+  closeDialogOpen.value = false
+  Notify.create({
+    type: 'positive',
+    message: `Regola interrotta al ${formatDate(endDate)}.`
+  })
 
-function typeInfo(tipo) {
-  const map = {
-    cancellata: {
-      label: 'Cancellata',
-      classes: 'bg-red-1 text-red-9',
-      icon: 'event_busy'
-    },
-    spostata: {
-      label: 'Spostata',
-      classes: 'bg-amber-1 text-amber-10',
-      icon: 'schedule'
-    },
-    straordinaria: {
-      label: 'Straordinaria',
-      classes: 'bg-teal-1 text-teal-9',
-      icon: 'add_event'
-    }
+  if (!createAfterClose.value) return
+  aperturaForm.value = {
+    nome: target.nome,
+    days: [...(target.days || [])],
+    interval: target.interval || 1,
+    validFrom: closeDate.value,
+    validTo: '',
+    oraInizio: target.oraInizio || '09:00',
+    oraFine: target.oraFine || '12:30',
+    slot: target.slot || 3,
+    maxPerSlot: target.maxPerSlot || 3
   }
-  return (
-    map[tipo] || {
-      label: tipo || 'Eccezione',
-      classes: 'bg-grey-3 text-grey-9',
-      icon: 'event'
-    }
-  )
+  await nextTick()
+  document.getElementById('nuova-regola')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 async function copyLink() {
@@ -594,16 +446,6 @@ async function submitApertura() {
   aperturaForm.value = defaultAperturaForm()
 }
 
-async function submitEccezione() {
-  const success = await store.createEccezione(eccezioneForm.value)
-  if (!success) return
-  Notify.create({ type: 'positive', message: 'Eccezione aggiunta.' })
-  eccezioneForm.value = {
-    ...defaultEccezioneForm(),
-    aperturaId: store.calendar.aperture[0]?.id || ''
-  }
-}
-
 watch(whatsappNumber, (value) => {
   if (value) localStorage.setItem(STORAGE_KEY, value)
   else localStorage.removeItem(STORAGE_KEY)
@@ -616,31 +458,35 @@ watch(
   }
 )
 
-watch(
-  () => store.calendar.aperture,
-  (aperture) => {
-    if (!eccezioneForm.value.aperturaId && aperture.length) {
-      eccezioneForm.value.aperturaId = aperture[0].id
-    }
-  },
-  { immediate: true }
-)
 
 onMounted(() => {
   store.loadCalendar()
+  store.loadEvents()
 })
 </script>
 
 <style scoped>
 .apertura-row,
-.eccezione-row {
-  border: 1px solid #e5e7eb;
+.eccezione-row,
+.event-row {
+  border: 1px solid var(--banco-border);
   border-radius: 14px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--banco-surface);
 }
 
-:deep(.q-tab-panels) {
-  background: transparent;
+.event-row {
+  border-left: 5px solid var(--banco-primary);
+}
+
+.event-row--clickable {
+  cursor: pointer;
+}
+
+.event-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
 }
 </style>

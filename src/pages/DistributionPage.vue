@@ -1,87 +1,86 @@
 <template>
-  <q-page padding>
+  <q-page padding aria-label="Distribuzione">
     <div class="page-wrap">
-      <PageHeader title="Distribuzione" subtitle="Prenotazioni del giorno e check-in del ritiro.">
-        <template #actions>
+      <div class="distribution-toolbar row items-center justify-between q-gutter-sm q-mb-md">
+        <div class="row items-center q-gutter-sm">
+          <q-input
+            ref="dateInput"
+            v-model="date"
+            type="date"
+            :label="dateFieldLabel"
+            outlined
+            dense
+            class="distribution-date"
+            @click="openDatePicker"
+          >
+            <template #prepend>
+              <q-icon name="event" />
+            </template>
+          </q-input>
           <q-btn
-            outline
-            no-caps
-            color="teal-9"
+            flat
+            round
+            dense
             icon="refresh"
-            label="Aggiorna"
+            aria-label="Aggiorna prenotazioni"
             :loading="store.distributionLoading"
             @click="store.loadDistribution(date)"
-          />
-        </template>
-      </PageHeader>
+          >
+            <q-tooltip>Aggiorna</q-tooltip>
+          </q-btn>
+        </div>
+        <q-toggle
+          v-model="onlyPending"
+          color="primary"
+          label="Solo da consegnare"
+          class="distribution-toggle"
+        />
+      </div>
 
       <q-card class="banco-card q-pa-md q-mb-md">
-        <div class="row q-col-gutter-md items-end">
-          <div class="col-12 col-sm-5">
-            <q-input v-model="date" type="date" label="Data" outlined dense>
-              <template #prepend>
-                <q-icon name="event" />
-              </template>
-              <template #append>
-                <q-btn flat dense no-caps color="teal-9" label="Oggi" @click="setToday" />
-              </template>
-            </q-input>
-          </div>
-          <div class="col-12 col-sm-7">
-            <q-input
-              v-model="search"
-              outlined
-              dense
-              clearable
-              label="Cerca codice, referente o volontario"
-              aria-label="Cerca nelle prenotazioni del giorno"
-            >
-              <template #prepend>
-                <q-icon name="search" />
-              </template>
-            </q-input>
-          </div>
-        </div>
+        <q-input
+          v-model="search"
+          outlined
+          dense
+          clearable
+          label="Cerca codice, referente o volontario"
+          aria-label="Cerca nelle prenotazioni del giorno"
+        >
+          <template #prepend>
+            <q-icon name="search" />
+          </template>
+        </q-input>
 
-        <div class="row q-col-gutter-sm q-mt-md" aria-live="polite">
-          <div class="col-4">
-            <div class="count-chip count-chip--total">
-              <div class="text-caption">Prenotati</div>
-              <div class="text-h6 text-weight-bold">
-                <q-skeleton v-if="store.distributionLoading" type="text" width="28px" />
-                <span v-else>{{ counts.total }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-4">
-            <div class="count-chip count-chip--done">
-              <div class="text-caption">Consegnati</div>
-              <div class="text-h6 text-weight-bold">
-                <q-skeleton v-if="store.distributionLoading" type="text" width="28px" />
-                <span v-else>{{ counts.consegnati }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-4">
-            <div class="count-chip count-chip--missed">
-              <div class="text-caption">Non venuti</div>
-              <div class="text-h6 text-weight-bold">
-                <q-skeleton v-if="store.distributionLoading" type="text" width="28px" />
-                <span v-else>{{ counts.nonVenuti }}</span>
-              </div>
-            </div>
-          </div>
+        <div class="count-row" aria-live="polite">
+          <span class="count-item count-item--total">
+            <span class="count-dot count-dot--total" aria-hidden="true" />
+            <span class="count-label">Prenotati</span>
+            <q-skeleton v-if="store.distributionLoading" type="text" width="20px" />
+            <strong v-else class="count-value">{{ counts.total }}</strong>
+          </span>
+          <span class="count-item count-item--done">
+            <span class="count-dot count-dot--done" aria-hidden="true" />
+            <span class="count-label">Consegnati</span>
+            <q-skeleton v-if="store.distributionLoading" type="text" width="20px" />
+            <strong v-else class="count-value">{{ counts.consegnati }}</strong>
+          </span>
+          <span class="count-item count-item--missed">
+            <span class="count-dot count-dot--missed" aria-hidden="true" />
+            <span class="count-label">Non venuti</span>
+            <q-skeleton v-if="store.distributionLoading" type="text" width="20px" />
+            <strong v-else class="count-value">{{ counts.nonVenuti }}</strong>
+          </span>
         </div>
       </q-card>
 
-      <q-banner v-if="store.distributionError" class="bg-red-1 text-red-9 q-mb-md" rounded>
+      <q-banner v-if="store.distributionError" class="banco-error-banner q-mb-md" rounded>
         <div class="row items-center justify-between no-wrap q-gutter-sm">
           <span>{{ store.distributionError }}</span>
           <q-btn
             flat
             dense
             no-caps
-            color="red-9"
+            color="negative"
             icon="refresh"
             label="Riprova"
             @click="store.loadDistribution(date)"
@@ -99,90 +98,136 @@
 
       <EmptyState
         v-else-if="!filteredBookings.length"
-        :title="search ? 'Nessun risultato' : 'Nessuna prenotazione'"
-        :description="
-          search
-            ? 'Prova con un altro codice, referente o volontario.'
-            : 'Per questa data non risultano prenotazioni.'
-        "
+        :title="emptyTitle"
+        :description="emptyDescription"
         icon="event_busy"
       />
 
       <div v-else class="q-gutter-sm">
         <q-card v-for="booking in filteredBookings" :key="booking.id" class="banco-card booking-card">
-          <q-card-section class="row no-wrap q-gutter-md">
-            <div class="booking-time text-h5 text-teal-9 text-weight-bold">
-              {{ booking.time || '—' }}
-            </div>
-            <div class="col" style="min-width: 0">
-              <div class="row items-center q-gutter-sm">
-                <span class="text-subtitle1 text-weight-bold text-grey-9">
-                  {{ booking.assistito?.codice || 'Famiglia da associare' }}
+          <q-card-section class="booking-row">
+            <div class="booking-main">
+              <div class="booking-title">
+                <span class="booking-time text-h6 text-primary text-weight-bold">
+                  {{ booking.time || '—' }}
                 </span>
-                <q-badge v-if="!booking.assistito?.id" color="orange-8" label="da associare" />
+                <span class="booking-family text-subtitle1 text-weight-bold text-ink">
+                  {{ booking.assistito?.referente || 'Famiglia da associare' }}
+                </span>
+              </div>
+              <div class="booking-meta row items-center q-gutter-xs q-mt-xs">
                 <StatusBadge :status="booking.stato" />
+                <q-badge v-if="!booking.assistito?.id" color="warning" label="da associare" />
+                <span
+                  v-if="booking.volontario?.nome || booking.volontario?.email"
+                  class="text-caption text-muted"
+                >
+                  Volontario: {{ booking.volontario?.nome || booking.volontario?.email }}
+                </span>
+                <q-space />
+                <q-btn flat dense round size="sm" icon="more_vert" aria-label="Altre azioni">
+                  <q-menu>
+                    <q-list>
+                      <q-item clickable v-close-popup @click="openMessage(booking)">
+                        <q-item-section avatar>
+                          <q-icon name="mail" size="18px" />
+                        </q-item-section>
+                        <q-item-section>Invia messaggio</q-item-section>
+                      </q-item>
+                      <q-item
+                        v-if="canCancelBooking(booking)"
+                        clickable
+                        v-close-popup
+                        @click="openCancelBooking(booking)"
+                      >
+                        <q-item-section avatar>
+                          <q-icon name="cancel" size="18px" />
+                        </q-item-section>
+                        <q-item-section>Annulla prenotazione</q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-menu>
+                </q-btn>
               </div>
-              <div class="text-body2 text-grey-9 q-mt-xs">
-                {{ booking.assistito?.referente || 'Da associare al ritiro' }}
+              <div v-if="groupFamilies(booking).length" class="booking-families q-mt-xs">
+                <span class="text-caption text-muted">Gruppo:</span>
+                <q-badge
+                  v-for="famiglia in groupFamilies(booking)"
+                  :key="famiglia.id"
+                  class="bg-primary-soft text-primary-strong"
+                >
+                  {{ famiglia.referente || 'Famiglia' }}
+                </q-badge>
               </div>
-              <div
-                v-if="booking.volontario?.nome || booking.volontario?.email"
-                class="text-caption text-grey-6 q-mt-xs"
-              >
-                Volontario:
-                {{ booking.volontario?.nome || booking.volontario?.email }}
+              <div v-if="booking.ritiratoDa" class="text-caption text-muted q-mt-xs">
+                Ritirato da: {{ booking.ritiratoDa }}
+                <q-badge v-if="booking.delegato" color="warning" label="delegato" class="q-ml-xs" />
               </div>
             </div>
-          </q-card-section>
 
-          <q-card-section v-if="isPending(booking)" class="q-pt-none">
-            <div class="row q-col-gutter-sm">
-              <div class="col-12 col-sm-6">
-                <q-btn
-                  unelevated
-                  no-caps
-                  color="green-7"
-                  icon="check_circle"
-                  label="Consegnato"
-                  class="full-width action-button"
-                  :disable="Boolean(store.checkinLoadingId)"
-                  @click="openConfirm(booking, 'consegnato')"
-                />
-              </div>
-              <div class="col-12 col-sm-6">
-                <q-btn
-                  unelevated
-                  no-caps
-                  color="red-7"
-                  icon="person_off"
-                  label="Non venuto"
-                  class="full-width action-button"
-                  :disable="Boolean(store.checkinLoadingId)"
-                  @click="openConfirm(booking, 'non_venuto')"
-                />
-              </div>
+            <div v-if="isPending(booking)" class="booking-actions">
+              <q-btn
+                dense
+                no-caps
+                color="positive"
+                icon="check_circle"
+                label="Ritirato"
+                size="sm"
+                class="action-button"
+                :disable="Boolean(store.checkinLoadingId)"
+                @click="openConfirm(booking, 'consegnato')"
+              />
+              <q-btn
+                dense
+                no-caps
+                color="negative"
+                icon="person_off"
+                label="Non venuto"
+                size="sm"
+                class="action-button"
+                :disable="Boolean(store.checkinLoadingId)"
+                @click="openConfirm(booking, 'non_venuto')"
+              />
             </div>
-          </q-card-section>
-          <q-card-section v-else class="q-pt-none">
-            <div class="text-caption text-grey-7">
-              Esito registrato: {{ booking.statusInfo?.label || booking.stato }}
-            </div>
-            <div v-if="booking.ritiratoDa" class="text-caption text-grey-7 q-mt-xs">
-              Ritirato da: {{ booking.ritiratoDa }}
-              <q-badge v-if="booking.delegato" color="orange-8" label="delegato" class="q-ml-xs" />
+            <div v-else-if="booking.outcome === 'consegnato'" class="booking-actions">
+              <q-btn
+                outline
+                dense
+                no-caps
+                color="negative"
+                icon="undo"
+                label="Annulla"
+                size="sm"
+                class="action-button"
+                :loading="store.checkinLoadingId === booking.id"
+                :disable="Boolean(store.checkinLoadingId)"
+                @click="confirmUndo(booking)"
+              />
             </div>
           </q-card-section>
         </q-card>
+      </div>
+
+      <div class="row justify-center q-mt-md">
+        <q-btn
+          outline
+          no-caps
+          color="primary"
+          icon="person_add"
+          label="Senza prenotazione"
+          :disable="!walkinOptions.length"
+          @click="openWalkin"
+        />
       </div>
     </div>
 
     <q-dialog v-model="confirmOpen" :persistent="Boolean(store.checkinLoadingId)">
       <q-card style="width: min(480px, 92vw); border-radius: 18px">
         <q-card-section>
-          <div class="text-h6 text-teal-9">
+          <div class="text-h6 text-primary">
             {{ selectedAction === 'consegnato' ? 'Conferma consegna' : 'Conferma mancata presenza' }}
           </div>
-          <div class="text-body2 text-grey-7 q-mt-xs">
+          <div class="text-body2 text-muted q-mt-xs">
             {{ selectedBooking?.assistito?.codice || 'Assistito' }}
             <span v-if="selectedBooking?.assistito?.referente">
               · {{ selectedBooking.assistito.referente }}
@@ -192,8 +237,19 @@
         </q-card-section>
 
         <q-card-section v-if="selectedAction === 'consegnato'" class="q-pt-none">
+          <div v-if="selectedBooking?.famiglie?.length > 1" class="q-mb-md">
+            <div class="text-caption text-muted q-mb-xs">Famiglie da consegnare</div>
+            <div
+              v-for="famiglia in selectedBooking.famiglie"
+              :key="famiglia.id"
+              class="text-body2 text-ink"
+            >
+              {{ famiglia.referente || 'Famiglia' }}
+              <span v-if="famiglia.codice" class="text-caption text-muted"> · {{ famiglia.codice }}</span>
+            </div>
+          </div>
           <q-select
-            v-if="!selectedBooking?.assistito?.id"
+            v-else-if="!selectedBooking?.assistito?.id"
             v-model="selectedAssistitoId"
             :options="assistitoOptions"
             option-label="label"
@@ -206,7 +262,7 @@
             :error="Boolean(checkinFormError)"
             :error-message="checkinFormError"
           />
-          <div v-else class="text-body2 text-grey-8 q-mb-md">
+          <div v-else class="text-body2 text-ink q-mb-md">
             Famiglia: <strong>{{ selectedBooking.assistito.codice }}</strong>
             <span v-if="selectedBooking.assistito.referente"> · {{ selectedBooking.assistito.referente }}</span>
           </div>
@@ -234,7 +290,7 @@
         </q-card-section>
 
         <q-card-section v-if="store.checkinError" class="q-pt-none">
-          <q-banner class="bg-red-1 text-red-9" rounded>{{ store.checkinError }}</q-banner>
+          <q-banner class="banco-error-banner" rounded>{{ store.checkinError }}</q-banner>
         </q-card-section>
 
         <q-card-actions align="right" class="q-pa-md">
@@ -248,10 +304,116 @@
           <q-btn
             unelevated
             no-caps
-            :color="selectedAction === 'consegnato' ? 'green-7' : 'red-7'"
+            :color="selectedAction === 'consegnato' ? 'positive' : 'negative'"
             :label="selectedAction === 'consegnato' ? 'Conferma consegna' : 'Conferma non venuto'"
             :loading="Boolean(store.checkinLoadingId)"
             @click="confirmCheckin"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <MessageDialog
+      v-model="messageOpen"
+      title="Invia messaggio"
+      :subtitle="messageSubtitle"
+      hint="Email simulata nel prototipo."
+      :loading="sendingMessage"
+      :error="store.checkinError"
+      @send="sendMessage"
+    />
+
+    <q-dialog v-model="cancelBookingOpen">
+      <q-card style="width: min(460px, 94vw); border-radius: 18px">
+        <q-card-section>
+          <div class="text-h6 text-primary">Annullare la prenotazione?</div>
+          <div class="text-body2 text-muted q-mt-xs">
+            {{ cancelTarget?.assistito?.referente || 'Famiglia' }}
+            <span v-if="cancelTarget?.time"> · ore {{ cancelTarget.time }}</span>
+          </div>
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <q-input
+            v-model="cancelBookingMessage"
+            type="textarea"
+            autogrow
+            outlined
+            dense
+            label="Messaggio per chi ha prenotato (opzionale)"
+            maxlength="500"
+          />
+          <q-banner v-if="store.checkinError" class="banco-error-banner q-mt-sm" rounded>
+            {{ store.checkinError }}
+          </q-banner>
+        </q-card-section>
+        <q-card-actions align="right" class="q-pa-md">
+          <q-btn flat no-caps label="No" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="negative"
+            label="Annulla prenotazione"
+            :loading="cancellingBooking"
+            @click="confirmCancelBooking"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="walkinOpen">
+      <q-card style="width: min(500px, 94vw); border-radius: 18px">
+        <q-card-section>
+          <div class="text-h6 text-primary">Consegna senza prenotazione</div>
+          <div class="text-caption text-muted">
+            Scegli una famiglia attiva non prenotata per questa data.
+          </div>
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <q-select
+            v-model="walkinAssistitoId"
+            :options="walkinOptions"
+            option-label="label"
+            option-value="value"
+            emit-value
+            map-options
+            outlined
+            label="Famiglia"
+            :error="!walkinOptions.length"
+            :error-message="walkinOptions.length ? '' : 'Nessuna famiglia disponibile'"
+          />
+          <q-input
+            v-model="walkinRitiratoDa"
+            outlined
+            dense
+            label="Chi ritira (opzionale)"
+            maxlength="255"
+            class="q-mt-sm"
+          />
+          <q-checkbox v-model="walkinDelegato" label="Ritirato da un delegato" class="q-mt-sm" />
+          <q-input
+            v-model="walkinNote"
+            type="textarea"
+            autogrow
+            outlined
+            dense
+            maxlength="300"
+            label="Note (opzionale)"
+            class="q-mt-sm"
+          />
+          <q-banner v-if="store.checkinError" class="banco-error-banner q-mt-sm" rounded>
+            {{ store.checkinError }}
+          </q-banner>
+        </q-card-section>
+        <q-card-actions align="right" class="q-pa-md">
+          <q-btn flat no-caps label="Annulla" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            label="Registra consegna"
+            :disable="!walkinAssistitoId"
+            :loading="walkinSaving"
+            @click="confirmWalkin"
           />
         </q-card-actions>
       </q-card>
@@ -261,16 +423,44 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { Notify } from 'quasar'
+import { Dialog, Notify } from 'quasar'
+import { useRoute, useRouter } from 'vue-router'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
-import PageHeader from 'src/components/Staff/PageHeader.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
+import MessageDialog from 'src/components/Staff/MessageDialog.vue'
 import { useStaffStore } from 'src/stores/staff'
 import { todayISO } from 'src/utils/format'
 
+const DISTRIBUTION_DATE_KEY = 'banco_distribution_date'
+const route = useRoute()
+const router = useRouter()
+
+function validRouteDate() {
+  const value = String(route.query.date || '')
+  const parsed = new Date(`${value}T12:00:00Z`)
+  if (!value || Number.isNaN(parsed.getTime())) return null
+  return parsed.toISOString().slice(0, 10) === value ? value : null
+}
+
+function readDistributionDate() {
+  const fromRoute = validRouteDate()
+  if (fromRoute) return fromRoute
+  const stored = localStorage.getItem(DISTRIBUTION_DATE_KEY)
+  if (stored) {
+    const parsed = new Date(`${stored}T12:00:00Z`)
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === stored) {
+      return stored
+    }
+  }
+  return store.distributionDate || todayISO()
+}
+
 const store = useStaffStore()
-const date = ref(store.distributionDate || todayISO())
+const dateInput = ref(null)
+const date = ref(readDistributionDate())
 const search = ref('')
+const onlyPending = ref(false)
+const dateFieldLabel = computed(() => (date.value === todayISO() ? 'Oggi' : 'Data'))
 const confirmOpen = ref(false)
 const selectedBooking = ref(null)
 const selectedAction = ref('consegnato')
@@ -278,7 +468,20 @@ const motivo = ref('')
 const selectedAssistitoId = ref('')
 const ritiratoDa = ref('')
 const delegato = ref(false)
+const messageOpen = ref(false)
+const messageTarget = ref(null)
+const sendingMessage = ref(false)
+const cancelBookingOpen = ref(false)
+const cancelTarget = ref(null)
+const cancelBookingMessage = ref('')
+const cancellingBooking = ref(false)
 const checkinFormError = ref('')
+const walkinOpen = ref(false)
+const walkinAssistitoId = ref('')
+const walkinRitiratoDa = ref('')
+const walkinDelegato = ref(false)
+const walkinNote = ref('')
+const walkinSaving = ref(false)
 
 const counts = computed(() => store.distributionCounts)
 
@@ -289,12 +492,33 @@ const assistitoOptions = computed(() =>
   }))
 )
 
+const walkinOptions = computed(() => {
+  const bookedIds = new Set(
+    (store.distribution.bookings || [])
+      .map((booking) => booking.assistito?.id)
+      .filter(Boolean)
+  )
+  return (store.assistiti || [])
+    .filter((assistito) => assistito.stato === 'attivo' && !bookedIds.has(assistito.id))
+    .map((assistito) => ({
+      label: `${assistito.referente || 'Famiglia'}${assistito.codice ? ` · ${assistito.codice}` : ''}`,
+      value: assistito.id
+    }))
+})
+
+function groupFamilies(booking) {
+  return (booking.famiglie || []).filter(
+    (famiglia) => famiglia.id !== booking.assistito?.id
+  )
+}
+
 const filteredBookings = computed(() => {
   const bookings = store.distribution.bookings || []
   const term = search.value.trim().toLowerCase()
-  if (!term) return bookings
-  return bookings.filter((booking) =>
-    [
+  return bookings.filter((booking) => {
+    if (onlyPending.value && !isPending(booking)) return false
+    if (!term) return true
+    return [
       booking.time,
       booking.assistito?.codice,
       booking.assistito?.referente,
@@ -302,15 +526,138 @@ const filteredBookings = computed(() => {
       booking.volontario?.nome,
       booking.statusInfo?.label
     ].some((value) => String(value || '').toLowerCase().includes(term))
-  )
+  })
+})
+
+const emptyTitle = computed(() => {
+  if (search.value) return 'Nessun risultato'
+  if (onlyPending.value) return 'Nessuna prenotazione da consegnare'
+  return 'Nessuna prenotazione'
+})
+
+const emptyDescription = computed(() => {
+  if (search.value) return 'Prova con un altro codice, referente o volontario.'
+  if (onlyPending.value) return 'Tutte le prenotazioni del giorno risultano già gestite.'
+  return 'Per questa data non risultano prenotazioni.'
 })
 
 function isPending(booking) {
   return !['consegnato', 'non_venuto', 'annullata', 'annullato'].includes(booking.outcome)
 }
 
-function setToday() {
-  date.value = todayISO()
+function openDatePicker() {
+  const native = dateInput.value?.$el?.querySelector('input[type="date"]')
+  if (!native) return
+  if (typeof native.showPicker === 'function') {
+    try {
+      native.showPicker()
+    } catch {
+      native.focus()
+    }
+  } else {
+    native.focus()
+  }
+}
+
+function confirmUndo(booking) {
+  const target = booking.assistito?.referente || 'questa famiglia'
+  Dialog.create({
+    title: booking.walkin ? 'Annullare la consegna?' : 'Annullare il check-in?',
+    message: booking.walkin
+      ? `La consegna di ${target} verrà annullata e la famiglia tornerà non prenotata.`
+      : `La consegna di ${target} verrà annullata e la prenotazione tornerà in attesa.`,
+    cancel: true,
+    persistent: true,
+    ok: {
+      label: booking.walkin ? 'Annulla consegna' : 'Annulla check-in',
+      color: 'negative',
+      unelevated: true
+    }
+  }).onOk(async () => {
+    const success = await store.undoCheckin(booking.id)
+    if (!success) {
+      Notify.create({
+        type: 'negative',
+        message: store.checkinError || 'Impossibile annullare il check-in.'
+      })
+      return
+    }
+    Notify.create({
+      type: 'positive',
+      message: booking.walkin ? 'Consegna annullata.' : 'Check-in annullato.'
+    })
+  })
+}
+
+function canCancelBooking(booking) {
+  return ['attiva', 'da_associare'].includes(booking.stato)
+}
+
+const messageSubtitle = computed(() => {
+  if (!messageTarget.value) return ''
+  return `${messageTarget.value.assistito?.referente || 'Famiglia'}${
+    messageTarget.value.time ? ` · ore ${messageTarget.value.time}` : ''
+  }`
+})
+
+function openMessage(booking) {
+  messageTarget.value = booking
+  store.clearCheckinError()
+  messageOpen.value = true
+}
+
+async function sendMessage(text) {
+  if (!messageTarget.value) return
+  sendingMessage.value = true
+  const success = await store.sendBookingMessage(messageTarget.value.id, text)
+  sendingMessage.value = false
+  if (!success) return
+  messageOpen.value = false
+  Notify.create({ type: 'positive', message: 'Messaggio registrato (email simulata).' })
+}
+
+function openCancelBooking(booking) {
+  cancelTarget.value = booking
+  cancelBookingMessage.value = ''
+  cancelBookingOpen.value = true
+}
+
+async function confirmCancelBooking() {
+  if (!cancelTarget.value) return
+  cancellingBooking.value = true
+  const success = await store.cancelBooking(cancelTarget.value.id, cancelBookingMessage.value)
+  cancellingBooking.value = false
+  if (!success) return
+  cancelBookingOpen.value = false
+  Notify.create({ type: 'positive', message: 'Prenotazione annullata.' })
+}
+
+function openWalkin() {
+  walkinAssistitoId.value = ''
+  walkinRitiratoDa.value = ''
+  walkinDelegato.value = false
+  walkinNote.value = ''
+  store.clearCheckinError()
+  walkinOpen.value = true
+}
+
+async function confirmWalkin() {
+  if (!walkinAssistitoId.value) {
+    Notify.create({ type: 'warning', message: 'Seleziona la famiglia.' })
+    return
+  }
+  walkinSaving.value = true
+  const success = await store.walkin({
+    assistitoId: walkinAssistitoId.value,
+    date: date.value,
+    ritiratoDa: walkinRitiratoDa.value,
+    delegato: walkinDelegato.value,
+    note: walkinNote.value
+  })
+  walkinSaving.value = false
+  if (!success) return
+  walkinOpen.value = false
+  Notify.create({ type: 'positive', message: 'Consegna senza prenotazione registrata.' })
 }
 
 function openConfirm(booking, action) {
@@ -360,7 +707,12 @@ async function confirmCheckin() {
 }
 
 watch(date, (value) => {
-  if (value) store.loadDistribution(value)
+  if (!value) return
+  localStorage.setItem(DISTRIBUTION_DATE_KEY, value)
+  if (route.query.date !== value) {
+    router.replace({ query: { ...route.query, date: value } })
+  }
+  store.loadDistribution(value)
 })
 
 onMounted(() => {
@@ -370,37 +722,130 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.booking-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.booking-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.booking-title {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .booking-time {
-  flex: 0 0 64px;
+  flex: 0 0 auto;
   line-height: 1.1;
 }
 
+.booking-family {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.booking-actions {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
 .action-button {
-  min-height: 48px;
-  border-radius: 12px;
+  min-width: 118px;
+  min-height: 36px;
+  border-radius: 10px;
+  padding: 0 10px;
 }
 
-.count-chip {
-  border-radius: 14px;
-  padding: 10px 12px;
-  background: #f1f5f9;
+
+.distribution-toolbar {
+  flex-wrap: wrap;
 }
 
-.count-chip--total {
-  background: #e7f5f3;
+.distribution-date {
+  width: 170px;
 }
 
-.count-chip--done {
-  background: #e8f5e9;
+.distribution-toggle {
+  margin-left: auto;
 }
 
-.count-chip--missed {
-  background: #ffebee;
+.count-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--banco-border);
+  font-size: 0.85rem;
+  color: var(--banco-muted);
 }
+
+.count-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.count-label {
+  white-space: nowrap;
+}
+
+.count-value {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--banco-ink);
+}
+
+.count-item--total .count-value {
+  color: var(--banco-primary);
+}
+
+.count-item--done .count-value {
+  color: var(--banco-positive);
+}
+
+.count-item--missed .count-value {
+  color: var(--banco-negative);
+}
+
+.count-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.count-dot--total {
+  background: var(--banco-primary);
+}
+
+.count-dot--done {
+  background: var(--banco-positive);
+}
+
+.count-dot--missed {
+  background: var(--banco-negative);
+}
+
 
 @media (max-width: 599px) {
-  .booking-time {
-    flex-basis: 56px;
+  .booking-actions {
+    margin-left: auto;
   }
 }
 </style>

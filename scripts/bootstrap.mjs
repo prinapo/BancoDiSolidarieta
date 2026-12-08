@@ -52,6 +52,11 @@ const choices = {
     { text: 'Consegnato', value: 'consegnato' },
     { text: 'Non venuto', value: 'non_venuto' },
   ],
+  tipoEvento: [
+    { text: 'Scarico camion', value: 'scarico_camion' },
+    { text: 'Pulizia banco', value: 'pulizia_banco' },
+    { text: 'Altro', value: 'altro' },
+  ],
   statoNotifica: [
     { text: 'Simulata', value: 'simulata' },
     { text: 'Inviata', value: 'inviata' },
@@ -77,6 +82,17 @@ const text = (field, { note } = {}) => ({
   field,
   type: 'text',
   meta: { interface: 'input-multiline', note },
+  schema: {},
+});
+
+const jsonField = (field, { note } = {}) => ({
+  field,
+  type: 'json',
+  meta: {
+    interface: 'input-code',
+    options: { language: 'json' },
+    note,
+  },
   schema: {},
 });
 
@@ -154,6 +170,12 @@ const collections = [
       },
       string('indirizzo', { max: 255 }),
       string('telefono', { max: 50 }),
+      string('codice_fascicolo', { max: 50, note: 'Codice fascicolo ufficiale' }),
+      string('codice_fiscale', { max: 16, unique: true, note: 'Codice fiscale del referente' }),
+      dateField('data_nascita'),
+      string('luogo_nascita', { max: 100 }),
+      string('sesso', { max: 20 }),
+      boolean('ufficiale', { default: false, note: 'Presente nell’elenco ufficiale' }),
       text('note'),
     ],
   },
@@ -168,8 +190,9 @@ const collections = [
     fields: [
       primaryKey,
       string('nome', { nullable: false }),
-      string('email', { nullable: false, unique: true, max: 255 }),
+      string('email', { nullable: true, unique: false, max: 255 }),
       string('telefono', { max: 50 }),
+      text('note', { note: 'Note sul volontario (email condivise, provenienza, ecc.)' }),
       {
         field: 'stato',
         type: 'string',
@@ -212,7 +235,7 @@ const collections = [
       dateField('data_fine'),
       string('ora_inizio', { nullable: false, max: 5 }),
       string('ora_fine', { nullable: false, max: 5 }),
-      integer('slot_minuti', { default: 5, nullable: false }),
+      integer('slot_minuti', { default: 3, nullable: false }),
       integer('max_per_slot', { default: 3, nullable: false }),
       boolean('attivo', { default: true }),
     ],
@@ -240,6 +263,49 @@ const collections = [
     ],
   },
   {
+    collection: 'eventi_calendario',
+    meta: {
+      icon: 'event',
+      note: 'Eventi del banco: scarico camion, pulizia, ecc.',
+      display_template: '{{titolo}}',
+      sort_field: 'data',
+    },
+    fields: [
+      primaryKey,
+      string('titolo', { nullable: false }),
+      {
+        field: 'tipo',
+        type: 'string',
+        meta: { interface: 'select-dropdown', options: { choices: choices.tipoEvento } },
+        schema: { max_length: 30, is_nullable: false, default_value: 'altro' },
+      },
+      dateField('data', { nullable: false }),
+      string('ora_inizio', { max: 5, nullable: false }),
+      string('ora_fine', { max: 5 }),
+      string('colore', { max: 7, nullable: false, note: 'Colore hex personalizzato (vuoto = colore dal tema per tipo)' }),
+      string('luogo', { max: 255 }),
+      text('descrizione'),
+      boolean('attivo', { default: true }),
+      timestampCreated(),
+    ],
+  },
+  {
+    collection: 'iscrizioni_eventi',
+    meta: {
+      icon: 'group_add',
+      note: 'Iscrizioni agli eventi del banco',
+      sort_field: 'date_created',
+    },
+    fields: [
+      primaryKey,
+      m2o('evento', { nullable: false, template: '{{titolo}}' }),
+      string('email', { nullable: false, max: 255 }),
+      string('nome', { max: 255 }),
+      text('note'),
+      timestampCreated(),
+    ],
+  },
+  {
     collection: 'prenotazioni',
     meta: {
       icon: 'event_available',
@@ -250,6 +316,7 @@ const collections = [
     fields: [
       primaryKey,
       m2o('assistito', { nullable: true, note: 'Può essere nullo se la famiglia non è nota alla prenotazione', template: '{{nome_referente}} ({{codice}})' }),
+      jsonField('famiglie', { note: 'Famiglie incluse nella prenotazione (array di id)' }),
       m2o('volontario', { note: 'Volontario che ha prenotato' }),
       dateField('data', { nullable: false }),
       string('ora_inizio', { nullable: false, max: 5 }),
@@ -338,6 +405,7 @@ const relations = [
   { collection: 'assegnazioni', field: 'volontario', related_collection: 'volontari', on_delete: 'CASCADE' },
   { collection: 'assegnazioni', field: 'assistito', related_collection: 'assistiti', on_delete: 'CASCADE' },
   { collection: 'eccezioni_calendario', field: 'calendario', related_collection: 'calendario_aperture', on_delete: 'CASCADE' },
+  { collection: 'iscrizioni_eventi', field: 'evento', related_collection: 'eventi_calendario', on_delete: 'CASCADE' },
   { collection: 'prenotazioni', field: 'assistito', related_collection: 'assistiti', on_delete: 'NO ACTION' },
   { collection: 'prenotazioni', field: 'volontario', related_collection: 'volontari', on_delete: 'SET NULL' },
   { collection: 'prenotazioni', field: 'sostituisce', related_collection: 'prenotazioni', on_delete: 'SET NULL' },

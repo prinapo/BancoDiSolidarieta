@@ -4,8 +4,55 @@ Base URL frontend: `/api` (proxy Vite/nginx → Directus).
 
 ## Autenticazione staff
 
-`POST /api/auth/login` con `{ email, password }` → `{ data: { access_token, user } }`.
+`POST /api/auth/login` con `{ email, password }` → `{ data: { access_token, refresh_token, user } }`.
 Le chiamate staff usano `Authorization: Bearer <access_token>`.
+
+`POST /api/auth/refresh` con `{ refresh_token }` → nuovi `access_token` e
+`refresh_token`. Il frontend rinnova automaticamente al primo `401`.
+
+### Livelli applicativi
+
+Ogni utente autenticato ha un livello calcolato lato server da ruolo e policy
+Directus (mai dal client):
+
+| Livello | Origine | Può usare |
+|---|---|---|
+| `volontario` | ruolo/policy `Volontario`, o nessun ruolo staff | solo link pubblico, `/staff/me` e passkey |
+| `manager` | ruolo `Manager` | distribuzione, check-in, walk-in, annulli, assegnazioni |
+| `admin` | ruolo `Admin`, ruolo `Administrator` o policy con `admin_access=true` | tutta l'app, calendario, utenti, statistiche |
+
+Gerarchia: `volontario < manager < admin`. Ogni endpoint staff richiede il
+livello minimo indicato; senza autenticazione risponde `401`, con livello
+insufficiente `403 { "message": "Permessi insufficienti." }`.
+
+I tre ruoli applicativi hanno `app_access = false` e `admin_access = false`:
+non possono entrare nell'interfaccia Directus. Il ruolo Directus
+`Administrator` resta invariato e vale come `admin`.
+
+### `GET /api/banco-api/staff/me`
+
+Disponibile a qualsiasi utente autenticato.
+
+```json
+{
+  "user": {
+    "id": "uuid",
+    "email": "mario@example.org",
+    "first_name": "Mario",
+    "last_name": "Rossi",
+    "role": "uuid-ruolo",
+    "role_name": "Volontario",
+    "status": "active"
+  },
+  "level": "volontario"
+}
+```
+
+### Passkey (WebAuthn)
+
+Endpoint in `/api/banco-api/webauthn` (registrazione, login, gestione
+dispositivi). Contratto e configurazione in
+[`docs/passkeys.md`](./passkeys.md).
 
 ## Endpoint pubblici (link unico)
 
@@ -49,6 +96,7 @@ Restituisce solo gli appuntamenti nei prossimi **10 giorni**.
 {
   "email": "mario@example.org",
   "codice_assistito": "FAM-001",  // opzionale: se assente la famiglia sarà associata al ritiro
+  "codici_assistiti": ["FAM-001", "FAM-002"], // alternativa per gruppi: una sola prenotazione con più famiglie
   "date": "2026-12-09",
   "time": "09:00"
 }
@@ -82,7 +130,110 @@ Risposte:
 { "email": "mario@example.org", "booking_id": "uuid" }
 ```
 
+## Eventi del banco
+
+### `GET /api/banco-api/public/calendar?month=YYYY-MM&email=<email>`
+
+Restituisce i giorni del mese con aperture, slot da 3 minuti ed eventi.
+`bookable` indica se lo slot è dentro la finestra di prenotazione; gli eventi
+sono allegati al giorno con `iscritti` e `iscritto`.
+
+### `GET /api/banco-api/public/events?email=<email>`
+
+Restituisce gli eventi futuri (fino a 60 giorni), con conteggio iscritti e
+`iscritto` per l'email indicata. Non espone i nomi degli altri partecipanti.
+
+### `POST /api/banco-api/public/events/:id/signup`
+
+```json
+{ "email": "mario@example.org", "nome": "Mario Rossi" }
+```
+
+Idempotente: se l'email è già iscritta restituisce `200` con l'iscrizione
+esistente; altrimenti `201`.
+
+### `POST /api/banco-api/public/events/:id/cancel`
+
+```json
+{ "email": "mario@example.org" }
+```
+
+### `GET /api/banco-api/staff/events`
+
+Lista eventi con `partecipanti` (email e nome) per lo staff. Non è un check-in:
+serve solo a sapere chi si è segnato.
+
+### `POST /api/banco-api/staff/events`
+
+```json
+{
+  "titolo": "Pulizia banco",
+  "tipo": "pulizia_banco",
+  "data": "2026-12-20",
+  "ora_inizio": "15:00",
+  "ora_fine": "17:00",
+  "colore": "",
+  "luogo": "Sede del banco",
+  "descrizione": "Pulizia dei locali"
+}
+```
+
+Tipi: `scarico_camion`, `pulizia_banco`, `altro`.
+Se `colore` è vuoto, il client usa il colore del tema per il tipo di evento.
+Il colore personalizzato è ammesso solo per `altro`.
+
 ## Endpoint staff
+
+Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
+(`volontario < manager < admin`). Senza token `401`, livello insufficiente `403`.
+
+| Metodo | Endpoint | Livello |
+|---|---|---|
+| GET | `/banco-api/staff/me` | volontario |
+| GET | `/banco-api/staff/overview` | admin |
+| GET | `/banco-api/staff/distribution?date=YYYY-MM-DD` | manager |
+| POST | `/banco-api/staff/checkin` | manager |
+| POST | `/banco-api/staff/checkin/undo` | manager |
+| POST | `/banco-api/staff/walkin` | manager |
+| POST | `/banco-api/staff/bookings/:id/cancel` | manager |
+| POST | `/banco-api/staff/bookings/:id/message` | manager |
+| GET | `/banco-api/staff/assistiti` | manager (campi ridotti) |
+| GET | `/banco-api/staff/assistiti/:id/history` | admin |
+| GET | `/banco-api/staff/calendar` | admin |
+| POST | `/banco-api/staff/calendar/aperture` | admin |
+| PATCH | `/banco-api/staff/calendar/aperture/:id` | admin |
+| POST | `/banco-api/staff/calendar/exceptions` | admin |
+| PATCH | `/banco-api/staff/calendar/exceptions/:id` | admin |
+| DELETE | `/banco-api/staff/calendar/exceptions/:id` | admin |
+| GET | `/banco-api/staff/stats` | admin |
+| GET | `/banco-api/staff/volunteers?search=` | manager |
+| POST | `/banco-api/staff/volunteers` | admin |
+| PATCH | `/banco-api/staff/volunteers/:id` | admin |
+| GET | `/banco-api/staff/assignments?search=` | manager |
+| POST | `/banco-api/staff/assignments` | manager |
+| DELETE | `/banco-api/staff/assignments/:id` | manager |
+| GET | `/banco-api/staff/users?search=` | admin |
+| POST | `/banco-api/staff/users` | admin |
+| PATCH | `/banco-api/staff/users/:id/level` | admin |
+| * | `/banco-api/staff/events*` | admin |
+| * | `/banco-api/webauthn/*` | qualsiasi autenticato |
+
+### `GET /api/banco-api/staff/me`
+
+```json
+{
+  "user": {
+    "id": "uuid",
+    "email": "mario@example.org",
+    "first_name": "Mario",
+    "last_name": "Rossi",
+    "role": "uuid-ruolo",
+    "role_name": "Volontario",
+    "status": "active"
+  },
+  "level": "volontario"
+}
+```
 
 ### `GET /api/banco-api/staff/overview`
 
@@ -125,21 +276,159 @@ Risposte:
 }
 ```
 
+La distribuzione espone `walkin: true` per le prenotazioni tecniche create con
+una consegna senza prenotazione.
+
+### `POST /api/banco-api/staff/walkin`
+
+```json
+{
+  "assistito_id": "uuid",
+  "data": "2026-12-09",
+  "ritirato_da": "Figlio delegato",
+  "delegato": false,
+  "note": null
+}
+```
+
+### `POST /api/banco-api/staff/checkin/undo`
+
+```json
+{ "booking_id": "uuid" }
+```
+
+Per una prenotazione normale elimina la consegna e riporta la prenotazione ad
+`attiva` (o `da_associare`). Per una consegna senza prenotazione elimina anche
+la prenotazione tecnica: la famiglia torna non prenotata.
+
 ### `GET /api/banco-api/staff/assistiti`
 
-Lista assistiti con stato, codice, referente, ultimo ritiro.
+- `admin`: tutti i campi (inclusi `indirizzo`, `telefono`, `note`);
+- `manager`: solo `id`, `codice`, `nome_referente`, `tipo`, `stato`,
+  `ultimo_ritiro`, `giorni_da_ultimo_ritiro`, `da_ricontattare`.
+
+### `GET /api/banco-api/staff/assistiti/:id/history`
+
+Solo admin. Storico per la pagina Assistiti:
+
+```json
+{
+  "prenotazioni": [
+    { "id": "uuid", "data": "2026-12-09", "ora_inizio": "09:00", "ora_fine": "09:03", "stato": "attiva", "canale": "link", "note": null }
+  ],
+  "consegne": [
+    { "id": "uuid", "data": "2026-12-09", "esito": "consegnato", "motivo": null, "operatore": "Mario Rossi", "ritirato_da": null, "delegato": false, "note": null }
+  ]
+}
+```
+
+Liste ordinate per data decrescente (max 30 righe).
 
 ### `GET /api/banco-api/staff/calendar`
 
 Calendario aperture + eccezioni.
 
+### Scritture calendario (admin)
+
+Sostituiscono le scritture dirette a `/items`:
+
+| Metodo | Endpoint | Body |
+|---|---|---|
+| POST | `/staff/calendar/aperture` | come `/items/calendario_aperture` |
+| PATCH | `/staff/calendar/aperture/:id` | campi parziali |
+| POST | `/staff/calendar/exceptions` | come `/items/eccezioni_calendario` |
+| PATCH | `/staff/calendar/exceptions/:id` | campi parziali |
+| DELETE | `/staff/calendar/exceptions/:id` | — |
+
+Risposte `{ aperture }` / `{ exception }` con `message`; `400` per UUID o campi
+non validi, `404` se l'elemento non esiste.
+
 ### `GET /api/banco-api/staff/stats`
 
-Contatori per dashboard.
+Contatori per dashboard (solo admin).
+
+### `GET /api/banco-api/staff/volunteers?search=`
+
+`search` filtra nome ed email.
+
+- `admin`: `id`, `nome`, `email`, `telefono`, `stato`, `note`, `user_id`, `user`;
+- `manager`: solo `id`, `nome`, `email`, `stato`.
+
+### `POST /api/banco-api/staff/volunteers` (admin)
+
+```json
+{ "nome": "Mario Rossi", "email": "mario@example.org", "telefono": "333...", "stato": "attivo", "note": null }
+```
+
+`nome` obbligatorio; email valida se presente (duplicata ammessa); `stato` in
+`attivo`, `da_verificare`, `sospeso`. `201 { volunteer }`.
+
+`PATCH /staff/volunteers/:id` accetta un sottoinsieme degli stessi campi e
+restituisce `{ volunteer }`.
+
+### `GET/POST/DELETE /api/banco-api/staff/assignments`
+
+```json
+GET  → { "assignments": [{ "id": "uuid", "volontario": { "id": "uuid", "nome": "Mario", "email": "..." }, "assistito": { "id": "uuid", "codice": "FAM-001", "nome_referente": "Famiglia Rossi" } }] }
+POST → { "volontario_id": "uuid", "assistito_id": "uuid" } → 201; 409 se la coppia esiste già
+DELETE /staff/assignments/:id → 200 { "message": "Assegnazione eliminata." }
+```
+
+### `GET /api/banco-api/staff/users?search=` (admin)
+
+```json
+{
+  "users": [
+    {
+      "id": "uuid",
+      "email": "mario@example.org",
+      "first_name": "Mario",
+      "last_name": "Rossi",
+      "level": "manager",
+      "role_name": "Manager",
+      "status": "active",
+      "volontario": { "id": "uuid", "nome": "Mario Rossi" }
+    }
+  ]
+}
+```
+
+### `POST /api/banco-api/staff/users` (admin)
+
+```json
+{
+  "volontario_id": "uuid",
+  "email": "mario@example.org",
+  "first_name": "Mario",
+  "last_name": "Rossi",
+  "password": "almeno-8-caratteri",
+  "level": "manager"
+}
+```
+
+- email obbligatoria e valida, password minimo 8 caratteri, `level` default
+  `volontario`;
+- crea un utente Directus attivo con il ruolo del livello;
+- se il volontario collegato non ha email, usa quella dell'account anche come email del volontario;
+- se `volontario_id` è indicato, verifica che esista e non abbia già `user_id`,
+  poi lo collega;
+- se nome/cognome mancano e c'è il volontario, li ricava da `nome`;
+- `409` se l'email esiste già, `400` per dati non validi;
+- `201 { user }` senza campi sensibili.
+
+### `PATCH /api/banco-api/staff/users/:id/level` (admin)
+
+```json
+{ "level": "admin" }
+```
+
+Livelli ammessi: `volontario`, `manager`, `admin`. Cambia il ruolo Directus.
+`409` se si toglie il ruolo all'ultimo admin attivo (contando anche
+`Administrator`), incluso l'auto-degrado.
 
 ## Note
 
 - Il link pubblico è unico: `/#/prenota` o `/prenota`.
 - Le date sono `Europe/Rome`.
-- Gli slot sono da 5 minuti, massimo 3 prenotazioni (configurabile).
+- Gli slot sono da 3 minuti, massimo 3 prenotazioni (configurabile).
 - Fuori dagli orari di apertura il server risponde `409`.

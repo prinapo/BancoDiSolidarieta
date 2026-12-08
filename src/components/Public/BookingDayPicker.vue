@@ -2,17 +2,17 @@
   <q-card class="banco-card day-picker q-pa-md q-mb-md" aria-labelledby="day-picker-title">
     <div class="row items-start justify-between q-col-gutter-sm q-mb-sm">
       <div class="col">
-        <h2 id="day-picker-title" class="text-h6 text-teal-10 q-my-none">
+        <h2 id="day-picker-title" class="text-h6 text-primary q-my-none">
           Scegli il giorno
         </h2>
-        <p class="text-caption text-grey-7 q-mb-none">
+        <p class="text-caption text-muted q-mb-none">
           Appuntamenti disponibili nei prossimi 10 giorni.
         </p>
       </div>
       <q-btn
         flat
         round
-        color="teal-9"
+        color="primary"
         icon="refresh"
         aria-label="Aggiorna gli appuntamenti"
         :loading="loading"
@@ -25,17 +25,17 @@
     </div>
 
     <div v-else-if="!days.length" class="empty-state">
-      <q-icon name="event_busy" size="34px" color="grey-6" aria-hidden="true" />
+      <q-icon name="event_busy" size="34px" class="text-muted" aria-hidden="true" />
       <div class="text-body1 text-weight-medium q-mt-sm">
         Nessun appuntamento disponibile
       </div>
-      <p class="text-body2 text-grey-7 q-mb-none">
+      <p class="text-body2 text-muted q-mb-none">
         Non ci sono giorni prenotabili nei prossimi 10 giorni. Riprova più tardi.
       </p>
       <q-btn
         outline
         no-caps
-        color="teal-9"
+        color="primary"
         icon="refresh"
         label="Aggiorna"
         class="q-mt-md"
@@ -51,8 +51,8 @@
         :class="{ 'day-btn--selected': day.date === selectedDate }"
         no-caps
         unelevated
-        :color="day.date === selectedDate ? 'teal-9' : 'white'"
-        :text-color="day.date === selectedDate ? 'white' : 'teal-10'"
+        :color="day.date === selectedDate ? 'primary' : 'white'"
+        :text-color="day.date === selectedDate ? 'white' : 'primary'"
         :aria-pressed="day.date === selectedDate ? 'true' : 'false'"
         :aria-label="`${dayLabel(day)}: ${availableSlotLabel(day)}`"
         @click="$emit('select', day)"
@@ -101,7 +101,7 @@ defineEmits(['select', 'refresh'])
 .day-btn {
   min-height: 82px;
   padding: 10px 12px;
-  border: 1px solid #ccfbf1;
+  border: 1px solid var(--banco-primary-soft);
   border-radius: 14px;
   box-shadow: none;
   white-space: normal;
@@ -135,7 +135,7 @@ defineEmits(['select', 'refresh'])
 
 .day-btn--selected {
   border-color: var(--banco-primary);
-  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.2);
+  box-shadow: 0 8px 20px var(--banco-shadow-sm);
 }
 
 .day-btn:focus-visible {
