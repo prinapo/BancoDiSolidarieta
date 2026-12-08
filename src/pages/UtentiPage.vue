@@ -110,12 +110,12 @@
 
       <div v-else class="q-gutter-sm">
         <q-card v-for="user in filteredUsers" :key="user.id" class="banco-card q-pa-md">
-          <div class="row no-wrap q-gutter-md items-start">
+          <div class="user-row">
             <div class="user-avatar flex flex-center" aria-hidden="true">
               <q-icon name="account_circle" size="24px" />
             </div>
 
-            <div class="col" style="min-width: 0">
+            <div class="user-info">
               <div class="row items-center q-gutter-sm wrap">
                 <span class="text-subtitle1 text-weight-bold text-ink">
                   {{ user.name || 'Utente senza nome' }}
@@ -157,7 +157,7 @@
                 dense
                 emit-value
                 map-options
-                class="level-field"
+                class="level-field full-width"
                 :aria-label="`Livello di ${user.name || user.email}`"
                 :loading="store.levelSavingId === user.id"
                 :disable="Boolean(store.levelSavingId)"
@@ -520,9 +520,19 @@ onMounted(() => {
   padding: 5px 10px;
 }
 
+.user-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 200px;
+  gap: 16px;
+  align-items: start;
+}
+
+.user-info {
+  min-width: 0;
+}
+
 .level-select {
-  flex: 0 0 190px;
-  max-width: 45vw;
+  width: 100%;
 }
 
 .confirm-card,
@@ -541,10 +551,14 @@ onMounted(() => {
 }
 
 @media (max-width: 599px) {
+  .user-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+  }
+
   .level-select {
-    flex: 1 0 100%;
-    max-width: none;
-    margin-top: 8px;
+    grid-column: 1 / -1;
+    margin-top: 4px;
   }
 }
 </style>

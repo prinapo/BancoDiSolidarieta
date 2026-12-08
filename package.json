@@ -1,9 +1,9 @@
 {
   "name": "bancodisolidarieta",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "private": true,
   "type": "module",
-  "description": "BancoDiSolidarieta \u2014 gestione assistiti, volontari, distribuzioni e prenotazioni",
+  "description": "BancoDiSolidarieta — gestione assistiti, volontari, distribuzioni e prenotazioni",
   "scripts": {
     "dev": "vite --mode devlocal --host 0.0.0.0 --port 9030",
     "build": "vite build",
