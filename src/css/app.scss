@@ -1,19 +1,168 @@
-:root {
-  --banco-primary: #0f766e;
-  --banco-primary-dark: #115e59;
-  --banco-accent: #f59e0b;
-  --banco-bg: #f7f7f4;
+/* ============================================================================
+   BancoDiSolidarieta — Palette Sky Blue Light / Blue Green / Deep Space Blue / Amber Flame / Princeton Orange
+   Stati funzionali: salvia soft (positivo) e mattone soft (negativo), fuori palette
+   Tutti i colori dell'app vivono qui. I componenti usano solo variabili
+   semantiche o classi definite in questo file.
+   ========================================================================== */
+
+:root,
+body.body--light,
+body.body--dark {
+  /* Brand */
+  --banco-primary: #023047;
+  --banco-primary-dark: #011f2f;
+  --banco-primary-soft: #8ecae6;
+  --banco-primary-rgb: 2 48 71;
+
+  --banco-secondary: #219ebc;
+
+  --banco-accent: #ffb703;
+  --banco-accent-soft: #fff1c2;
+  --banco-accent-rgb: 255 183 3;
+
+  /* Neutri */
+  --banco-background: #f3f8fb;
+  --banco-surface: #ffffff;
+  --banco-surface-alt: #e6f0f5;
+  --banco-border: #c9dbe5;
+  --banco-ink: #023047;
+  --banco-muted: #4d6b7a;
+  --banco-on-primary: #ffffff;
+
+  /* Stati */
+  --banco-positive: #526842;
+  --banco-positive-soft: #e7eeda;
+  --banco-negative: #8f4038;
+  --banco-negative-soft: #f3ded8;
+  --banco-warning: #fb8500;
+  --banco-warning-ink: #9a4a00;
+  --banco-warning-soft: #ffe7c2;
+  --banco-info: #176b80;
+  --banco-info-soft: #d9f0f7;
+
+  /* Ombre, overlay e focus */
+  --banco-shadow-sm: 0 8px 20px rgb(var(--banco-primary-rgb) / 20%);
+  --banco-shadow: 0 10px 28px rgb(var(--banco-primary-rgb) / 8%);
+  --banco-shadow-lg: 0 14px 32px rgb(var(--banco-primary-rgb) / 14%);
+  --banco-focus-ring: 0 0 0 3px rgb(var(--banco-primary-rgb) / 18%);
+  --banco-white-18: rgb(255 255 255 / 18%);
+  --banco-white-60: rgb(255 255 255 / 60%);
+  --banco-accent-15: rgb(var(--banco-accent-rgb) / 15%);
+
+  /* Token Quasar */
+  --q-primary: var(--banco-primary);
+  --q-secondary: var(--banco-secondary);
+  --q-accent: var(--banco-accent);
+  --q-positive: var(--banco-positive);
+  --q-negative: var(--banco-negative);
+  --q-warning: var(--banco-warning-ink);
+  --q-info: var(--banco-info);
 }
 
 body {
-  background: var(--banco-bg);
-  color: #1f2937;
+  background: var(--banco-background);
+  color: var(--banco-ink);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
+/* --------------------------------------------------------------------------
+   Superfici e classi semantiche
+   -------------------------------------------------------------------------- */
+
+.banco-surface {
+  background: var(--banco-surface) !important;
+}
+
+.banco-border {
+  border-color: var(--banco-border) !important;
+}
+
+.bg-primary-soft {
+  background: var(--banco-primary-soft) !important;
+}
+
+.bg-accent-soft {
+  background: var(--banco-accent-soft) !important;
+}
+
+.bg-positive-soft {
+  background: var(--banco-positive-soft) !important;
+}
+
+.bg-negative-soft {
+  background: var(--banco-negative-soft) !important;
+}
+
+.bg-warning-soft {
+  background: var(--banco-warning-soft) !important;
+}
+
+.bg-info-soft {
+  background: var(--banco-info-soft) !important;
+}
+
+.bg-surface-alt {
+  background: var(--banco-surface-alt) !important;
+}
+
+.text-ink {
+  color: var(--banco-ink) !important;
+}
+
+.text-primary-soft {
+  color: var(--banco-primary-soft) !important;
+}
+
+.text-primary-strong {
+  color: var(--banco-primary-dark) !important;
+}
+
+.text-accent-strong {
+  color: var(--banco-warning-ink) !important;
+}
+
+.text-positive-strong {
+  color: var(--banco-positive) !important;
+}
+
+.text-negative-strong {
+  color: var(--banco-negative) !important;
+}
+
+.text-warning-strong {
+  color: var(--banco-warning-ink) !important;
+}
+
+.text-muted {
+  color: var(--banco-muted) !important;
+}
+
+.banco-error-banner {
+  background: var(--banco-negative-soft) !important;
+  color: var(--banco-negative) !important;
+  border: 1px solid rgb(143 64 56 / 22%);
+}
+
+.banco-success-banner {
+  background: var(--banco-positive-soft) !important;
+  color: var(--banco-positive) !important;
+  border: 1px solid rgb(82 104 66 / 22%);
+}
+
+.banco-warning-banner {
+  background: var(--banco-warning-soft) !important;
+  color: var(--banco-warning-ink) !important;
+  border: 1px solid rgb(154 74 0 / 22%);
+}
+
+/* --------------------------------------------------------------------------
+   Componenti condivisi
+   -------------------------------------------------------------------------- */
+
 .banco-card {
   border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(15, 118, 110, 0.08);
+  background: var(--banco-surface);
+  box-shadow: var(--banco-shadow);
 }
 
 .page-wrap {
@@ -23,9 +172,19 @@ body {
 }
 
 .banco-hero {
-  background: linear-gradient(135deg, var(--banco-primary), #14b8a6);
-  color: white;
+  background: linear-gradient(135deg, var(--banco-primary), var(--banco-primary-dark));
+  color: var(--banco-on-primary);
   border-radius: 24px;
+}
+
+.event-menu-popup {
+  min-width: 260px;
+  max-width: min(90vw, 360px);
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--banco-border);
+  border-radius: 14px;
+  box-shadow: var(--banco-shadow);
 }
 
 .slot-button {
@@ -34,12 +193,12 @@ body {
 
 .booking-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
 }
 
 @media (max-width: 599px) {
   .booking-grid {
-    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+    gap: 4px;
   }
 }

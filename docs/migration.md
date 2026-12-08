@@ -1,4 +1,10 @@
-# Migrazione dei dati da Excel/CSV
+# Migrazione
+
+Per l'import dell'anagrafica famiglie da Excel vedi [`import-anagrafiche.md`](./import-anagrafiche.md).
+
+Per l'elenco ufficiale vedi [`import-ufficiali.md`](./import-ufficiali.md).
+
+Per i volontari vedi [`import-volontari.md`](./import-volontari.md). dei dati da Excel/CSV
 
 Questa procedura serve a portare l'anagrafica assistiti dal vecchio Excel al
 database Directus senza perdere dati e senza inserire dati reali nel

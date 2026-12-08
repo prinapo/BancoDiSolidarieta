@@ -1,6 +1,10 @@
 import { capitalize, formatTime, humanizeKey, todayISO, weekdayCodes } from 'src/utils/format'
+import { normalizeLevel } from 'src/utils/roles'
 
 const DAY_CODES = weekdayCodes()
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export const VOLUNTEER_STATES = Object.freeze(['attivo', 'da_verificare', 'sospeso'])
 
 const ITALIAN_DAYS = {
   lunedi: 'MO',
@@ -139,7 +143,7 @@ export function buildAperturaPayload(form = {}) {
     data_fine: form.validTo || null,
     ora_inizio: form.oraInizio || null,
     ora_fine: form.oraFine || null,
-    slot_minuti: toNumber(form.slot) ?? 5,
+    slot_minuti: toNumber(form.slot) ?? 3,
     max_per_slot: toNumber(form.maxPerSlot) ?? 3,
     attivo: true
   }
@@ -159,27 +163,75 @@ export function buildEccezionePayload(form = {}) {
   }
 }
 
+export function isValidEmail(value) {
+  return EMAIL_PATTERN.test(String(value || '').trim())
+}
+
+export function buildVolunteerPayload(form = {}) {
+  return {
+    nome: text(form.nome),
+    email: text(form.email).toLowerCase() || null,
+    telefono: text(form.telefono) || null,
+    stato: text(form.stato) || 'attivo',
+    note: text(form.note) || null
+  }
+}
+
+export function buildUserPayload(form = {}) {
+  const payload = {
+    email: text(form.email).toLowerCase(),
+    password: String(form.password || '')
+  }
+
+  const firstName = text(form.firstName, form.first_name)
+  const lastName = text(form.lastName, form.last_name)
+  const level = normalizeLevel(form.level)
+  const volontarioId = text(form.volontarioId, form.volontario_id)
+
+  if (firstName) payload.first_name = firstName
+  if (lastName) payload.last_name = lastName
+  if (level) payload.level = level
+  if (volontarioId) payload.volontario_id = volontarioId
+
+  return payload
+}
+
+
 const ASSISTITO_STATUS = {
-  attivo: { label: 'Attivo', classes: 'bg-green-1 text-green-9', color: 'green' },
-  sospeso: { label: 'Sospeso', classes: 'bg-amber-1 text-amber-10', color: 'amber' },
-  terminato: { label: 'Terminato', classes: 'bg-grey-3 text-grey-9', color: 'grey' },
-  in_valutazione: { label: 'In valutazione', classes: 'bg-blue-1 text-blue-9', color: 'blue' },
-  riaperto: { label: 'Riaperto', classes: 'bg-teal-1 text-teal-9', color: 'teal' }
+  attivo: { label: 'Attivo', classes: 'bg-positive-soft text-positive-strong', color: 'positive' },
+  sospeso: { label: 'Sospeso', classes: 'bg-warning-soft text-warning-strong', color: 'warning' },
+  terminato: { label: 'Terminato', classes: 'bg-surface-alt text-muted', color: 'grey' },
+  in_valutazione: { label: 'In valutazione', classes: 'bg-primary-soft text-primary-strong', color: 'primary' },
+  riaperto: { label: 'Riaperto', classes: 'bg-primary-soft text-primary-strong', color: 'primary' }
+}
+
+const VOLUNTEER_STATUS = {
+  attivo: { label: 'Attivo', classes: 'bg-positive-soft text-positive-strong', color: 'positive' },
+  da_verificare: {
+    label: 'Da verificare',
+    classes: 'bg-warning-soft text-warning-strong',
+    color: 'warning'
+  },
+  sospeso: {
+    label: 'Sospeso',
+    classes: 'bg-negative-soft text-negative-strong',
+    color: 'negative'
+  }
 }
 
 const BOOKING_STATUS = {
-  attiva: { label: 'In attesa', classes: 'bg-blue-1 text-blue-9', color: 'blue', outcome: 'attesa' },
-  prenotata: { label: 'In attesa', classes: 'bg-blue-1 text-blue-9', color: 'blue', outcome: 'attesa' },
-  confermata: { label: 'Confermata', classes: 'bg-indigo-1 text-indigo-9', color: 'indigo', outcome: 'attesa' },
-  consegnato: { label: 'Consegnato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
-  consegnata: { label: 'Consegnato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
-  ritirata: { label: 'Ritirato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
-  ritirato: { label: 'Ritirato', classes: 'bg-green-1 text-green-9', color: 'green', outcome: 'consegnato' },
-  non_venuto: { label: 'Non venuto', classes: 'bg-red-1 text-red-9', color: 'red', outcome: 'non_venuto' },
-  non_ritirata: { label: 'Non ritirato', classes: 'bg-red-1 text-red-9', color: 'red', outcome: 'non_venuto' },
-  non_ritirato: { label: 'Non ritirato', classes: 'bg-red-1 text-red-9', color: 'red', outcome: 'non_venuto' },
-  annullata: { label: 'Annullata', classes: 'bg-grey-3 text-grey-9', color: 'grey', outcome: 'annullata' },
-  annullato: { label: 'Annullato', classes: 'bg-grey-3 text-grey-9', color: 'grey', outcome: 'annullato' }
+  attiva: { label: 'In attesa', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
+  prenotata: { label: 'In attesa', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
+  confermata: { label: 'Confermata', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
+  consegnato: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
+  consegnata: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
+  ritirata: { label: 'Ritirato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
+  ritirato: { label: 'Ritirato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
+  non_venuto: { label: 'Non venuto', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
+  non_ritirata: { label: 'Non ritirato', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
+  non_ritirato: { label: 'Non ritirato', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
+  annullata: { label: 'Annullata', classes: 'bg-surface-alt text-muted', color: 'grey', outcome: 'annullata' },
+  annullato: { label: 'Annullato', classes: 'bg-surface-alt text-muted', color: 'grey', outcome: 'annullato' }
 }
 
 export function statusInfo(kind, status) {
@@ -187,11 +239,16 @@ export function statusInfo(kind, status) {
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, '_')
-  const map = kind === 'assistito' ? ASSISTITO_STATUS : BOOKING_STATUS
+  const map =
+    kind === 'assistito'
+      ? ASSISTITO_STATUS
+      : kind === 'volontario'
+        ? VOLUNTEER_STATUS
+        : BOOKING_STATUS
   if (map[key]) return map[key]
   return {
     label: key ? capitalize(key) : 'Non indicato',
-    classes: 'bg-grey-3 text-grey-9',
+    classes: 'bg-surface-alt text-muted',
     color: 'grey',
     outcome: key || 'unknown'
   }
@@ -282,10 +339,16 @@ export function normalizeBooking(item) {
       item.time || item.ora || item.slot_inizio || item.slot?.time || item.turno?.ora_inizio
     ),
     assistito: normalizeAssistitoRef(item.assistito),
+    famiglie: (item.famiglie || []).map(normalizeAssistitoRef).filter(Boolean),
     volontario: normalizeVolontario(item.volontario || item.volunteer || item.email_volontario),
     stato: rawStatus,
     statusInfo: info,
     outcome: info.outcome,
+    walkin: Boolean(
+      item.walkin ??
+        item.walk_in ??
+        item.email_inserita === 'walk-in'
+    ),
     consegna: item.consegna || null,
     ritiratoDa: text(item.consegna?.ritirato_da, item.ritirato_da),
     delegato: Boolean(item.consegna?.delegato ?? item.delegato),
@@ -329,9 +392,13 @@ export function normalizeDistribution(payload) {
 
 export function normalizeAssistiti(payload) {
   const raw = unwrap(payload)
+  const collator = new Intl.Collator('it-IT', { sensitivity: 'base' })
   return collectionFrom(raw, ['assistiti', 'items', 'results'])
     .map(normalizeAssistito)
     .filter(Boolean)
+    .sort((first, second) =>
+      collator.compare(first.referente || '', second.referente || '')
+    )
 }
 
 export function normalizeApertura(item) {
@@ -418,6 +485,7 @@ export function normalizeCalendar(payload) {
   return {
     aperture: apertures.map(normalizeApertura).filter(Boolean),
     eccezioni: exceptions.map(normalizeEccezione).filter(Boolean),
+    bookingsByDate: source.bookings_by_date || source.bookingsByDate || {},
     whatsapp: text(source.whatsapp, source.numero_whatsapp, source.telefono)
   }
 }
@@ -426,10 +494,14 @@ export function normalizePrenotazioniStorico(payload) {
   const raw = unwrap(payload)
   return collectionFrom(raw, ['prenotazioni', 'items', 'results']).map((item) => ({
     id: item.id,
-    date: item.turno?.data || item.data || item.slot_inizio || null,
-    time: formatTime(item.time || item.slot_inizio || item.turno?.ora_inizio),
+    date: item.data || item.turno?.data || item.slot_inizio || null,
+    time: formatTime(
+      item.ora_inizio || item.time || item.slot_inizio || item.turno?.ora_inizio
+    ),
+    fine: formatTime(item.ora_fine),
     stato: text(item.stato, item.status),
     canale: text(item.canale, item.channel),
+    note: text(item.note),
     statusInfo: statusInfo('booking', text(item.stato, item.status))
   }))
 }
@@ -438,13 +510,105 @@ export function normalizeConsegneStorico(payload) {
   const raw = unwrap(payload)
   return collectionFrom(raw, ['consegne', 'items', 'results']).map((item) => ({
     id: item.id,
-    date: item.turno?.data || item.timestamp || item.data || null,
-    time: formatTime(item.timestamp || item.data),
+    date: item.data || item.turno?.data || item.timestamp || null,
+    time: formatTime(item.ora_inizio || item.time || item.timestamp),
     esito: text(item.esito, item.outcome),
     motivo: text(item.motivo, item.reason),
+    operatore: text(item.operatore),
+    ritiratoDa: text(item.ritirato_da),
+    delegato: Boolean(item.delegato),
+    note: text(item.note),
     statusInfo: statusInfo('booking', text(item.esito, item.outcome))
   }))
 }
+
+export function normalizeAssistitoHistory(payload) {
+  return {
+    prenotazioni: normalizePrenotazioniStorico(payload),
+    consegne: normalizeConsegneStorico(payload)
+  }
+}
+
+function normalizeUserSummary(value) {
+  if (!value) return null
+  if (typeof value === 'string') return { id: value, email: '', nome: '' }
+  const firstName = text(value.first_name, value.firstName)
+  const lastName = text(value.last_name, value.lastName)
+  return {
+    id: value.id || null,
+    email: text(value.email),
+    nome: text([firstName, lastName].filter(Boolean).join(' '))
+  }
+}
+
+export function normalizeVolunteer(item) {
+  if (!item) return null
+  const user = item.user || item.account || null
+  const summary = normalizeUserSummary(user)
+  return {
+    id: item.id || null,
+    nome: text(item.nome, [item.first_name, item.last_name].filter(Boolean).join(' ')),
+    email: text(item.email),
+    telefono: text(item.telefono, item.phone, item.cellulare),
+    stato: text(item.stato, item.status) || 'attivo',
+    note: text(item.note),
+    userId: item.user_id || summary?.id || null,
+    user: summary
+  }
+}
+
+export function normalizeVolunteers(payload) {
+  const raw = unwrap(payload)
+  const collator = new Intl.Collator('it-IT', { sensitivity: 'base' })
+  return collectionFrom(raw, ['volunteers', 'volontari', 'items', 'results'])
+    .map(normalizeVolunteer)
+    .filter(Boolean)
+    .sort((first, second) => collator.compare(first.nome || '', second.nome || ''))
+}
+
+export function normalizeAssignment(item) {
+  if (!item) return null
+  return {
+    id: item.id || null,
+    volontario: normalizeVolunteer(item.volontario),
+    assistito: normalizeAssistitoRef(item.assistito)
+  }
+}
+
+export function normalizeAssignments(payload) {
+  const raw = unwrap(payload)
+  return collectionFrom(raw, ['assignments', 'assegnazioni', 'items', 'results'])
+    .map(normalizeAssignment)
+    .filter(Boolean)
+}
+
+export function normalizeUser(item) {
+  if (!item) return null
+  const firstName = text(item.first_name, item.firstName)
+  const lastName = text(item.last_name, item.lastName)
+  return {
+    id: item.id || null,
+    email: text(item.email),
+    firstName,
+    lastName,
+    name: text([firstName, lastName].filter(Boolean).join(' '), item.email),
+    level: normalizeLevel(item.level),
+    roleName: text(item.role_name, item.roleName),
+    status: text(item.status),
+    protected: Boolean(item.protected),
+    volontario: item.volontario ? normalizeVolunteer(item.volontario) : null
+  }
+}
+
+export function normalizeUsers(payload) {
+  const raw = unwrap(payload)
+  const collator = new Intl.Collator('it-IT', { sensitivity: 'base' })
+  return collectionFrom(raw, ['users', 'utenti', 'items', 'results'])
+    .map(normalizeUser)
+    .filter(Boolean)
+    .sort((first, second) => collator.compare(first.name || '', second.name || ''))
+}
+
 
 export function normalizeStats(payload) {
   const raw = unwrap(payload) || {}
@@ -519,32 +683,32 @@ export function normalizeStats(payload) {
     tiles.push({ key, label, value, icon, color, ...options })
   }
 
-  addTile('attivi', 'Assistiti attivi', attivi, 'groups', 'teal', { to: '/assistiti' })
-  addTile('sospesi', 'Assistiti sospesi', sospesi, 'pause_circle', 'amber')
+  addTile('attivi', 'Assistiti attivi', attivi, 'groups', 'primary', { to: '/assistiti' })
+  addTile('sospesi', 'Assistiti sospesi', sospesi, 'pause_circle', 'warning')
   addTile('terminati', 'Assistiti terminati', terminati, 'inventory_2', 'grey')
-  addTile('valutazione', 'In valutazione', valutazione, 'hourglass_top', 'blue')
-  addTile('prenotazioni', 'Prenotazioni', prenotazioni, 'event_available', 'indigo', {
+  addTile('valutazione', 'In valutazione', valutazione, 'hourglass_top', 'primary')
+  addTile('prenotazioni', 'Prenotazioni', prenotazioni, 'event_available', 'primary', {
     to: '/distribuzione'
   })
-  addTile('consegnati', 'Consegnati', consegnati, 'check_circle', 'green')
-  addTile('nonVenuti', 'Non venuti', nonVenuti, 'person_off', 'red')
-  addTile('ricontattare', 'Da ricontattare', ricontattare, 'support_agent', 'deep-orange', {
+  addTile('consegnati', 'Consegnati', consegnati, 'check_circle', 'positive')
+  addTile('nonVenuti', 'Non venuti', nonVenuti, 'person_off', 'negative')
+  addTile('ricontattare', 'Da ricontattare', ricontattare, 'support_agent', 'warning', {
     to: '/assistiti'
   })
-  addTile('documenti', 'Documenti scaduti', documentiScaduti, 'warning', 'orange')
-  addTile('tasso', 'Tasso di presenza', tasso, 'percent', 'teal', { unit: '%' })
+  addTile('documenti', 'Documenti scaduti', documentiScaduti, 'warning', 'warning')
+  addTile('tasso', 'Tasso di presenza', tasso, 'percent', 'primary', { unit: '%' })
 
   const assistitiItems = [
-    { label: 'Attivi', value: attivi, color: 'teal' },
-    { label: 'Sospesi', value: sospesi, color: 'amber' },
-    { label: 'Terminati', value: terminati, color: 'grey-6' },
-    { label: 'In valutazione', value: valutazione, color: 'blue' }
+    { label: 'Attivi', value: attivi, color: 'primary' },
+    { label: 'Sospesi', value: sospesi, color: 'warning' },
+    { label: 'Terminati', value: terminati, color: 'grey' },
+    { label: 'In valutazione', value: valutazione, color: 'primary' }
   ].filter((item) => item.value != null && item.value >= 0)
   const assistitiTotal = assistitiItems.reduce((sum, item) => sum + item.value, 0)
 
   const esitiItems = [
-    { label: 'Consegnati', value: consegnati, color: 'green' },
-    { label: 'Non venuti', value: nonVenuti, color: 'red' }
+    { label: 'Consegnati', value: consegnati, color: 'positive' },
+    { label: 'Non venuti', value: nonVenuti, color: 'negative' }
   ].filter((item) => item.value != null && item.value >= 0)
   const esitiTotal = esitiItems.reduce((sum, item) => sum + item.value, 0)
 

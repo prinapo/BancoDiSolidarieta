@@ -6,11 +6,29 @@ Il prototipo usa solo dati finti. Non inserire nomi, indirizzi, telefoni, ISEE, 
 
 ## Ruoli
 
-- Admin: configurazione, utenti, tutto.
-- Staff/coordinatore: assistiti, calendario, prenotazioni, statistiche.
-- Volontario distribuzione: solo turno corrente e check-in.
-- Volontario famiglia: solo assistiti assegnati.
-- Pubblico: solo link prenotazione, senza nomi di altri.
+Tre livelli applicativi, calcolati lato server da ruolo e policy Directus:
+
+| Livello | Ruolo Directus | Accesso |
+|---|---|---|
+| `volontario` | `Volontario` | solo link pubblico, `/staff/me` e passkey |
+| `manager` | `Manager` | distribuzione, check-in, walk-in, annulli, assegnazioni |
+| `admin` | `Admin`, `Administrator` | tutta l'app: calendario, volontari, utenti, statistiche |
+
+- `volontario < manager < admin`; ogni endpoint staff richiede il livello
+  minimo e risponde `403` con `{ "message": "Permessi insufficienti." }` se
+  insufficiente, `401` se non autenticato.
+- I ruoli/policy `Volontario`, `Manager`, `Admin` hanno `app_access = false` e
+  `admin_access = false`: non possono entrare in Directus Studio. Sono creati
+  da `scripts/bootstrap-roles.mjs` (idempotente).
+- Il ruolo `Administrator` esistente non viene modificato e vale come `admin`
+  lato API.
+- Ogni policy ha solo la lettura del proprio utente su `directus_users`
+  (filtro `$CURRENT_USER`, campi minimi). Nessun altro permesso Directus è
+  concesso a questi ruoli.
+- I volontari restano anagrafiche separate dagli utenti Directus: il
+  collegamento è `volontari.user_id`.
+- Il livello non viene mai deciso dal client: ruoli e policy sono letti a ogni
+  richiesta autenticata.
 
 ## Link pubblico
 
@@ -28,6 +46,20 @@ Documenti (ISEE, carta d'identità, visita) saranno in una fase successiva:
 - permessi per ruolo;
 - retention definita;
 - audit accessi.
+
+## Accesso staff
+
+- Login email+password Directus come fallback.
+- Passkey (impronta/Face ID) per lo staff: dettagli in
+  [`docs/passkeys.md`](./passkeys.md).
+- Sessione: access token 15 minuti + refresh token 30 giorni (sliding).
+- Recupero password e rimozione passkey da Directus/admin.
+- La creazione utenti (`POST /staff/users`) richiede livello `admin`, password
+  minima 8 caratteri e usa `UsersService` con hashing Directus.
+- Gli account con ruolo Directus `Administrator` sono protetti: il livello non è
+  modificabile dall'app e va gestito dall'interfaccia Directus.
+- Il cambio livello (`PATCH /staff/users/:id/level`) non può rimuovere l'ultimo
+  admin attivo, incluso l'auto-degrado.
 
 ## Produzione
 

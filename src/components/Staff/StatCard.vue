@@ -15,16 +15,16 @@
           <q-icon :name="icon" size="26px" />
         </div>
         <div class="col stat-card__body">
-          <div class="text-caption text-grey-7">{{ label }}</div>
+          <div class="text-caption text-muted">{{ label }}</div>
           <div v-if="loading" class="q-mt-xs">
             <q-skeleton type="text" width="56px" />
           </div>
-          <div v-else class="text-h5 text-weight-bold text-grey-10 stat-card__value">
+          <div v-else class="text-h5 text-weight-bold text-ink stat-card__value">
             {{ value == null ? '—' : value }}<span v-if="unit && value != null" class="text-h6">{{ unit }}</span>
           </div>
-          <div v-if="caption" class="text-caption text-grey-6 q-mt-xs">{{ caption }}</div>
+          <div v-if="caption" class="text-caption text-muted q-mt-xs">{{ caption }}</div>
         </div>
-        <q-icon v-if="to" name="chevron_right" class="text-grey-5" aria-hidden="true" />
+        <q-icon v-if="to" name="chevron_right" class="text-muted" aria-hidden="true" />
       </q-card-section>
     </q-card>
   </component>
@@ -65,7 +65,7 @@ defineProps({
 
 .stat-card-link:not(.stat-card-link--static):hover .stat-card {
   transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(15, 118, 110, 0.14);
+  box-shadow: 0 14px 32px var(--banco-shadow-lg);
 }
 
 .stat-card__icon {

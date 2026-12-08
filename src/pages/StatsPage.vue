@@ -6,7 +6,7 @@
           <q-btn
             outline
             no-caps
-            color="teal-9"
+            color="primary"
             icon="refresh"
             label="Aggiorna"
             :loading="store.statsLoading"
@@ -15,14 +15,14 @@
         </template>
       </PageHeader>
 
-      <q-banner v-if="store.statsError" class="bg-red-1 text-red-9 q-mb-md" rounded>
+      <q-banner v-if="store.statsError" class="banco-error-banner q-mb-md" rounded>
         <div class="row items-center justify-between no-wrap q-gutter-sm">
           <span>{{ store.statsError }}</span>
           <q-btn
             flat
             dense
             no-caps
-            color="red-9"
+            color="negative"
             icon="refresh"
             label="Riprova"
             @click="store.loadStats()"
@@ -63,19 +63,19 @@
         <div class="row q-col-gutter-md">
           <div v-if="stats.assistiti.items.length" class="col-12 col-md-6">
             <q-card class="banco-card q-pa-md full-height">
-              <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-mt-none q-mb-md">
+              <h2 class="text-subtitle1 text-primary text-weight-bold q-mt-none q-mb-md">
                 Assistiti per stato
               </h2>
               <div class="q-gutter-md">
                 <div v-for="item in stats.assistiti.items" :key="item.label">
                   <div class="row items-center justify-between q-mb-xs">
-                    <span class="text-body2 text-grey-8">{{ item.label }}</span>
-                    <span class="text-body2 text-weight-medium text-grey-9">{{ item.value }}</span>
+                    <span class="text-body2 text-ink">{{ item.label }}</span>
+                    <span class="text-body2 text-weight-medium text-ink">{{ item.value }}</span>
                   </div>
                   <q-linear-progress
                     :value="item.percent / 100"
                     :color="item.color"
-                    track-color="grey-3"
+                    track-color="surface-alt"
                     size="12px"
                     rounded
                   />
@@ -86,21 +86,21 @@
 
           <div v-if="stats.esiti.items.length" class="col-12 col-md-6">
             <q-card class="banco-card q-pa-md full-height">
-              <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-mt-none q-mb-md">
+              <h2 class="text-subtitle1 text-primary text-weight-bold q-mt-none q-mb-md">
                 Esiti delle distribuzioni
               </h2>
               <div class="q-gutter-md">
                 <div v-for="item in stats.esiti.items" :key="item.label">
                   <div class="row items-center justify-between q-mb-xs">
-                    <span class="text-body2 text-grey-8">{{ item.label }}</span>
-                    <span class="text-body2 text-weight-medium text-grey-9">
+                    <span class="text-body2 text-ink">{{ item.label }}</span>
+                    <span class="text-body2 text-weight-medium text-ink">
                       {{ item.value }} · {{ formatPercent(item.percent) }}
                     </span>
                   </div>
                   <q-linear-progress
                     :value="item.percent / 100"
                     :color="item.color"
-                    track-color="grey-3"
+                    track-color="surface-alt"
                     size="12px"
                     rounded
                   />
@@ -111,14 +111,14 @@
         </div>
 
         <q-card v-if="stats.extras.length" class="banco-card q-pa-md q-mt-md">
-          <h2 class="text-subtitle1 text-teal-9 text-weight-bold q-mt-none q-mb-md">
+          <h2 class="text-subtitle1 text-primary text-weight-bold q-mt-none q-mb-md">
             Altri indicatori
           </h2>
           <div class="row q-col-gutter-md">
             <div v-for="item in stats.extras" :key="item.key" class="col-6 col-sm-4 col-md-3">
               <div class="extra-metric">
-                <div class="text-caption text-grey-7">{{ item.label }}</div>
-                <div class="text-h6 text-weight-bold text-grey-9">{{ item.value }}</div>
+                <div class="text-caption text-muted">{{ item.label }}</div>
+                <div class="text-h6 text-weight-bold text-ink">{{ item.value }}</div>
               </div>
             </div>
           </div>
@@ -147,7 +147,7 @@ onMounted(() => {
 <style scoped>
 .extra-metric {
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--banco-background);
   padding: 10px 12px;
   height: 100%;
 }

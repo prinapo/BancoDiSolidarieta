@@ -1,16 +1,30 @@
 import { defineStore } from 'pinia'
 import { todayISO } from 'src/utils/format'
+import { runLoad, runMutation } from 'src/utils/asyncStore'
 import { apiErrorMessage } from 'src/utils/staff'
 import {
+  closeApertura as closeAperturaUseCase,
   createApertura as createAperturaUseCase,
   createEccezione as createEccezioneUseCase,
   loadAssistitoHistory as loadAssistitoHistoryUseCase,
   loadAssistiti as loadAssistitiUseCase,
   loadCalendar as loadCalendarUseCase,
+  loadEvents as loadEventsUseCase,
   loadDistribution as loadDistributionUseCase,
   loadOverview as loadOverviewUseCase,
   loadStats as loadStatsUseCase,
-  registerCheckin
+  registerCheckin,
+  registerWalkin,
+  undoCheckin as undoCheckinUseCase,
+  createEvent as createEventUseCase,
+  updateEvent as updateEventUseCase,
+  deleteEvent as deleteEventUseCase,
+  updateEccezione as updateEccezioneUseCase,
+  deleteEccezione as deleteEccezioneUseCase,
+  cancelBooking as cancelBookingUseCase,
+  sendBookingMessage as sendBookingMessageUseCase,
+  removeEventSignup as removeEventSignupUseCase,
+  sendEventMessage as sendEventMessageUseCase
 } from 'src/usecases/staff'
 
 const emptyDetail = () => ({
@@ -20,19 +34,6 @@ const emptyDetail = () => ({
   loading: false,
   error: null
 })
-
-async function runLoad(store, loadingKey, errorKey, fallback, task) {
-  store[loadingKey] = true
-  store[errorKey] = null
-  try {
-    return await task()
-  } catch (error) {
-    store[errorKey] = apiErrorMessage(error, fallback)
-    return null
-  } finally {
-    store[loadingKey] = false
-  }
-}
 
 export const useStaffStore = defineStore('staff', {
   state: () => ({
@@ -51,13 +52,19 @@ export const useStaffStore = defineStore('staff', {
 
     detail: emptyDetail(),
 
-    calendar: { aperture: [], eccezioni: [], whatsapp: '' },
+    calendar: { aperture: [], eccezioni: [], bookingsByDate: {}, whatsapp: '' },
     calendarLoading: false,
     calendarError: null,
     savingApertura: false,
     aperturaError: null,
     savingEccezione: false,
     eccezioneError: null,
+
+    events: [],
+    eventsLoading: false,
+    eventsError: null,
+    savingEvent: false,
+    eventError: null,
 
     stats: null,
     statsLoading: false,
@@ -109,6 +116,36 @@ export const useStaffStore = defineStore('staff', {
         return true
       } catch (error) {
         this.checkinError = apiErrorMessage(error, 'Impossibile registrare il check-in.')
+        return false
+      } finally {
+        this.checkinLoadingId = null
+      }
+    },
+
+    async walkin(form) {
+      this.checkinLoadingId = 'walkin'
+      this.checkinError = null
+      try {
+        await registerWalkin(form)
+        await this.loadDistribution(this.distributionDate)
+        return true
+      } catch (error) {
+        this.checkinError = apiErrorMessage(error, 'Impossibile registrare la consegna.')
+        return false
+      } finally {
+        this.checkinLoadingId = null
+      }
+    },
+
+    async undoCheckin(bookingId) {
+      this.checkinLoadingId = bookingId
+      this.checkinError = null
+      try {
+        await undoCheckinUseCase(bookingId)
+        await this.loadDistribution(this.distributionDate)
+        return true
+      } catch (error) {
+        this.checkinError = apiErrorMessage(error, 'Impossibile annullare il check-in.')
         return false
       } finally {
         this.checkinLoadingId = null
@@ -172,42 +209,154 @@ export const useStaffStore = defineStore('staff', {
       if (data) this.calendar = data
     },
 
+    async loadEvents() {
+      const data = await runLoad(
+        this,
+        'eventsLoading',
+        'eventsError',
+        'Impossibile caricare gli eventi.',
+        loadEventsUseCase
+      )
+      if (data) this.events = Array.isArray(data.events) ? data.events : []
+    },
+
+    async createEvent(form) {
+      return runMutation(this, {
+        savingKey: 'savingEvent',
+        errorKey: 'eventError',
+        fallback: 'Impossibile creare l’evento.',
+        task: () => createEventUseCase(form),
+        reload: () => this.loadEvents()
+      })
+    },
+
+    async updateEvent(id, form) {
+      return runMutation(this, {
+        savingKey: 'savingEvent',
+        errorKey: 'eventError',
+        fallback: 'Impossibile aggiornare l’evento.',
+        task: () => updateEventUseCase(id, form),
+        reload: () => this.loadEvents()
+      })
+    },
+
+    async deleteEvent(id) {
+      return runMutation(this, {
+        savingKey: 'savingEvent',
+        errorKey: 'eventError',
+        fallback: 'Impossibile eliminare l’evento.',
+        task: () => deleteEventUseCase(id),
+        reload: () => this.loadEvents()
+      })
+    },
+
+    clearEventError() {
+      this.eventError = null
+    },
+
     async createApertura(form) {
-      this.savingApertura = true
-      this.aperturaError = null
-      try {
-        await createAperturaUseCase(form)
-        await this.loadCalendar()
-        return true
-      } catch (error) {
-        this.aperturaError = apiErrorMessage(error, 'Impossibile creare la regola di apertura.')
-        return false
-      } finally {
-        this.savingApertura = false
-      }
+      return runMutation(this, {
+        savingKey: 'savingApertura',
+        errorKey: 'aperturaError',
+        fallback: 'Impossibile creare la regola di apertura.',
+        task: () => createAperturaUseCase(form),
+        reload: () => this.loadCalendar()
+      })
     },
 
     clearAperturaError() {
       this.aperturaError = null
     },
 
+    async closeApertura(id, date) {
+      return runMutation(this, {
+        savingKey: 'savingApertura',
+        errorKey: 'aperturaError',
+        fallback: 'Impossibile interrompere la regola.',
+        task: () => closeAperturaUseCase(id, date),
+        reload: () => this.loadCalendar()
+      })
+    },
+
     async createEccezione(form) {
-      this.savingEccezione = true
-      this.eccezioneError = null
-      try {
-        await createEccezioneUseCase(form)
-        await this.loadCalendar()
-        return true
-      } catch (error) {
-        this.eccezioneError = apiErrorMessage(error, 'Impossibile salvare l’eccezione.')
-        return false
-      } finally {
-        this.savingEccezione = false
-      }
+      return runMutation(this, {
+        savingKey: 'savingEccezione',
+        errorKey: 'eccezioneError',
+        fallback: 'Impossibile salvare l’eccezione.',
+        task: () => createEccezioneUseCase(form),
+        reload: () => this.loadCalendar()
+      })
+    },
+
+    async updateEccezione(id, form) {
+      return runMutation(this, {
+        savingKey: 'savingEccezione',
+        errorKey: 'eccezioneError',
+        fallback: 'Impossibile aggiornare l’eccezione.',
+        task: () => updateEccezioneUseCase(id, form),
+        reload: () => this.loadCalendar()
+      })
+    },
+
+    async deleteEccezione(id) {
+      return runMutation(this, {
+        savingKey: 'savingEccezione',
+        errorKey: 'eccezioneError',
+        fallback: 'Impossibile eliminare l’eccezione.',
+        task: () => deleteEccezioneUseCase(id),
+        reload: () => this.loadCalendar()
+      })
     },
 
     clearEccezioneError() {
       this.eccezioneError = null
+    },
+
+    async cancelBooking(id, message = '') {
+      this.checkinLoadingId = id
+      this.checkinError = null
+      try {
+        await cancelBookingUseCase(id, message)
+        await this.loadDistribution(this.distributionDate)
+        return true
+      } catch (error) {
+        this.checkinError = apiErrorMessage(error, 'Impossibile annullare la prenotazione.')
+        return false
+      } finally {
+        this.checkinLoadingId = null
+      }
+    },
+
+    async sendBookingMessage(id, message) {
+      this.checkinError = null
+      try {
+        await sendBookingMessageUseCase(id, message)
+        return true
+      } catch (error) {
+        this.checkinError = apiErrorMessage(error, 'Impossibile registrare il messaggio.')
+        return false
+      }
+    },
+
+    async removeEventSignup(eventId, signupId) {
+      try {
+        await removeEventSignupUseCase(eventId, signupId)
+        await this.loadEvents()
+        return true
+      } catch (error) {
+        this.eventError = apiErrorMessage(error, 'Impossibile rimuovere l’iscrizione.')
+        return false
+      }
+    },
+
+    async sendEventMessage(eventId, message) {
+      try {
+        await sendEventMessageUseCase(eventId, message)
+        return true
+      } catch (error) {
+        this.eventError = apiErrorMessage(error, 'Impossibile registrare il messaggio.')
+        return false
+      }
     },
 
     async loadStats() {

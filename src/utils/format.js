@@ -49,6 +49,15 @@ export function formatDateLong(value) {
   return formatDate(value, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+export function formatDateFull(value) {
+  return formatDate(value, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+}
+
 export function formatDateShort(value) {
   const date = toDate(value)
   if (!date) return '—'
@@ -82,6 +91,13 @@ export function formatDateTime(value) {
   const time = formatTime(value)
   if (date === '—') return '—'
   return time ? `${date} · ${time}` : date
+}
+
+export function addDaysISO(value, days) {
+  const date = new Date(`${value}T12:00:00Z`)
+  if (Number.isNaN(date.getTime())) return value
+  date.setUTCDate(date.getUTCDate() + Number(days || 0))
+  return date.toISOString().slice(0, 10)
 }
 
 export function todayISO() {

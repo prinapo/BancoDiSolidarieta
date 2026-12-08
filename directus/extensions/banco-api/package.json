@@ -13,5 +13,8 @@
     "path": "src/index.js",
     "source": "src/index.js",
     "host": "^11.0.0"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.1.0"
   }
 }

@@ -15,11 +15,11 @@
             class="q-mr-sm"
             aria-hidden="true"
           />
-          <h2 id="cancel-booking-title" class="text-h6 text-grey-10 q-my-none">
+          <h2 id="cancel-booking-title" class="text-h6 text-ink q-my-none">
             Annullare la prenotazione?
           </h2>
         </div>
-        <p class="text-body2 text-grey-7 q-mt-sm q-mb-none">
+        <p class="text-body2 text-muted q-mt-sm q-mb-none">
           La prenotazione attiva verrà rimossa. Potrai prenotare di nuovo se ci sono
           ancora posti liberi.
         </p>
@@ -41,7 +41,7 @@
           </div>
         </dl>
 
-        <q-banner v-if="error" class="bg-red-1 text-red-10 q-mt-md" rounded role="alert">
+        <q-banner v-if="error" class="banco-error-banner q-mt-md" rounded role="alert">
           <template #avatar>
             <q-icon name="error_outline" aria-hidden="true" />
           </template>
@@ -53,7 +53,7 @@
         <q-btn
           flat
           no-caps
-          color="grey-8"
+          class="text-muted"
           label="Mantieni prenotazione"
           :disable="loading"
           @click="$emit('update:modelValue', false)"
@@ -116,12 +116,12 @@ defineEmits(['update:modelValue', 'confirm'])
   justify-content: space-between;
   gap: 16px;
   padding: 10px 12px;
-  background: #fef2f2;
+  background: var(--banco-negative-soft);
   border-radius: 10px;
 }
 
 .summary-row dt {
-  color: #4b5563;
+  color: var(--banco-muted);
   font-size: 0.82rem;
 }
 

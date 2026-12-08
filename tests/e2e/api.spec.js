@@ -202,6 +202,89 @@ test.describe('API banco-api', () => {
     pendingCleanup = null
   })
 
+  test('eventi: iscrizione pubblica e lista partecipanti staff', async ({ request }) => {
+    const eventsResponse = await request.get(`${API}/banco-api/public/events`)
+    expect(eventsResponse.status()).toBe(200)
+    const eventsPayload = await eventsResponse.json()
+    expect(eventsPayload.events.length).toBeGreaterThan(0)
+    const event = eventsPayload.events[0]
+
+    const email = uniqueEmail('event')
+    const signupResponse = await request.post(
+      `${API}/banco-api/public/events/${event.id}/signup`,
+      { data: { email } }
+    )
+    expect([200, 201]).toContain(signupResponse.status())
+
+    const token = await loginStaff(request)
+    const staffResponse = await request.get(`${API}/banco-api/staff/events`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    expect(staffResponse.status()).toBe(200)
+    const staffPayload = await staffResponse.json()
+    const staffEvent = staffPayload.events.find((item) => item.id === event.id)
+    expect(staffEvent).toBeTruthy()
+    expect(staffEvent.partecipanti.some((person) => person.email === email)).toBe(true)
+
+    const cancelResponse = await request.post(
+      `${API}/banco-api/public/events/${event.id}/cancel`,
+      { data: { email } }
+    )
+    expect(cancelResponse.status()).toBe(200)
+  })
+
+  test('eventi: sovrapposizione, modifica ed eliminazione', async ({ request }) => {
+    const token = await loginStaff(request)
+    const headers = { Authorization: `Bearer ${token}` }
+    const eventsResponse = await request.get(`${API}/banco-api/staff/events`, { headers })
+    expect(eventsResponse.status()).toBe(200)
+    const { events } = await eventsResponse.json()
+    expect(events.length).toBeGreaterThan(0)
+
+    const existing = events[0]
+    const overlap = await request.post(`${API}/banco-api/staff/events`, {
+      headers,
+      data: {
+        titolo: 'Test overlap',
+        tipo: 'altro',
+        data: existing.data,
+        ora_inizio: existing.ora_inizio,
+        ora_fine: existing.ora_fine || existing.ora_inizio,
+        colore: ''
+      }
+    })
+    expect(overlap.status()).toBe(409)
+
+    const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10)
+    const created = await request.post(`${API}/banco-api/staff/events`, {
+      headers,
+      data: {
+        titolo: 'Test evento API',
+        tipo: 'altro',
+        data: future,
+        ora_inizio: '12:00',
+        ora_fine: '13:00',
+        colore: ''
+      }
+    })
+    expect(created.status()).toBe(201)
+    const createdEvent = (await created.json()).event
+
+    const updated = await request.patch(
+      `${API}/banco-api/staff/events/${createdEvent.id}`,
+      { headers, data: { ...createdEvent, titolo: 'Test evento API aggiornato' } }
+    )
+    expect(updated.status()).toBe(200)
+
+    const removed = await request.delete(
+      `${API}/banco-api/staff/events/${createdEvent.id}`,
+      { headers }
+    )
+    expect(removed.status()).toBe(200)
+  })
+
   test('POST booking fuori orario di apertura risponde 409', async ({ request }) => {
     const slotsResponse = await request.get(`${API}/banco-api/public/slots`)
     const slots = await slotsResponse.json()
@@ -305,5 +388,78 @@ test.describe('API banco-api', () => {
     expect(booking).toBeTruthy()
     expect(booking.stato).toBe('ritirata')
     expect(booking.time).toBe(target.time)
+  })
+
+  test('consegna senza prenotazione annullata: la famiglia torna non prenotata', async ({
+    request
+  }) => {
+    const token = await loginStaff(request)
+    const auth = { Authorization: `Bearer ${token}` }
+
+    const distributionResponse = await request.get(
+      `${API}/banco-api/staff/distribution`,
+      { headers: auth }
+    )
+    expect(distributionResponse.status()).toBe(200)
+    const distribution = await distributionResponse.json()
+    const date = distribution.date
+
+    const assistitiResponse = await request.get(
+      `${API}/items/assistiti?limit=-1&filter[stato][_eq]=attivo&fields=id`,
+      { headers: auth }
+    )
+    expect(assistitiResponse.status()).toBe(200)
+    const assistiti = (await assistitiResponse.json()).data || []
+    const booked = new Set(
+      (distribution.bookings || []).map((item) => item.assistito?.id).filter(Boolean)
+    )
+    const target = assistiti.find((item) => !booked.has(item.id))
+    test.skip(!target, 'Nessuna famiglia attiva libera per il test walk-in.')
+
+    const walkinResponse = await request.post(`${API}/banco-api/staff/walkin`, {
+      headers: auth,
+      data: { assistito_id: target.id }
+    })
+    expect(walkinResponse.status()).toBe(201)
+    const bookingId = (await walkinResponse.json()).booking?.id
+    expect(bookingId).toBeTruthy()
+
+    try {
+      const afterWalkin = await request.get(
+        `${API}/banco-api/staff/distribution?date=${date}`,
+        { headers: auth }
+      )
+      const row = (await afterWalkin.json()).bookings.find(
+        (item) => item.id === bookingId
+      )
+      expect(row?.walkin).toBe(true)
+      expect(row?.stato).toBe('ritirata')
+
+      const undoResponse = await request.post(`${API}/banco-api/staff/checkin/undo`, {
+        headers: auth,
+        data: { booking_id: bookingId }
+      })
+      expect(undoResponse.status()).toBe(200)
+      expect((await undoResponse.json()).walkin).toBe(true)
+
+      const afterUndo = await request.get(
+        `${API}/banco-api/staff/distribution?date=${date}`,
+        { headers: auth }
+      )
+      const stillBooked = (await afterUndo.json()).bookings.some(
+        (item) => item.id === bookingId
+      )
+      expect(stillBooked).toBe(false)
+    } finally {
+      // Se il test fallisce prima dell'undo, rimuove la prenotazione tecnica.
+      const consegneResponse = await request.get(
+        `${API}/items/consegne?filter[prenotazione][_eq]=${bookingId}&fields=id`,
+        { headers: auth }
+      )
+      for (const item of (await consegneResponse.json()).data || []) {
+        await request.delete(`${API}/items/consegne/${item.id}`, { headers: auth })
+      }
+      await request.delete(`${API}/items/prenotazioni/${bookingId}`, { headers: auth })
+    }
   })
 })

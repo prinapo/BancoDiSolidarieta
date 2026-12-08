@@ -516,7 +516,7 @@ async function main() {
     if (opts.apply) {
       if (!opts.token) {
         throw new Error(
-          'Token Directus mancante: impostare DIRECTUS_TOKEN o usare --token'
+          'Token Directus mancante: impostare DIRECTUS_TOKEN o passare il token da riga di comando'
         )
       }
       try {

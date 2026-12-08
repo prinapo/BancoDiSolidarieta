@@ -1,17 +1,38 @@
 <template>
   <q-layout view="lHh Lpr lFf">
-    <q-header elevated class="bg-teal-9">
+    <q-header elevated class="bg-primary">
       <q-toolbar>
-        <q-btn flat dense round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
+        <q-btn
+          v-if="!auth.isVolunteer"
+          flat
+          dense
+          round
+          icon="menu"
+          aria-label="Menu"
+          @click="drawer = !drawer"
+        />
         <q-toolbar-title>
           BancoDiSolidarieta
-          <span class="text-caption q-ml-sm text-teal-2">prototipo</span>
+          <span class="text-caption q-ml-sm text-primary-soft gt-xs">prototipo</span>
         </q-toolbar-title>
+        <q-badge
+          v-if="auth.level"
+          color="accent"
+          text-color="primary"
+          class="q-mr-sm level-badge"
+          :label="levelLabel(auth.level)"
+        />
         <q-btn flat round icon="logout" aria-label="Esci" @click="logout" />
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="drawer" show-if-above bordered :width="260">
+    <q-drawer
+      v-if="!auth.isVolunteer"
+      v-model="drawer"
+      show-if-above
+      bordered
+      :width="260"
+    >
       <q-list padding>
         <q-item v-for="item in menu" :key="item.to" clickable :to="item.to" exact>
           <q-item-section avatar>
@@ -29,24 +50,46 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
+import { canAccess, isVolunteerBlocked, levelLabel, menuItemsFor, normalizeLevel } from 'src/utils/roles'
 
 const drawer = ref(false)
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const menu = [
-  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { to: '/distribuzione', label: 'Distribuzione', icon: 'inventory_2' },
-  { to: '/assistiti', label: 'Assistiti', icon: 'groups' },
-  { to: '/calendario', label: 'Calendario', icon: 'calendar_month' },
-  { to: '/statistiche', label: 'Statistiche', icon: 'insights' }
-]
+const menu = computed(() => menuItemsFor(auth.level))
 
-function logout() {
-  auth.logout()
+async function logout() {
+  await auth.logout()
   router.push('/login')
 }
+
+onMounted(async () => {
+  // Rilegge sempre il livello: un cambio ruolo fatto da un altro admin deve
+  // valere dopo un reload, non restare bloccato nella cache locale.
+  if (auth.isAuthenticated) {
+    await auth.loadLevel()
+  }
+  if (!auth.level) return
+
+  const required = normalizeLevel(route.meta.level)
+  if (required && isVolunteerBlocked(auth.level, route.name)) {
+    router.replace('/prenota')
+    return
+  }
+  if (required && !canAccess(auth.level, required)) {
+    router.replace(auth.homeRoute)
+  }
+})
 </script>
+
+<style scoped>
+.level-badge {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+</style>

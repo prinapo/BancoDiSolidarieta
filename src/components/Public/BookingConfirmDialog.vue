@@ -10,16 +10,16 @@
         <div class="row items-center no-wrap">
           <q-icon
             name="event_available"
-            color="teal-9"
+            color="primary"
             size="28px"
             class="q-mr-sm"
             aria-hidden="true"
           />
-          <h2 id="confirm-booking-title" class="text-h6 text-teal-10 q-my-none">
+          <h2 id="confirm-booking-title" class="text-h6 text-primary q-my-none">
             Conferma la prenotazione
           </h2>
         </div>
-        <p class="text-body2 text-grey-7 q-mt-sm q-mb-none">
+        <p class="text-body2 text-muted q-mt-sm q-mb-none">
           Controlla i dati prima di confermare.
         </p>
       </q-card-section>
@@ -34,17 +34,26 @@
           </div>
           <div class="summary-row">
             <dt>Ora</dt>
-            <dd>{{ slotRangeLabel(slot) }}</dd>
+            <dd>{{ slotRangeLabel(bookingSlot) }}</dd>
           </div>
           <div class="summary-row">
-            <dt>Assistito</dt>
-            <dd>{{ assistitoLabel(assistito) || 'Famiglia da associare al ritiro' }}</dd>
+            <dt>{{ assistiti.length > 1 ? 'Famiglie' : 'Assistito' }}</dt>
+            <dd>
+              <template v-if="assistiti.length > 1">
+                <div v-for="item in assistiti" :key="item.codice || item.id">
+                  {{ assistitoLabel(item) }}
+                </div>
+              </template>
+              <template v-else>
+                {{ assistitoLabel(assistito) || 'Famiglia da associare al ritiro' }}
+              </template>
+            </dd>
           </div>
         </dl>
 
         <q-banner
           v-if="existingBooking"
-          class="bg-amber-1 text-brown-10 q-mt-md"
+          class="bg-warning-soft text-warning-strong q-mt-md"
           rounded
           role="status"
         >
@@ -55,7 +64,7 @@
           cancellata e la nuova sarà attiva.
         </q-banner>
 
-        <q-banner v-if="error" class="bg-red-1 text-red-10 q-mt-md" rounded role="alert">
+        <q-banner v-if="error" class="banco-error-banner q-mt-md" rounded role="alert">
           <template #avatar>
             <q-icon name="error_outline" aria-hidden="true" />
           </template>
@@ -67,7 +76,7 @@
         <q-btn
           flat
           no-caps
-          color="grey-8"
+          class="text-muted"
           label="Indietro"
           :disable="loading"
           @click="$emit('update:modelValue', false)"
@@ -75,7 +84,7 @@
         <q-btn
           unelevated
           no-caps
-          color="teal-9"
+          color="primary"
           label="Conferma prenotazione"
           icon-right="check"
           :loading="loading"
@@ -99,13 +108,17 @@ defineProps({
     type: String,
     default: ''
   },
-  slot: {
+  bookingSlot: {
     type: Object,
     default: null
   },
   assistito: {
     type: Object,
     default: null
+  },
+  assistiti: {
+    type: Array,
+    default: () => []
   },
   existingBooking: {
     type: Object,
@@ -143,12 +156,12 @@ defineEmits(['update:modelValue', 'confirm'])
   justify-content: space-between;
   gap: 16px;
   padding: 10px 12px;
-  background: #f0fdfa;
+  background: var(--banco-primary-soft);
   border-radius: 10px;
 }
 
 .summary-row dt {
-  color: #4b5563;
+  color: var(--banco-muted);
   font-size: 0.82rem;
 }
 

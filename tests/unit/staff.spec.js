@@ -3,11 +3,18 @@ import {
   buildAperturaPayload,
   buildEccezionePayload,
   buildRRule,
+  buildUserPayload,
+  buildVolunteerPayload,
   normalizeAssistiti,
+  normalizeAssistitoHistory,
+  normalizeAssignments,
+  normalizeBooking,
   normalizeCalendar,
   normalizeDistribution,
   normalizeOverview,
   normalizeStats,
+  normalizeUsers,
+  normalizeVolunteers,
   parseRRule,
   statusInfo
 } from 'src/utils/staff'
@@ -26,6 +33,26 @@ describe('gestione ricorrenze', () => {
 })
 
 describe('normalizzazione dati staff', () => {
+  it('mantiene le famiglie del gruppo nella distribuzione', () => {
+    const data = normalizeDistribution({
+      date: '2026-12-08',
+      bookings: [
+        {
+          id: 'b1',
+          ora_inizio: '09:00',
+          stato: 'attiva',
+          assistito: { id: 'a1', codice: 'FAM-001', nome_referente: 'Rossi' },
+          famiglie: [
+            { id: 'a1', codice: 'FAM-001', nome_referente: 'Rossi' },
+            { id: 'a2', codice: 'FAM-002', nome_referente: 'Bianchi' }
+          ]
+        }
+      ]
+    })
+    expect(data.bookings[0].famiglie).toHaveLength(2)
+    expect(data.bookings[0].famiglie[1].referente).toBe('Bianchi')
+  })
+
   it('normalizza la panoramica anche se racchiusa in data', () => {
     const overview = normalizeOverview({
       data: {
@@ -107,6 +134,8 @@ describe('normalizzazione dati staff', () => {
   it('mappa gli stati in etichette italiane', () => {
     expect(statusInfo('assistito', 'attivo').label).toBe('Attivo')
     expect(statusInfo('booking', 'non_venuto').outcome).toBe('non_venuto')
+    expect(statusInfo('volontario', 'da_verificare').label).toBe('Da verificare')
+    expect(statusInfo('volontario', 'sospeso').color).toBe('negative')
   })
 })
 
@@ -120,14 +149,14 @@ describe('payload per Directus', () => {
       validTo: '',
       oraInizio: '09:00',
       oraFine: '12:30',
-      slot: 5,
+      slot: 3,
       maxPerSlot: 3
     })
     expect(payload.giorni_settimana).toBe('2,4')
     expect(payload.intervallo_settimane).toBe(2)
     expect(payload.data_inizio).toBe('2026-12-01')
     expect(payload.data_fine).toBeNull()
-    expect(payload.slot_minuti).toBe(5)
+    expect(payload.slot_minuti).toBe(3)
   })
 
   it('costruisce il payload di una eccezione spostata', () => {
@@ -143,5 +172,178 @@ describe('payload per Directus', () => {
     expect(payload.data_originale).toBe('2026-12-10')
     expect(payload.nuova_ora_inizio).toBe('10:00')
     expect(payload.nuova_ora_fine).toBe('11:00')
+  })
+})
+
+describe('ordinamento assistiti', () => {
+  it('ordina per cognome/referente in italiano', () => {
+    const normalized = normalizeAssistiti({
+      assistiti: [
+        { codice: '3', nome_referente: 'Verdi Anna', stato: 'attivo' },
+        { codice: '1', nome_referente: 'Bianchi Luca', stato: 'attivo' },
+        { codice: '2', nome_referente: "D'Angelo Maria", stato: 'attivo' }
+      ]
+    })
+    expect(normalized.map((item) => item.referente)).toEqual([
+      'Bianchi Luca',
+      "D'Angelo Maria",
+      'Verdi Anna'
+    ])
+  })
+})
+
+
+describe('normalizeBooking consegna senza prenotazione', () => {
+  it('riconosce il walk-in dal flag del backend', () => {
+    const booking = normalizeBooking({
+      id: 'b1',
+      time: '09:00',
+      stato: 'ritirata',
+      consegna: { esito: 'consegnato' },
+      walkin: true
+    })
+    expect(booking.walkin).toBe(true)
+  })
+
+  it('riconosce il walk-in dal marcatore email', () => {
+    const booking = normalizeBooking({
+      id: 'b2',
+      stato: 'ritirata',
+      email_inserita: 'walk-in'
+    })
+    expect(booking.walkin).toBe(true)
+  })
+
+  it('non marca come walk-in una prenotazione normale', () => {
+    const booking = normalizeBooking({
+      id: 'b3',
+      stato: 'attiva',
+      email_inserita: 'mario@example.org'
+    })
+    expect(booking.walkin).toBe(false)
+  })
+})
+
+describe('normalizzazione volontari, assegnazioni e utenti', () => {
+  it('normalizza i volontari e mantiene l’email opzionale', () => {
+    const volunteers = normalizeVolunteers({
+      volunteers: [
+        {
+          id: 'v1',
+          nome: 'Mario Rossi',
+          email: 'mario@example.org',
+          telefono: '3331234567',
+          stato: 'attivo',
+          note: 'Magazzino',
+          user_id: 'u1',
+          user: { id: 'u1', email: 'mario@example.org' }
+        },
+        {
+          id: 'v2',
+          nome: 'Anna Bianchi',
+          email: null,
+          stato: 'da_verificare'
+        }
+      ]
+    })
+    expect(volunteers).toHaveLength(2)
+    const mario = volunteers.find((volunteer) => volunteer.id === 'v1')
+    const anna = volunteers.find((volunteer) => volunteer.id === 'v2')
+    expect(mario.user.email).toBe('mario@example.org')
+    expect(anna.email).toBe('')
+    expect(anna.user).toBeNull()
+  })
+
+  it('normalizza assegnazioni con famiglia e volontario', () => {
+    const assignments = normalizeAssignments({
+      assignments: [
+        {
+          id: 'as1',
+          volontario: { id: 'v1', nome: 'Mario Rossi', email: 'mario@example.org' },
+          assistito: { id: 'a1', codice: 'FAM-001', nome_referente: 'Famiglia Rossi' }
+        }
+      ]
+    })
+    expect(assignments[0].volontario.nome).toBe('Mario Rossi')
+    expect(assignments[0].assistito.codice).toBe('FAM-001')
+    expect(assignments[0].assistito.referente).toBe('Famiglia Rossi')
+  })
+
+  it('normalizza utenti e livello', () => {
+    const users = normalizeUsers({
+      users: [
+        {
+          id: 'u1',
+          email: 'staff@example.org',
+          first_name: 'Anna',
+          last_name: 'Rossi',
+          level: 'manager',
+          role_name: 'Manager',
+          status: 'active',
+          volontario: { id: 'v1', nome: 'Anna Rossi', email: 'staff@example.org' }
+        }
+      ]
+    })
+    expect(users[0].name).toBe('Anna Rossi')
+    expect(users[0].level).toBe('manager')
+    expect(users[0].volontario.id).toBe('v1')
+  })
+
+  it('unisce prenotazioni e consegne dello storico assistito', () => {
+    const history = normalizeAssistitoHistory({
+      prenotazioni: [
+        { id: 'p1', data: '2026-12-10', ora_inizio: '09:00', ora_fine: '09:03', stato: 'attiva' }
+      ],
+      consegne: [
+        {
+          id: 'c1',
+          data: '2026-12-05',
+          esito: 'consegnato',
+          ritirato_da: 'Figlio',
+          delegato: true
+        }
+      ]
+    })
+    expect(history.prenotazioni[0].time).toBe('09:00')
+    expect(history.prenotazioni[0].fine).toBe('09:03')
+    expect(history.consegne[0].ritiratoDa).toBe('Figlio')
+    expect(history.consegne[0].delegato).toBe(true)
+  })
+})
+
+describe('payload volontari e utenti', () => {
+  it('costruisce il payload del volontario con email facoltativa', () => {
+    const payload = buildVolunteerPayload({
+      nome: '  Mario Rossi ',
+      email: ' MARIO@EXAMPLE.ORG ',
+      telefono: '333 123',
+      stato: 'sospeso',
+      note: ''
+    })
+    expect(payload.nome).toBe('Mario Rossi')
+    expect(payload.email).toBe('mario@example.org')
+    expect(payload.telefono).toBe('333 123')
+    expect(payload.stato).toBe('sospeso')
+    expect(payload.note).toBeNull()
+
+    const senzaEmail = buildVolunteerPayload({ nome: 'Anna' })
+    expect(senzaEmail.email).toBeNull()
+    expect(senzaEmail.stato).toBe('attivo')
+  })
+
+  it('costruisce il payload utente con solo i campi presenti', () => {
+    const payload = buildUserPayload({
+      email: ' Nuovo@Example.org ',
+      firstName: 'Luca',
+      password: 'temporanea',
+      level: 'admin',
+      volontarioId: 'v1'
+    })
+    expect(payload.email).toBe('nuovo@example.org')
+    expect(payload.first_name).toBe('Luca')
+    expect(payload.password).toBe('temporanea')
+    expect(payload.level).toBe('admin')
+    expect(payload.volontario_id).toBe('v1')
+    expect(payload).not.toHaveProperty('last_name')
   })
 })

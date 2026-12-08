@@ -1,8 +1,12 @@
 import { defineStore } from 'pinia'
 import {
   cancelPublicBooking,
+  cancelPublicEvent,
   createPublicBooking,
-  getPublicSlots
+  getPublicCalendar,
+  getPublicEvents,
+  getPublicSlots,
+  signupPublicEvent
 } from 'src/services/public.service'
 
 const PUBLIC_EMAIL_KEY = 'banco_public_email'
@@ -16,7 +20,8 @@ let foregroundSlotLoads = 0
 function readStoredEmail() {
   try {
     return localStorage.getItem(PUBLIC_EMAIL_KEY) || ''
-  } catch {
+  } catch (error) {
+    console.warn('[publicBooking] email locale non leggibile.', error)
     return ''
   }
 }
@@ -25,8 +30,8 @@ function storeEmail(email) {
   try {
     if (email) localStorage.setItem(PUBLIC_EMAIL_KEY, email)
     else localStorage.removeItem(PUBLIC_EMAIL_KEY)
-  } catch {
-    // Storage non disponibile (es. navigazione privata): la pagina funziona lo stesso.
+  } catch (error) {
+    console.warn('[publicBooking] storage non disponibile.', error)
   }
 }
 
@@ -83,6 +88,14 @@ export const usePublicBookingStore = defineStore('publicBooking', {
     days: [],
     volunteer: null,
     existingBooking: null,
+    calendarMonth: new Date().toISOString().slice(0, 7),
+    calendarDays: [],
+    calendarLoading: false,
+    calendarError: null,
+    events: [],
+    eventsLoading: false,
+    eventsError: null,
+    signingEventId: null,
     loadingSlots: false,
     error: null,
     actionError: null,
@@ -97,7 +110,8 @@ export const usePublicBookingStore = defineStore('publicBooking', {
     hasEmail: (state) => Boolean(state.email),
     assignedAssistiti: (state) => state.volunteer?.assistiti || [],
     knowsVolunteer: (state) => Boolean(state.volunteer),
-    hasExistingBooking: (state) => Boolean(state.existingBooking?.id)
+    hasExistingBooking: (state) => Boolean(state.existingBooking?.id),
+    hasEvents: (state) => state.events.length > 0
   },
 
   actions: {
@@ -111,6 +125,7 @@ export const usePublicBookingStore = defineStore('publicBooking', {
       this.setEmail('')
       this.volunteer = null
       this.existingBooking = null
+      this.events = []
       this.clearActionError()
     },
 
@@ -164,7 +179,101 @@ export const usePublicBookingStore = defineStore('publicBooking', {
       }
     },
 
-    async book({ codiceAssistito, date, time }) {
+    async loadCalendar(month = this.calendarMonth, { silent = false } = {}) {
+      if (!silent) this.calendarLoading = true
+      this.calendarError = null
+      try {
+        const { data } = await getPublicCalendar(month, this.email)
+        const payload = data && typeof data === 'object' ? data : {}
+        this.calendarMonth = payload.month || month
+        this.calendarDays = Array.isArray(payload.days) ? payload.days : []
+        return { ok: true }
+      } catch (error) {
+        const message = apiErrorMessage(error, 'Non riusciamo a caricare il calendario.')
+        this.calendarError = message
+        return { ok: false, message, status: error?.response?.status || null }
+      } finally {
+        if (!silent) this.calendarLoading = false
+      }
+    },
+
+    async loadEvents({ silent = false } = {}) {
+      if (!silent) this.eventsLoading = true
+      this.eventsError = null
+      try {
+        const { data } = await getPublicEvents(this.email)
+        const payload = data && typeof data === 'object' ? data : {}
+        this.events = Array.isArray(payload.events) ? payload.events : []
+        return { ok: true }
+      } catch (error) {
+        const message = apiErrorMessage(
+          error,
+          'Non riusciamo a caricare gli eventi del banco.'
+        )
+        this.eventsError = message
+        return { ok: false, message, status: error?.response?.status || null }
+      } finally {
+        if (!silent) this.eventsLoading = false
+      }
+    },
+
+    async signupEvent(eventId) {
+      if (!this.email) {
+        return { ok: false, message: 'Inserisci prima la tua email.' }
+      }
+      this.signingEventId = eventId
+      this.clearActionError()
+      try {
+        const { data } = await signupPublicEvent(eventId, { email: this.email })
+        const payload = data && typeof data === 'object' ? data : {}
+        this.successMessage =
+          typeof payload.message === 'string' && payload.message.trim()
+            ? payload.message.trim()
+            : 'Iscrizione registrata.'
+        await Promise.all([
+          this.loadEvents({ silent: true }),
+          this.loadCalendar(this.calendarMonth, { silent: true })
+        ])
+        return { ok: true, message: this.successMessage }
+      } catch (error) {
+        const message = apiErrorMessage(error, 'Non è stato possibile iscriverti.')
+        this.actionError = message
+        this.actionStatus = error?.response?.status || null
+        return { ok: false, message, status: error?.response?.status || null }
+      } finally {
+        this.signingEventId = null
+      }
+    },
+
+    async cancelEventSignup(eventId) {
+      if (!this.email) {
+        return { ok: false, message: 'Inserisci prima la tua email.' }
+      }
+      this.signingEventId = eventId
+      this.clearActionError()
+      try {
+        const { data } = await cancelPublicEvent(eventId, { email: this.email })
+        const payload = data && typeof data === 'object' ? data : {}
+        this.successMessage =
+          typeof payload.message === 'string' && payload.message.trim()
+            ? payload.message.trim()
+            : 'Iscrizione annullata.'
+        await Promise.all([
+          this.loadEvents({ silent: true }),
+          this.loadCalendar(this.calendarMonth, { silent: true })
+        ])
+        return { ok: true, message: this.successMessage }
+      } catch (error) {
+        const message = apiErrorMessage(error, 'Non è stato possibile annullare l’iscrizione.')
+        this.actionError = message
+        this.actionStatus = error?.response?.status || null
+        return { ok: false, message, status: error?.response?.status || null }
+      } finally {
+        this.signingEventId = null
+      }
+    },
+
+    async book({ codiciAssistiti, codiceAssistito, date, time }) {
       this.submitting = true
       this.clearActionError()
 
@@ -173,6 +282,7 @@ export const usePublicBookingStore = defineStore('publicBooking', {
       try {
         const { data, status } = await createPublicBooking({
           email: this.email,
+          codici_assistiti: Array.isArray(codiciAssistiti) ? codiciAssistiti : [],
           codice_assistito: codiceAssistito,
           date,
           time

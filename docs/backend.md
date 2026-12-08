@@ -7,8 +7,9 @@ Tutti i dati sono finti e vivono solo nell'ambiente locale.
 
 ```bash
 docker compose up -d
-node scripts/bootstrap.mjs   # schema Directus, idempotente
-node scripts/seed.mjs        # dati demo, idempotente
+node scripts/bootstrap.mjs        # schema Directus, idempotente
+node scripts/bootstrap-roles.mjs  # ruoli/policy Volontario, Manager, Admin
+node scripts/seed.mjs             # dati demo, idempotente
 ```
 
 - Directus: <http://127.0.0.1:8057>
@@ -47,19 +48,53 @@ Collezioni create:
 | Collezione | Campi principali |
 |---|---|
 | `assistiti` | `id`, `codice` (unique), `nome_referente`, `tipo`, `stato`, `indirizzo`, `telefono`, `note` |
-| `volontari` | `id`, `nome`, `email` (unique), `telefono`, `stato`, `user_id` |
+| `volontari` | `id`, `nome`, `email` (opzionale, non unica), `telefono`, `stato`, `note`, `user_id` |
 | `assegnazioni` | `id`, `volontario`, `assistito`, `ruolo` |
 | `calendario_aperture` | `id`, `nome`, `giorni_settimana`, `intervallo_settimane`, `data_inizio`, `data_fine`, `ora_inizio`, `ora_fine`, `slot_minuti`, `max_per_slot`, `attivo` |
 | `eccezioni_calendario` | `id`, `calendario`, `data_originale`, `tipo`, `nuova_data`, `nuova_ora_inizio`, `nuova_ora_fine`, `note` |
 | `prenotazioni` | `id`, `assistito` (nullable), `volontario`, `data`, `ora_inizio`, `ora_fine`, `email_inserita`, `stato`, `canale`, `note`, `sostituisce`, `date_created` |
 | `consegne` | `id`, `prenotazione`, `assistito` (nullable), `data`, `esito`, `motivo`, `operatore`, `ritirato_da`, `delegato`, `note` |
 | `notifiche_email` | `id`, `destinatario`, `oggetto`, `corpo`, `stato`, `date_created` |
+| `eventi_calendario` | `id`, `titolo`, `tipo`, `data`, `ora_inizio`, `ora_fine`, `colore`, `luogo`, `descrizione`, `attivo` |
+| `iscrizioni_eventi` | `id`, `evento`, `email`, `nome`, `note`, `date_created` |
 | `impostazioni` | `id`, `chiave` (unique), `valore` |
 
 Relazioni: `assegnazioni.volontario`, `assegnazioni.assistito`,
 `eccezioni_calendario.calendario`, `prenotazioni.assistito`,
 `prenotazioni.volontario`, `prenotazioni.sostituisce` (self),
 `consegne.prenotazione`, `consegne.assistito`, `volontari.user_id`.
+
+### `scripts/bootstrap-roles.mjs`
+
+Crea/aggiorna in modo idempotente ruoli, policy e collegamenti dei tre livelli
+applicativi. Non assegna i ruoli a nessun utente.
+
+| Livello | Ruolo | Policy |
+|---|---|---|
+| `volontario` | `Volontario` | `Volontario` |
+| `manager` | `Manager` | `Manager` |
+| `admin` | `Admin` | `Admin` |
+
+Tutte e tre le policy hanno `admin_access = false` e `app_access = false`:
+non possono accedere a Directus Studio. Il ruolo Directus `Administrator`
+resta invariato (`admin_access = true`) e vale come livello `admin`.
+
+Per ogni policy crea il permesso di sola lettura del proprio utente su
+`directus_users`:
+
+- azione `read`;
+- filtro `{ "id": { "_eq": "$CURRENT_USER" } }`;
+- campi `id,first_name,last_name,email,role,status`.
+
+Uso:
+
+```bash
+node scripts/bootstrap-roles.mjs                 # usa ADMIN_EMAIL/ADMIN_PASSWORD da .env
+DIRECTUS_TOKEN=... node scripts/bootstrap-roles.mjs
+```
+
+Lo script stampa gli ID di ruoli e policy e può essere rieseguito senza
+duplicati. Va eseguito una volta per ambiente dopo `docker compose up -d`.
 
 ### `scripts/seed.mjs`
 
@@ -69,7 +104,7 @@ Inserisce/aggiorna solo dati finti italiani, in modo idempotente:
 - 6 volontari, 5 attivi e 1 `da_verificare`, tutti `@example.org`;
 - 9 assegnazioni volontario → assistito;
 - calendario “Apertura ordinaria”: ogni 2 settimane, martedì e mercoledì,
-  09:00–10:30, slot da 5 minuti, massimo 3 per slot, `data_inizio` = lunedì
+  09:00–10:30, slot da 3 minuti, massimo 3 per slot, `data_inizio` = lunedì
   della settimana corrente, `data_fine` nulla;
 - una eccezione `cancellata` su una occorrenza regolare futura;
 - 6 prenotazioni attive su date future entro 10 giorni;
@@ -88,11 +123,19 @@ date. È un accorgimento del seed, non una modifica alle regole del calendario.
 
 - `package.json` dichiara un'estensione endpoint Directus 11.
 - Il nome pacchetto è `banco-api`, quindi il router è montato su `/banco-api`.
-- `src/index.js` implementa tutte le route.
+- `src/index.js` registra le route e un middleware che calcola il **livello
+  applicativo** di ogni richiesta autenticata (`volontario`, `manager`,
+  `admin`).
+- `src/shared.js` espone `resolveUserLevel(context, schema, userId)` e
+  `requireLevel(req, res, minimo)`. Il livello si ricava dal ruolo Directus e
+  dalle policy collegate via `directus_access`: ruolo `Admin` o policy con
+  `admin_access = true` (es. `Administrator`) → `admin`; ruolo `Manager` →
+  `manager`; tutto il resto → `volontario`.
 - Gli endpoint pubblici usano `ItemsService` con accountability admin e
   validano tutto lato server.
-- Gli endpoint staff richiedono `req.accountability?.user`; senza token
-  rispondono `401`.
+- Gli endpoint staff richiedono il livello minimo indicato in
+  [`docs/api.md`](./api.md): senza token `401`, livello insufficiente `403`
+  `{ "message": "Permessi insufficienti." }`.
 - Le email non vengono inviate: ogni notifica viene registrata in
   `notifiche_email` con stato `simulata`.
 
@@ -130,7 +173,7 @@ Regole applicate:
 - solo giorni e orari di apertura (ricorrenza + eccezioni);
 - finestra di visibilità configurabile (`giorni_visibilita`, default 10);
 - prenotazione consentita fino a 5 minuti prima dello slot;
-- slot da 5 minuti, capienza `max_per_slot` (default 3);
+- slot da 3 minuti, capienza `max_per_slot` (default 3);
 - una sola prenotazione attiva per assistito: la nuova annulla la precedente;
 - email sconosciuta → volontario `da_verificare` + notifica simulata all'admin;
 - assistito non attivo → `409`;
@@ -140,16 +183,32 @@ Regole applicate:
 
 ### Staff
 
-Richiedono `Authorization: Bearer <access_token>`.
+Richiedono `Authorization: Bearer <access_token>` e il livello minimo
+(`volontario < manager < admin`). Matrice completa e contratti in
+[`docs/api.md`](./api.md).
 
-| Metodo | Endpoint | Note |
+| Metodo | Endpoint | Livello |
 |---|---|---|
-| GET | `/banco-api/staff/overview` | Contatori e prossimo turno |
-| GET | `/banco-api/staff/distribution?date=YYYY-MM-DD` | Prenotazioni del giorno |
-| POST | `/banco-api/staff/checkin` | `{ booking_id, esito, motivo, assistito_id, ritirato_da, delegato }`, idempotente |
-| GET | `/banco-api/staff/assistiti` | Anagrafica + ultimo ritiro |
-| GET | `/banco-api/staff/calendar` | Calendari, eccezioni e prossime aperture |
-| GET | `/banco-api/staff/stats` | Contatori dashboard |
+| GET | `/banco-api/staff/me` | volontario |
+| GET | `/banco-api/staff/overview` | admin |
+| GET | `/banco-api/staff/distribution` | manager |
+| POST | `/banco-api/staff/checkin` | manager |
+| POST | `/banco-api/staff/checkin/undo` | manager |
+| POST | `/banco-api/staff/walkin` | manager |
+| POST | `/banco-api/staff/bookings/:id/cancel` | manager |
+| POST | `/banco-api/staff/bookings/:id/message` | manager |
+| GET | `/banco-api/staff/assistiti` | manager (campi ridotti) |
+| GET | `/banco-api/staff/assistiti/:id/history` | admin |
+| GET | `/banco-api/staff/calendar` | admin |
+| POST/PATCH | `/banco-api/staff/calendar/aperture` | admin |
+| POST/PATCH/DELETE | `/banco-api/staff/calendar/exceptions` | admin |
+| GET | `/banco-api/staff/stats` | admin |
+| GET | `/banco-api/staff/volunteers` | manager |
+| POST/PATCH | `/banco-api/staff/volunteers` | admin |
+| GET/POST/DELETE | `/banco-api/staff/assignments` | manager |
+| GET/POST | `/banco-api/staff/users` | admin |
+| PATCH | `/banco-api/staff/users/:id/level` | admin |
+| * | `/banco-api/staff/events*` | admin |
 
 Esempio:
 
@@ -167,6 +226,13 @@ Il check-in crea una `consegna`, aggiorna la prenotazione a `ritirata` o
 `non_ritirata` e, se ripetuto, restituisce la consegna già esistente senza
 duplicati.
 
+La consegna senza prenotazione (`POST /staff/walkin`) crea una prenotazione
+tecnica con `canale = staff`, `email_inserita = walk-in` e stato `ritirata`.
+Annullando il check-in (`POST /staff/checkin/undo`) una prenotazione tecnica
+viene eliminata insieme alla consegna, così la famiglia torna non prenotata.
+Per una prenotazione normale la prenotazione torna invece `attiva` o
+`da_associare`.
+
 ## Limiti noti del prototipo
 
 - Nessun invio email reale: solo log in `notifiche_email`.
@@ -180,9 +246,10 @@ duplicati.
   valore della notifica admin nelle impostazioni demo.
 - Le prenotazioni demo possono usare aperture straordinarie create dal seed,
   come spiegato sopra.
-- Non sono configurate policy Directus per i ruoli staff: gli endpoint staff
-  verificano l'autenticazione e leggono con accountability admin. La matrice
-  permessi completa è fuori scope per questo prototipo.
+- I tre ruoli applicativi (`Volontario`, `Manager`, `Admin`) sono creati da
+  `scripts/bootstrap-roles.mjs`: nessun utente vi è assegnato automaticamente.
+  Gli endpoint staff leggono con accountability admin, ma il livello è sempre
+  verificato lato server prima di ogni operazione.
 
 ## Verifica rapida
 
@@ -204,8 +271,13 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
 ```text
 directus/extensions/banco-api/package.json
 directus/extensions/banco-api/src/index.js
+directus/extensions/banco-api/src/shared.js
+directus/extensions/banco-api/src/routes/*.js
 scripts/bootstrap.mjs
+scripts/bootstrap-roles.mjs
 scripts/seed.mjs
 scripts/lib/directus.mjs
 docs/backend.md
 ```
+
+Gli utenti con ruolo Directus `Administrator` sono protetti e non declassabili dall'app.

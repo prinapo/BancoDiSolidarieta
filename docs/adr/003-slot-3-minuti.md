@@ -1,4 +1,4 @@
-# ADR-003 — Slot da 5 minuti, non esclusivi, tetto 3
+# ADR-003 — Slot da 3 minuti, non esclusivi, tetto 3
 
 **Stato:** accettato  
 **Data:** 2026-12-03
@@ -9,7 +9,7 @@ La distribuzione ha 1 ora e 30 minuti per giorno e circa 60 appuntamenti su due 
 
 ## Decisione
 
-- Slot da 5 minuti.
+- Slot da 3 minuti.
 - Più prenotazioni possono cadere nello stesso slot.
 - Tetto soft di 3 prenotazioni per slot, configurabile dall'admin.
 - Se lo slot è pieno, la UI propone lo slot precedente o successivo.
@@ -17,6 +17,6 @@ La distribuzione ha 1 ora e 30 minuti per giorno e circa 60 appuntamenti su due 
 
 ## Conseguenze
 
-- 18 slot/giorno × 3 = 54 posti/giorno.
+- 30 slot/giorno × 3 = 90 posti/giorno.
 - 60 appuntamenti su due giorni = 30/giorno: c'è margine.
 - La prenotazione resta un aiuto organizzativo, non un vincolo rigido.

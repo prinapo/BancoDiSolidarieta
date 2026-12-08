@@ -70,6 +70,17 @@ self-signed in test).
 - Scadenze certificato TLS.
 - Spazio disco di `backups/` e `directus/uploads/`.
 
+## Prenotazioni fantasma da consegne senza prenotazione
+
+Le consegne senza prenotazione annullate con versioni precedenti alla 0.1.25
+potevano lasciare una prenotazione `attiva` senza consegna. Lo script seguente
+le individua (dry-run) e, con `--apply`, le elimina:
+
+```bash
+DIRECTUS_TOKEN=... node scripts/fix-walkin-fantasma.mjs
+DIRECTUS_TOKEN=... node scripts/fix-walkin-fantasma.mjs --apply
+```
+
 ## Incidenti
 
 - Raccogliere log e orario.

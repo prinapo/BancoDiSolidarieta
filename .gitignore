@@ -11,6 +11,8 @@ dist/
 .deploy-cache/
 backups/
 import-reports/
+/originaldata/
+/Source Info/
 directus/uploads/*
 !directus/uploads/.gitkeep
 directus/extensions/banco-api/node_modules/
@@ -20,3 +22,6 @@ playwright-report/
 coverage/
 .DS_Store
 *.log
+__pycache__/
+*.pyc
+*.pyo

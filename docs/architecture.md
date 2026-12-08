@@ -31,6 +31,17 @@ nginx (VPS IONOS)
 - Pagine pubbliche: `/prenota`.
 - Pagine staff: `/dashboard`, `/distribuzione`, `/assistiti`, `/calendario`, `/statistiche`.
 
+## Tema e colori
+
+- `src/css/app.scss` è l'unica fonte dei colori letterali dell'app.
+- I colori di marca sono esposti anche come variabili Quasar (`--q-primary`, `--q-accent`, ecc.).
+- Manifest PWA, `theme-color` e icone leggono la palette da `src/css/app.scss`
+  tramite `scripts/theme-colors.mjs`; le icone si rigenerano con `npm run theme:icons`.
+- Gli eventi standard usano token CSS per tipo (`--banco-accent`, `--banco-warning`,
+  `--banco-primary`). Solo gli eventi `altro` salvano un colore personalizzato.
+- I componenti non contengono colori letterali: un test unitario blocca eventuali
+  regressioni fuori da `src/css/app.scss`.
+
 ## Backend
 
 - Directus 11.17.4 pinned.

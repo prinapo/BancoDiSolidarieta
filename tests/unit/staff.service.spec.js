@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('src/services/api', () => ({
+  default: {
+    get: vi.fn(() => Promise.resolve({ data: { data: [] } })),
+    post: vi.fn(() => Promise.resolve({ data: {} })),
+    patch: vi.fn(() => Promise.resolve({ data: {} })),
+    delete: vi.fn(() => Promise.resolve({ data: {} }))
+  }
+}))
+
+import api from 'src/services/api'
+import {
+  createApertura,
+  createEccezione,
+  deleteEccezione,
+  getAssistitoHistory,
+  getMe,
+  getVolunteers,
+  updateApertura,
+  updateEccezione
+} from 'src/services/staff.service'
+
+describe('staff.service endpoint staff', () => {
+  beforeEach(() => {
+    api.get.mockClear()
+    api.post.mockClear()
+    api.patch.mockClear()
+    api.delete.mockClear()
+  })
+
+  it('legge il livello dell’utente da /staff/me', async () => {
+    await getMe()
+    expect(api.get).toHaveBeenCalledWith('/banco-api/staff/me', undefined)
+  })
+
+  it('chiede lo storico dell’assistito all’endpoint dedicato', async () => {
+    await getAssistitoHistory('assistito-1')
+    expect(api.get).toHaveBeenCalledWith(
+      '/banco-api/staff/assistiti/assistito-1/history',
+      undefined
+    )
+  })
+
+  it('passa il termine di ricerca ai volontari', async () => {
+    await getVolunteers('Rossi')
+    expect(api.get).toHaveBeenCalledWith('/banco-api/staff/volunteers', {
+      params: { search: 'Rossi' }
+    })
+    await getVolunteers('')
+    expect(api.get).toHaveBeenLastCalledWith('/banco-api/staff/volunteers', undefined)
+  })
+
+  it('scrive aperture ed eccezioni tramite /staff/calendar', async () => {
+    await createApertura({ nome: 'Apertura' })
+    expect(api.post).toHaveBeenCalledWith('/banco-api/staff/calendar/aperture', {
+      nome: 'Apertura'
+    })
+
+    await updateApertura('apertura-1', { data_fine: '2026-12-31' })
+    expect(api.patch).toHaveBeenCalledWith('/banco-api/staff/calendar/aperture/apertura-1', {
+      data_fine: '2026-12-31'
+    })
+
+    await createEccezione({ tipo: 'cancellata' })
+    expect(api.post).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions', {
+      tipo: 'cancellata'
+    })
+
+    await updateEccezione('eccezione-1', { note: 'test' })
+    expect(api.patch).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions/eccezione-1', {
+      note: 'test'
+    })
+
+    await deleteEccezione('eccezione-1')
+    expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions/eccezione-1')
+  })
+})

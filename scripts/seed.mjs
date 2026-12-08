@@ -130,6 +130,8 @@ async function main() {
     'assegnazioni',
     'calendario_aperture',
     'eccezioni_calendario',
+    'eventi_calendario',
+    'iscrizioni_eventi',
     'prenotazioni',
     'consegne',
     'impostazioni',
@@ -153,6 +155,21 @@ async function main() {
     { codice: 'FAM-011', nome_referente: 'Elena Bruno', tipo: 'singolo', stato: 'sospeso', indirizzo: 'Via Toscana 14, Bologna', telefono: '333 0000011', note: 'Sospensione temporanea.' },
     { codice: 'FAM-012', nome_referente: 'Famiglia Gallo', tipo: 'famiglia', stato: 'attivo', indirizzo: 'Via Murri 30, Bologna', telefono: '051 0000012', note: null },
   ];
+
+  const currentAssistiti = await db.list('assistiti');
+  const demoCodes = new Set(assistiti.map((item) => item.codice));
+  const demoByName = new Map(assistiti.map((item) => [item.codice, item.nome_referente]));
+  const nonDemo = currentAssistiti.filter((item) => !demoCodes.has(item.codice));
+  const conflicts = currentAssistiti.filter(
+    (item) =>
+      demoByName.has(item.codice) && demoByName.get(item.codice) !== item.nome_referente,
+  );
+  if (nonDemo.length || conflicts.length) {
+    console.error(
+      'Seed interrotto: il database contiene anagrafica non demo. Usa un ambiente vuoto o ripristina un backup.',
+    );
+    process.exit(1);
+  }
 
   const assistitoByCodice = new Map();
   for (const payload of assistiti) {
@@ -232,7 +249,7 @@ async function main() {
     data_fine: null,
     ora_inizio: '09:00',
     ora_fine: '10:30',
-    slot_minuti: 5,
+    slot_minuti: 3,
     max_per_slot: 3,
     attivo: true,
   };
@@ -293,15 +310,47 @@ async function main() {
     console.log(`✓ eccezione cancellata: ${cancellataDate}`);
   }
 
+  // ---------------------------------------------------------------- Eventi
+  const existingEvents = await db.list('eventi_calendario');
+  const demoEvents = [
+    {
+      titolo: 'Scarico camion',
+      tipo: 'scarico_camion',
+      data: addDays(today, 3),
+      ora_inizio: '08:00',
+      ora_fine: '10:00',
+      colore: '',
+      luogo: 'Magazzino del banco',
+      descrizione: 'Scarico e sistemazione delle derrate.',
+    },
+    {
+      titolo: 'Pulizia banco',
+      tipo: 'pulizia_banco',
+      data: addDays(today, 5),
+      ora_inizio: '15:00',
+      ora_fine: '17:00',
+      colore: '',
+      luogo: 'Sede del banco',
+      descrizione: 'Pulizia dei locali e preparazione del turno.',
+    },
+  ];
+  let eventiCreati = 0;
+  for (const event of demoEvents) {
+    if (existingEvents.some((item) => item.titolo === event.titolo && item.data === event.data)) continue;
+    await db.create('eventi_calendario', { ...event, attivo: true });
+    eventiCreati += 1;
+  }
+  console.log(`✓ eventi demo: ${eventiCreati} creati, ${demoEvents.length} totali attesi`);
+
   // ---------------------------------------------------------------- Prenotazioni
   if (demoDates.length >= 2) {
     const prenotazioni = [
       { date: demoDates[0], time: '09:00', codice: 'FAM-001', email: 'mario.rossi@example.org' },
       { date: demoDates[0], time: '09:00', codice: 'FAM-002', email: 'giulia.bianchi@example.org' },
-      { date: demoDates[0], time: '09:05', codice: 'FAM-003', email: 'luca.verdi@example.org' },
+      { date: demoDates[0], time: '09:03', codice: 'FAM-003', email: 'luca.verdi@example.org' },
       { date: demoDates[1], time: '09:00', codice: 'FAM-004', email: 'anna.esposito@example.org' },
-      { date: demoDates[1], time: '09:05', codice: 'FAM-005', email: 'paolo.romano@example.org' },
-      { date: demoDates[1], time: '09:10', codice: 'FAM-006', email: 'mario.rossi@example.org' },
+      { date: demoDates[1], time: '09:03', codice: 'FAM-005', email: 'paolo.romano@example.org' },
+      { date: demoDates[1], time: '09:06', codice: 'FAM-006', email: 'mario.rossi@example.org' },
     ];
     const existingPrenotazioni = await db.list('prenotazioni');
     let created = 0;
@@ -313,7 +362,7 @@ async function main() {
         volontario: volontarioByEmail.get(booking.email).id,
         data: booking.date,
         ora_inizio: booking.time,
-        ora_fine: addMinutes(booking.time, 5),
+        ora_fine: addMinutes(booking.time, 3),
         email_inserita: booking.email,
         stato: 'attiva',
         canale: 'link',

@@ -6,11 +6,11 @@
     <q-card class="detail-card">
       <q-card-section class="row items-start no-wrap q-pb-sm">
         <div class="col">
-          <div class="text-h6 text-teal-9 q-mb-xs">
+          <div class="text-h6 text-primary q-mb-xs">
             {{ assistito?.referente || 'Dettaglio assistito' }}
           </div>
           <div class="row items-center q-gutter-sm">
-            <span v-if="assistito?.codice" class="text-body2 text-grey-7">
+            <span v-if="assistito?.codice" class="text-body2 text-muted">
               Codice {{ assistito.codice }}
             </span>
             <StatusBadge v-if="assistito?.stato" :status="assistito.stato" kind="assistito" />
@@ -24,26 +24,26 @@
       <q-card-section class="detail-body">
         <div class="detail-grid q-mb-md">
           <div v-for="field in visibleFields" :key="field.label" class="detail-field">
-            <div class="text-caption text-grey-6">{{ field.label }}</div>
+            <div class="text-caption text-muted">{{ field.label }}</div>
             <a
               v-if="field.href"
               :href="field.href"
-              class="text-body2 text-teal-9 text-weight-medium"
+              class="text-body2 text-primary text-weight-medium"
             >
               {{ field.value }}
             </a>
-            <div v-else class="text-body2 text-grey-9 text-pre-wrap">{{ field.value }}</div>
+            <div v-else class="text-body2 text-ink text-pre-wrap">{{ field.value }}</div>
           </div>
         </div>
 
-        <q-banner v-if="error" class="bg-red-1 text-red-9 q-mb-md" rounded>
+        <q-banner v-if="error" class="banco-error-banner q-mb-md" rounded>
           <div class="row items-center justify-between no-wrap q-gutter-sm">
             <span>{{ error }}</span>
             <q-btn
               flat
               dense
               no-caps
-              color="red-9"
+              color="negative"
               label="Riprova"
               icon="refresh"
               @click="emit('retry')"
@@ -52,8 +52,8 @@
         </q-banner>
 
         <div v-if="loading" class="q-py-lg">
-          <div class="row items-center q-gutter-sm text-grey-7">
-            <q-spinner size="20px" color="teal-9" />
+          <div class="row items-center q-gutter-sm text-muted">
+            <q-spinner size="20px" color="primary" />
             <span class="text-body2">Caricamento dello storico…</span>
           </div>
           <q-skeleton type="rect" height="54px" class="q-mt-md" />
@@ -62,10 +62,10 @@
 
         <template v-else>
           <section class="q-mb-md" aria-labelledby="storico-prenotazioni">
-            <h2 id="storico-prenotazioni" class="text-subtitle2 text-grey-8 q-mt-none q-mb-sm">
+            <h2 id="storico-prenotazioni" class="text-subtitle2 text-ink q-mt-none q-mb-sm">
               Prenotazioni recenti
             </h2>
-            <div v-if="!prenotazioni.length" class="text-body2 text-grey-6">
+            <div v-if="!prenotazioni.length" class="text-body2 text-muted">
               Nessuna prenotazione recuperata.
             </div>
             <q-list v-else separator class="history-list">
@@ -73,10 +73,15 @@
                 <q-item-section>
                   <q-item-label>
                     {{ formatDate(prenotazione.date) }}
-                    <span v-if="prenotazione.time">· {{ prenotazione.time }}</span>
+                    <span v-if="prenotazione.time">
+                      · {{ prenotazione.time }}<span v-if="prenotazione.fine">–{{ prenotazione.fine }}</span>
+                    </span>
                   </q-item-label>
                   <q-item-label v-if="prenotazione.canale" caption>
                     Canale: {{ prenotazione.canale }}
+                  </q-item-label>
+                  <q-item-label v-if="prenotazione.note" caption>
+                    Note: {{ prenotazione.note }}
                   </q-item-label>
                 </q-item-section>
                 <q-item-section side>
@@ -87,10 +92,10 @@
           </section>
 
           <section aria-labelledby="storico-consegne">
-            <h2 id="storico-consegne" class="text-subtitle2 text-grey-8 q-mt-none q-mb-sm">
+            <h2 id="storico-consegne" class="text-subtitle2 text-ink q-mt-none q-mb-sm">
               Consegne recenti
             </h2>
-            <div v-if="!consegne.length" class="text-body2 text-grey-6">
+            <div v-if="!consegne.length" class="text-body2 text-muted">
               Nessuna consegna recuperata.
             </div>
             <q-list v-else separator class="history-list">
@@ -102,6 +107,16 @@
                   </q-item-label>
                   <q-item-label v-if="consegna.motivo" caption>
                     Motivo: {{ consegna.motivo }}
+                  </q-item-label>
+                  <q-item-label v-if="consegna.ritiratoDa" caption>
+                    Ritirato da: {{ consegna.ritiratoDa }}
+                    <span v-if="consegna.delegato"> (delegato)</span>
+                  </q-item-label>
+                  <q-item-label v-if="consegna.operatore" caption>
+                    Operatore: {{ consegna.operatore }}
+                  </q-item-label>
+                  <q-item-label v-if="consegna.note" caption>
+                    Note: {{ consegna.note }}
                   </q-item-label>
                 </q-item-section>
                 <q-item-section side>
@@ -115,7 +130,7 @@
 
       <q-separator />
       <q-card-actions align="right">
-        <q-btn flat no-caps color="teal-9" label="Chiudi" @click="close" />
+        <q-btn flat no-caps color="primary" label="Chiudi" @click="close" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -192,7 +207,7 @@ function close() {
 .history-list {
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--banco-surface);
 }
 
 @media (max-width: 599px) {
