@@ -601,7 +601,8 @@ export function normalizeUser(item) {
     level: normalizeLevel(item.level),
     roleName: text(item.role_name, item.roleName),
     status: text(item.status),
-    protected: Boolean(item.protected),
+    directusAdmin: Boolean(item.directus_admin),
+    lastDirectusAdmin: Boolean(item.last_directus_admin),
     volontario: item.volontario ? normalizeVolunteer(item.volontario) : null
   }
 }

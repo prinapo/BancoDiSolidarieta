@@ -280,6 +280,8 @@ describe('normalizzazione volontari, assegnazioni e utenti', () => {
           level: 'manager',
           role_name: 'Manager',
           status: 'active',
+          directus_admin: false,
+          last_directus_admin: false,
           volontario: { id: 'v1', nome: 'Anna Rossi', email: 'staff@example.org' }
         }
       ]
@@ -287,6 +289,23 @@ describe('normalizzazione volontari, assegnazioni e utenti', () => {
     expect(users[0].name).toBe('Anna Rossi')
     expect(users[0].level).toBe('manager')
     expect(users[0].volontario.id).toBe('v1')
+    expect(users[0].directusAdmin).toBe(false)
+    expect(users[0].lastDirectusAdmin).toBe(false)
+
+    const [admin] = normalizeUsers({
+      users: [
+        {
+          id: 'u2',
+          email: 'admin@example.org',
+          level: 'admin',
+          role_name: 'Administrator',
+          directus_admin: true,
+          last_directus_admin: true
+        }
+      ]
+    })
+    expect(admin.directusAdmin).toBe(true)
+    expect(admin.lastDirectusAdmin).toBe(true)
   })
 
   it('unisce prenotazioni e consegne dello storico assistito', () => {

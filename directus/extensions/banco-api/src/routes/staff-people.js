@@ -76,6 +76,15 @@ function serializeAssignment(assignment, volontariById, assistitiById) {
   };
 }
 
+async function countActiveDirectusAdmins(context) {
+  const result = await context.database('directus_users as users')
+    .join('directus_roles as roles', 'roles.id', 'users.role')
+    .where('users.status', 'active')
+    .where('roles.name', 'Administrator')
+    .count({ count: '*' });
+  return Number(result?.[0]?.count || 0);
+}
+
 async function countActiveAdmins(context, schema) {
   const users = await makeService(context, schema, 'directus_users').readByQuery({
     filter: { status: { _eq: 'active' } },
@@ -406,6 +415,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
         volontari.filter((volunteer) => volunteer.user_id).map((volunteer) => [volunteer.user_id, volunteer]),
       );
 
+      const directusAdmins = await countActiveDirectusAdmins(context);
       const rows = [];
       for (const user of users) {
         if (
@@ -426,8 +436,8 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           level: await resolveUserLevel(context, schema, user.id),
           role_name: roleName,
           status: user.status || null,
-          // Gli amministratori Directus si gestiscono da Directus, non dall'app.
-          protected: roleName === 'Administrator',
+          directus_admin: roleName === 'Administrator',
+          last_directus_admin: roleName === 'Administrator' && directusAdmins <= 1,
           volontario: volunteer ? { id: volunteer.id, nome: volunteer.nome } : null,
         });
       }
@@ -568,12 +578,15 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           roleName = null;
         }
       }
-      if (roleName === 'Administrator') {
-        return sendError(
-          res,
-          409,
-          'Gli amministratori Directus si gestiscono dall’interfaccia Directus.',
-        );
+      if (roleName === 'Administrator' && level !== 'admin') {
+        const directusAdmins = await countActiveDirectusAdmins(context);
+        if (directusAdmins <= 1) {
+          return sendError(
+            res,
+            409,
+            "Non è possibile rimuovere l'ultimo amministratore Directus attivo.",
+          );
+        }
       }
 
       const currentLevel = await resolveUserLevel(context, schema, id);

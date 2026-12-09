@@ -285,4 +285,6 @@ scripts/lib/directus.mjs
 docs/backend.md
 ```
 
-Gli utenti con ruolo Directus `Administrator` sono protetti e non declassabili dall'app.
+Gli utenti con ruolo Directus `Administrator` sono gestibili dall'app, ma il
+server impedisce di declassare l'ultimo amministratore Directus attivo.
+Il livello `admin` assegna il ruolo applicativo `Admin`, non `Administrator`.

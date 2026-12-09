@@ -56,10 +56,11 @@ Documenti (ISEE, carta d'identità, visita) saranno in una fase successiva:
 - Recupero password e rimozione passkey da Directus/admin.
 - La creazione utenti (`POST /staff/users`) richiede livello `admin`, password
   minima 8 caratteri e usa `UsersService` con hashing Directus.
-- Gli account con ruolo Directus `Administrator` sono protetti: il livello non è
-  modificabile dall'app e va gestito dall'interfaccia Directus.
+- Anche gli account Directus `Administrator` sono gestibili dalla pagina Utenti.
+  Cambiando livello perdono l'accesso a Directus Studio; l'app impedisce di
+  declassare l'ultimo amministratore Directus attivo.
 - Il cambio livello (`PATCH /staff/users/:id/level`) non può rimuovere l'ultimo
-  admin attivo, incluso l'auto-degrado.
+  admin applicativo attivo, incluso l'auto-degrado.
 
 ## Produzione
 

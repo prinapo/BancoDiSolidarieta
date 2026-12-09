@@ -433,9 +433,10 @@ DELETE /staff/assignments/:id → 200 { "message": "Assegnazione eliminata." }
 { "level": "admin" }
 ```
 
-Livelli ammessi: `volontario`, `manager`, `admin`. Cambia il ruolo Directus.
-`409` se si toglie il ruolo all'ultimo admin attivo (contando anche
-`Administrator`), incluso l'auto-degrado.
+Livelli ammessi: `volontario`, `manager`, `admin`. Cambia il ruolo Directus:
+il livello `admin` assegna il ruolo applicativo `Admin`, non `Administrator`.
+`409` se si toglie il ruolo all'ultimo admin applicativo attivo o all'ultimo
+amministratore Directus attivo, incluso l'auto-degrado.
 
 ## Note
 
