@@ -143,13 +143,7 @@
             </div>
 
             <div class="level-select">
-              <div v-if="user.protected" class="text-caption text-muted text-center">
-                Account Directus
-                <br />
-                <span>gestito fuori dall’app</span>
-              </div>
               <q-select
-                v-else
                 :model-value="user.level"
                 :options="levelOptions"
                 label="Livello"
@@ -186,12 +180,31 @@
             <strong>{{ levelLabel(pendingLevel) || 'non selezionato' }}</strong>
           </p>
           <q-banner
-            v-if="pendingUser?.level === 'admin' && pendingLevel !== 'admin'"
+            v-if="pendingUser?.directusAdmin && pendingLevel !== 'admin'"
             class="banco-warning-banner"
             rounded
             dense
           >
-            Se questo è l’ultimo amministratore, il server rifiuterà l’operazione.
+            Questo account è amministratore Directus. Cambiando livello perderà
+            l’accesso a Directus Studio.
+          </q-banner>
+          <q-banner
+            v-if="pendingUser?.lastDirectusAdmin && pendingLevel !== 'admin'"
+            class="banco-warning-banner q-mt-sm"
+            rounded
+            dense
+          >
+            È l’ultimo amministratore Directus attivo: il server rifiuterà il
+            declassamento.
+          </q-banner>
+          <q-banner
+            v-else-if="pendingUser?.level === 'admin' && pendingLevel !== 'admin'"
+            class="banco-warning-banner"
+            rounded
+            dense
+          >
+            Se questo è l’ultimo amministratore attivo, il server rifiuterà
+            l’operazione.
           </q-banner>
           <q-banner
             v-if="store.levelError"
