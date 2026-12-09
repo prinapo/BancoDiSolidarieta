@@ -238,6 +238,10 @@ viene eliminata insieme alla consegna, così la famiglia torna non prenotata.
 Per una prenotazione normale la prenotazione torna invece `attiva` o
 `da_associare`.
 
+Le email vengono inviate con `MailService` quando `EMAIL_TRANSPORT=smtp` e
+`EMAIL_FROM` sono configurati; altrimenti restano simulate. Ogni tentativo è
+registrato in `notifiche_email` con stato `simulata`, `inviata` o `errore`.
+
 ## Limiti noti del prototipo
 
 - Nessun invio email reale: solo log in `notifiche_email`.

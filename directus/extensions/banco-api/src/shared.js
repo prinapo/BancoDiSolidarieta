@@ -118,17 +118,45 @@ export async function readSettings(context, schema) {
   };
 }
 
+export function isEmailConfigured() {
+  return (
+    String(process.env.EMAIL_TRANSPORT || '').trim().toLowerCase() === 'smtp' &&
+    Boolean(String(process.env.EMAIL_SMTP_HOST || '').trim()) &&
+    Boolean(String(process.env.EMAIL_FROM || '').trim())
+  );
+}
+
 export async function notifyEmail(context, schema, { to, subject, body }) {
   if (!to) return false;
+
+  const configured = isEmailConfigured();
+  let stato = 'simulata';
+  let sendError = null;
+
+  if (configured) {
+    try {
+      const mailer = new context.services.MailService({
+        schema,
+        accountability: { admin: true },
+      });
+      await mailer.send({ to, subject, text: body });
+      stato = 'inviata';
+    } catch (error) {
+      stato = 'errore';
+      sendError = error.message;
+      context.logger.error(`[banco-api] invio email fallito: ${error.message}`);
+    }
+  }
+
   try {
     const service = makeService(context, schema, 'notifiche_email');
     await service.createOne({
       destinatario: to,
       oggetto: subject,
-      corpo: body,
-      stato: 'simulata',
+      corpo: sendError ? `${body}\n\n[Errore invio: ${sendError}]` : body,
+      stato,
     });
-    return true;
+    return stato !== 'errore';
   } catch (error) {
     context.logger.warn(`[banco-api] notifica email non registrata: ${error.message}`);
     return false;

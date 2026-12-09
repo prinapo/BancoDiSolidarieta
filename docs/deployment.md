@@ -94,6 +94,12 @@ npm run rollback:prod -- v0.1.0
 
 Le release precedenti restano in `releases/v<versione>/` sul server FTP.
 
+## Email Brevo
+
+La configurazione SMTP è descritta in [`email-brevo.md`](./email-brevo.md).
+Le variabili `EMAIL_*` stanno in `.env.prod` e vengono caricate dal container
+Directus tramite `env_file`.
+
 ## Prerequisiti
 
 - VPS IONOS con Docker e Docker Compose.
