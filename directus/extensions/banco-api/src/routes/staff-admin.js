@@ -88,9 +88,113 @@ export default function registerStaffAdminRoutes(router, context, route) {
             indirizzo: assistito.indirizzo ?? null,
             telefono: assistito.telefono ?? null,
             note: assistito.note ?? null,
+            codice_fascicolo: assistito.codice_fascicolo ?? null,
+            codice_fiscale: assistito.codice_fiscale ?? null,
+            data_nascita: assistito.data_nascita ?? null,
+            luogo_nascita: assistito.luogo_nascita ?? null,
+            sesso: assistito.sesso ?? null,
+            ufficiale: Boolean(assistito.ufficiale),
           };
         }),
       });
+    }),
+  );
+
+  // ------------------------------------ PATCH /staff/assistiti/:id
+  router.patch(
+    '/staff/assistiti/:id',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'admin')) return;
+      const schema = await context.getSchema();
+      const id = String(req.params?.id || '').trim();
+      if (!isUuid(id)) return sendError(res, 400, 'assistito_id non valido.');
+
+      const body = req.body || {};
+      const payload = {};
+
+      if (body.nome_referente !== undefined) {
+        const nome = String(body.nome_referente || '').trim();
+        if (!nome) return sendError(res, 400, 'Il nome del referente è obbligatorio.');
+        if (nome.length > 255) return sendError(res, 400, 'Nome referente troppo lungo (max 255).');
+        payload.nome_referente = nome;
+      }
+      if (body.tipo !== undefined) {
+        const tipo = String(body.tipo || '').trim();
+        if (!['famiglia', 'singolo'].includes(tipo)) {
+          return sendError(res, 400, 'Tipo non valido (famiglia, singolo).');
+        }
+        payload.tipo = tipo;
+      }
+      if (body.stato !== undefined) {
+        const stato = String(body.stato || '').trim();
+        if (!['attivo', 'sospeso', 'terminato'].includes(stato)) {
+          return sendError(res, 400, 'Stato non valido (attivo, sospeso, terminato).');
+        }
+        payload.stato = stato;
+      }
+      if (body.indirizzo !== undefined) {
+        const indirizzo = body.indirizzo == null ? null : String(body.indirizzo).trim() || null;
+        if (indirizzo && indirizzo.length > 255) {
+          return sendError(res, 400, 'Indirizzo troppo lungo (max 255).');
+        }
+        payload.indirizzo = indirizzo;
+      }
+      if (body.telefono !== undefined) {
+        const telefono = body.telefono == null ? null : String(body.telefono).trim() || null;
+        if (telefono && telefono.length > 50) {
+          return sendError(res, 400, 'Telefono troppo lungo (max 50).');
+        }
+        payload.telefono = telefono;
+      }
+      if (body.note !== undefined) {
+        payload.note = body.note == null ? null : String(body.note).trim() || null;
+      }
+      if (body.codice_fiscale !== undefined) {
+        const cf = body.codice_fiscale == null ? '' : String(body.codice_fiscale).trim().toUpperCase();
+        if (cf && cf.length > 16) {
+          return sendError(res, 400, 'Codice fiscale troppo lungo (max 16).');
+        }
+        payload.codice_fiscale = cf || null;
+      }
+      if (body.data_nascita !== undefined) {
+        const data = body.data_nascita == null ? '' : String(body.data_nascita).trim();
+        if (data && !isValidDate(data)) return sendError(res, 400, 'Data di nascita non valida.');
+        payload.data_nascita = data || null;
+      }
+      if (body.luogo_nascita !== undefined) {
+        const luogo = body.luogo_nascita == null ? null : String(body.luogo_nascita).trim() || null;
+        if (luogo && luogo.length > 100) {
+          return sendError(res, 400, 'Luogo di nascita troppo lungo (max 100).');
+        }
+        payload.luogo_nascita = luogo;
+      }
+      if (body.sesso !== undefined) {
+        const sesso = body.sesso == null ? null : String(body.sesso).trim() || null;
+        if (sesso && sesso.length > 20) return sendError(res, 400, 'Sesso troppo lungo (max 20).');
+        payload.sesso = sesso;
+      }
+
+      if (!Object.keys(payload).length) return sendError(res, 400, 'Nessun campo da aggiornare.');
+
+      const service = makeService(context, schema, 'assistiti');
+      try {
+        await service.readOne(id);
+      } catch {
+        return sendError(res, 404, 'Assistito non trovato.');
+      }
+
+      try {
+        await service.updateOne(id, payload);
+      } catch (error) {
+        const message = String(error?.message || '');
+        if (error?.code === 'RECORD_NOT_UNIQUE' || /unique|duplicate/i.test(message)) {
+          return sendError(res, 409, 'Esiste già un assistito con questo codice fiscale.');
+        }
+        throw error;
+      }
+
+      const assistito = await service.readOne(id);
+      res.json({ message: 'Assistito aggiornato.', assistito });
     }),
   );
 

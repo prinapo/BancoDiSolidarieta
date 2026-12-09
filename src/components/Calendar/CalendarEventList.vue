@@ -18,7 +18,7 @@
       />
     </div>
 
-    <div v-if="loading" class="q-gutter-sm">
+    <div v-if="loading" class="column q-gutter-sm">
       <q-skeleton v-for="index in 2" :key="index" type="rect" height="72px" />
     </div>
     <EmptyState
@@ -27,7 +27,7 @@
       description="Crea un evento per raccogliere le iscrizioni dei volontari."
       icon="event"
     />
-    <div v-else class="q-gutter-sm">
+    <div v-else class="column q-gutter-sm">
       <div
         v-for="event in sorted"
         :key="event.id"

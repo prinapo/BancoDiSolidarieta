@@ -94,7 +94,7 @@
         <div v-if="!dayExceptions.length" class="text-caption text-muted">
           Nessuna eccezione in questo giorno.
         </div>
-        <div v-else class="q-gutter-sm">
+        <div v-else class="column q-gutter-sm">
           <div v-for="item in dayExceptions" :key="item.id" class="eccezione-row">
             <div class="row items-center justify-between q-gutter-sm no-wrap">
               <div class="row items-center q-gutter-sm">

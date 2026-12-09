@@ -74,7 +74,7 @@
         </div>
       </q-banner>
 
-      <div v-if="store.usersLoading" class="q-gutter-sm">
+      <div v-if="store.usersLoading" class="column q-gutter-sm">
         <q-card v-for="index in 4" :key="index" class="banco-card q-pa-md">
           <div class="row items-center q-gutter-md">
             <q-skeleton type="circle" size="44px" />
@@ -108,7 +108,7 @@
         />
       </EmptyState>
 
-      <div v-else class="q-gutter-sm">
+      <div v-else class="column q-gutter-sm">
         <q-card v-for="user in filteredUsers" :key="user.id" class="banco-card q-pa-md">
           <div class="user-row">
             <div class="user-avatar flex flex-center" aria-hidden="true">

@@ -8,6 +8,7 @@ import {
   createEccezione as createEccezioneUseCase,
   loadAssistitoHistory as loadAssistitoHistoryUseCase,
   loadAssistiti as loadAssistitiUseCase,
+  saveAssistito as saveAssistitoUseCase,
   loadCalendar as loadCalendarUseCase,
   loadEvents as loadEventsUseCase,
   loadDistribution as loadDistributionUseCase,
@@ -49,6 +50,8 @@ export const useStaffStore = defineStore('staff', {
     assistiti: [],
     assistitiLoading: false,
     assistitiError: null,
+    savingAssistito: false,
+    assistitoError: null,
 
     detail: emptyDetail(),
 
@@ -168,12 +171,50 @@ export const useStaffStore = defineStore('staff', {
     },
 
     async openAssistito(assistito) {
+      this.assistitoError = null
       this.detail = {
         ...emptyDetail(),
         assistito,
         loading: true
       }
       await this.loadAssistitoHistory()
+    },
+
+    async saveAssistito(id, form) {
+      this.savingAssistito = true
+      this.assistitoError = null
+      try {
+        const updated = await saveAssistitoUseCase(id, form)
+        const patch = {
+          referente: updated.referente,
+          tipo: updated.tipo,
+          stato: updated.stato,
+          indirizzo: updated.indirizzo,
+          telefono: updated.telefono,
+          note: updated.note,
+          codiceFiscale: updated.codiceFiscale,
+          codiceFascicolo: updated.codiceFascicolo,
+          dataNascita: updated.dataNascita,
+          luogoNascita: updated.luogoNascita,
+          sesso: updated.sesso,
+          ufficiale: updated.ufficiale
+        }
+        const index = this.assistiti.findIndex((item) => item.id === id)
+        if (index >= 0) this.assistiti[index] = { ...this.assistiti[index], ...patch }
+        if (this.detail.assistito?.id === id) {
+          this.detail.assistito = { ...this.detail.assistito, ...patch }
+        }
+        return true
+      } catch (error) {
+        this.assistitoError = apiErrorMessage(error, 'Impossibile salvare l’assistito.')
+        return false
+      } finally {
+        this.savingAssistito = false
+      }
+    },
+
+    clearAssistitoError() {
+      this.assistitoError = null
     },
 
     async loadAssistitoHistory() {

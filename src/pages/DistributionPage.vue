@@ -88,7 +88,7 @@
         </div>
       </q-banner>
 
-      <div v-if="store.distributionLoading" class="q-gutter-sm">
+      <div v-if="store.distributionLoading" class="column q-gutter-sm">
         <q-card v-for="index in 4" :key="index" class="banco-card q-pa-md">
           <q-skeleton type="text" width="40%" />
           <q-skeleton type="text" width="70%" class="q-mt-sm" />
@@ -103,7 +103,7 @@
         icon="event_busy"
       />
 
-      <div v-else class="q-gutter-sm">
+      <div v-else class="column q-gutter-sm">
         <q-card v-for="booking in filteredBookings" :key="booking.id" class="banco-card booking-card">
           <q-card-section class="booking-row">
             <div class="booking-main">

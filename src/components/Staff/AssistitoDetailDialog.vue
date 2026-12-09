@@ -130,6 +130,15 @@
 
       <q-separator />
       <q-card-actions align="right">
+        <q-btn
+          v-if="canEdit"
+          outline
+          no-caps
+          color="primary"
+          icon="edit"
+          label="Modifica"
+          @click="emit('edit')"
+        />
         <q-btn flat no-caps color="primary" label="Chiudi" @click="close" />
       </q-card-actions>
     </q-card>
@@ -147,10 +156,11 @@ const props = defineProps({
   prenotazioni: { type: Array, default: () => [] },
   consegne: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
-  error: { type: String, default: '' }
+  error: { type: String, default: '' },
+  canEdit: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:modelValue', 'retry'])
+const emit = defineEmits(['update:modelValue', 'retry', 'edit'])
 
 const visibleFields = computed(() => {
   const item = props.assistito

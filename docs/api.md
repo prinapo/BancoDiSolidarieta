@@ -198,6 +198,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
 | GET | `/banco-api/staff/assistiti` | manager (campi ridotti) |
+| PATCH | `/banco-api/staff/assistiti/:id` | admin |
 | GET | `/banco-api/staff/assistiti/:id/history` | admin |
 | GET | `/banco-api/staff/calendar` | admin |
 | POST | `/banco-api/staff/calendar/aperture` | admin |
@@ -303,9 +304,19 @@ la prenotazione tecnica: la famiglia torna non prenotata.
 
 ### `GET /api/banco-api/staff/assistiti`
 
-- `admin`: tutti i campi (inclusi `indirizzo`, `telefono`, `note`);
+- `admin`: tutti i campi (inclusi `indirizzo`, `telefono`, `note`, dati ufficiali e `ufficiale`);
 - `manager`: solo `id`, `codice`, `nome_referente`, `tipo`, `stato`,
   `ultimo_ritiro`, `giorni_da_ultimo_ritiro`, `da_ricontattare`.
+
+### `PATCH /api/banco-api/staff/assistiti/:id` (admin)
+
+Aggiorna l'anagrafica dell'assistito. Campi ammessi:
+
+`nome_referente`, `tipo`, `stato`, `indirizzo`, `telefono`, `note`,
+`codice_fiscale`, `data_nascita`, `luogo_nascita`, `sesso`.
+
+`codice`, `codice_fascicolo` e `ufficiale` non sono modificabili dall'app.
+Risponde `409` se il codice fiscale è già usato da un altro assistito.
 
 ### `GET /api/banco-api/staff/assistiti/:id/history`
 
