@@ -56,7 +56,12 @@
         </template>
       </q-banner>
 
-      <q-banner class="bg-accent-soft text-ink q-mb-md" rounded role="status">
+      <q-banner
+        v-if="isDemoEnvironment"
+        class="bg-accent-soft text-ink q-mb-md"
+        rounded
+        role="status"
+      >
         <template #avatar>
           <q-icon name="science" aria-hidden="true" />
         </template>
@@ -517,6 +522,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const store = usePublicBookingStore()
 const auth = useAuthStore()
 const router = useRouter()
+const isDemoEnvironment = import.meta.env.MODE !== 'production'
 
 const emailDraft = ref(store.email)
 const emailError = ref('')
