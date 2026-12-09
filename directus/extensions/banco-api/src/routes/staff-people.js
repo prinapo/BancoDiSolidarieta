@@ -1,8 +1,10 @@
 import {
   EMAIL,
+  isEmailConfigured,
   isUuid,
   makeService,
   normalizeEmail,
+  notifyEmail,
   readAll,
   requireLevel,
   resolveUserLevel,
@@ -137,6 +139,39 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           status: user.status || null,
         },
         level: access.level,
+      });
+    }),
+  );
+
+  // ------------------------------------- POST /staff/email/test
+  router.post(
+    '/staff/email/test',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'admin')) return;
+      const schema = await context.getSchema();
+      const to = normalizeEmail(req.body?.to);
+      if (!EMAIL.test(to)) return sendError(res, 400, 'Email non valida.');
+
+      const configured = isEmailConfigured();
+      const sent = await notifyEmail(context, schema, {
+        to,
+        subject: 'Test email — Banco di Solidarietà',
+        body: [
+          'Questa è un’email di test inviata dal portale del Banco di Solidarietà.',
+          '',
+          'Se la ricevi, la configurazione SMTP è corretta.',
+        ].join('\n'),
+      });
+
+      res.json({
+        configured,
+        sent,
+        simulated: !configured,
+        message: !configured
+          ? 'SMTP non configurato: email registrata come simulata.'
+          : sent
+            ? 'Email di test inviata.'
+            : 'Invio fallito: controlla i log e la configurazione SMTP.',
       });
     }),
   );

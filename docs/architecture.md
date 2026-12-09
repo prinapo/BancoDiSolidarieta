@@ -52,7 +52,7 @@ nginx (VPS IONOS)
   - check-in;
   - overview e statistiche;
   - gestione calendario.
-- Le email del prototipo sono simulate e registrate in `notifiche_email`; in produzione si configura SMTP.
+- Le email sono simulate in development e registrate in `notifiche_email`; in produzione si usa SMTP Brevo (vedi [`email-brevo.md`](./email-brevo.md)).
 
 ## Link pubblico
 
