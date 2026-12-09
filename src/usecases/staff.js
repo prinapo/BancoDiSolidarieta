@@ -5,12 +5,14 @@ import {
   buildAperturaPayload,
   buildEccezionePayload,
   normalizeAssistiti,
+  normalizeAssistito,
   normalizeAssistitoHistory,
   normalizeCalendar,
   normalizeDistribution,
   normalizeOverview,
   normalizeStats
 } from 'src/utils/staff'
+import { buildAssistitoPayload, validateAssistitoPayload } from 'src/utils/assistiti'
 
 export async function loadStaffLevel() {
   const payload = await staffService.getMe()
@@ -51,6 +53,15 @@ export async function undoCheckin(bookingId) {
 
 export async function loadAssistiti() {
   return normalizeAssistiti(await staffService.getAssistiti())
+}
+
+export async function saveAssistito(id, form) {
+  if (!id) throw new Error('Assistito non valido.')
+  const payload = buildAssistitoPayload(form)
+  const error = validateAssistitoPayload(payload)
+  if (error) throw new Error(error)
+  const response = await staffService.updateAssistito(id, payload)
+  return normalizeAssistito(response.assistito || response)
 }
 
 export async function loadAssistitoHistory(assistitoId) {

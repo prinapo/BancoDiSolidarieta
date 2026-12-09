@@ -17,7 +17,7 @@
 
       <q-card class="banco-card q-pa-md q-mb-md">
         <div class="row q-col-gutter-md items-end">
-          <div class="col-12 col-sm-7">
+          <div class="col-12 col-sm-6">
             <q-input
               v-model="search"
               outlined
@@ -31,16 +31,26 @@
               </template>
             </q-input>
           </div>
-          <div class="col-12 col-sm-5">
-            <q-select
-              v-model="statusFilter"
-              :options="statusOptions"
-              outlined
-              dense
-              emit-value
-              map-options
-              label="Stato"
-            />
+          <div class="col-12 col-sm-6">
+            <div class="row items-center q-gutter-md">
+              <q-toggle
+                v-model="onlyActive"
+                label="Solo attivi"
+                color="primary"
+                :aria-label="onlyActive ? 'Mostra solo assistiti attivi' : 'Mostra tutti gli assistiti'"
+              />
+              <q-select
+                v-if="!onlyActive"
+                v-model="statusFilter"
+                :options="statusOptions"
+                outlined
+                dense
+                emit-value
+                map-options
+                label="Stato"
+                class="col"
+              />
+            </div>
           </div>
         </div>
         <div class="text-caption text-muted q-mt-sm">
@@ -63,7 +73,7 @@
         </div>
       </q-banner>
 
-      <div v-if="store.assistitiLoading" class="q-gutter-sm">
+      <div v-if="store.assistitiLoading" class="column q-gutter-sm">
         <q-card v-for="index in 4" :key="index" class="banco-card q-pa-md">
           <div class="row items-center q-gutter-md">
             <q-skeleton type="circle" size="44px" />
@@ -77,16 +87,12 @@
 
       <EmptyState
         v-else-if="!filteredAssistiti.length"
-        :title="search || statusFilter ? 'Nessun assistito trovato' : 'Nessun assistito'"
-        :description="
-          search || statusFilter
-            ? 'Modifica la ricerca o il filtro di stato.'
-            : 'Non risultano assistiti registrati.'
-        "
+        :title="emptyTitle"
+        :description="emptyDescription"
         icon="person_search"
       />
 
-      <div v-else class="q-gutter-sm">
+      <div v-else class="column q-gutter-sm">
         <q-card
           v-for="assistito in filteredAssistiti"
           :key="assistito.id"
@@ -153,24 +159,40 @@
       :consegne="store.detail.consegne"
       :loading="store.detail.loading"
       :error="store.detail.error"
+      can-edit
+      @edit="openEdit"
       @retry="store.loadAssistitoHistory()"
+    />
+
+    <AssistitoEditDialog
+      v-model="editOpen"
+      :assistito="editTarget"
+      :saving="store.savingAssistito"
+      :error="store.assistitoError"
+      @save="saveAssistito"
     />
   </q-page>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { Notify } from 'quasar'
 import AssistitoDetailDialog from 'src/components/Staff/AssistitoDetailDialog.vue'
+import AssistitoEditDialog from 'src/components/Staff/AssistitoEditDialog.vue'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import { useStaffStore } from 'src/stores/staff'
+import { filterAssistiti } from 'src/utils/assistiti'
 import { formatDate, telHref } from 'src/utils/format'
 
 const store = useStaffStore()
 const search = ref('')
+const onlyActive = ref(true)
 const statusFilter = ref('')
 const detailOpen = ref(false)
+const editOpen = ref(false)
+const editTarget = ref(null)
 
 const statusOptions = [
   { label: 'Tutti gli stati', value: '' },
@@ -180,35 +202,51 @@ const statusOptions = [
   { label: 'Terminato', value: 'terminato' }
 ]
 
-function normalizeStatus(value) {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_')
-}
-
-const filteredAssistiti = computed(() => {
-  const term = search.value.trim().toLowerCase()
-  return store.assistiti.filter((assistito) => {
-    const matchesStatus =
-      !statusFilter.value || normalizeStatus(assistito.stato) === statusFilter.value
-    if (!matchesStatus) return false
-    if (!term) return true
-    return [
-      assistito.codice,
-      assistito.referente,
-      assistito.tipo,
-      assistito.indirizzo,
-      assistito.telefono,
-      assistito.zona,
-      assistito.stato
-    ].some((value) => String(value || '').toLowerCase().includes(term))
+const filteredAssistiti = computed(() =>
+  filterAssistiti(store.assistiti, {
+    search: search.value,
+    onlyActive: onlyActive.value,
+    status: statusFilter.value
   })
+)
+
+const hasFilters = computed(
+  () => Boolean(search.value.trim()) || (!onlyActive.value && Boolean(statusFilter.value))
+)
+
+const emptyTitle = computed(() => {
+  if (hasFilters.value) return 'Nessun assistito trovato'
+  if (onlyActive.value) return 'Nessun assistito attivo'
+  return 'Nessun assistito'
+})
+
+const emptyDescription = computed(() => {
+  if (hasFilters.value) {
+    return onlyActive.value
+      ? 'Modifica la ricerca; il filtro “Solo attivi” è attivo.'
+      : 'Modifica la ricerca o il filtro di stato.'
+  }
+  if (onlyActive.value) return 'Disattiva “Solo attivi” per vedere anche sospesi e terminati.'
+  return 'Non risultano assistiti registrati.'
 })
 
 function openAssistito(assistito) {
   detailOpen.value = true
   store.openAssistito(assistito)
+}
+
+function openEdit() {
+  editTarget.value = store.detail.assistito
+  store.clearAssistitoError()
+  editOpen.value = true
+}
+
+async function saveAssistito(form) {
+  if (!editTarget.value?.id) return
+  const saved = await store.saveAssistito(editTarget.value.id, form)
+  if (!saved) return
+  editOpen.value = false
+  Notify.create({ type: 'positive', message: 'Assistito aggiornato.' })
 }
 
 onMounted(() => {

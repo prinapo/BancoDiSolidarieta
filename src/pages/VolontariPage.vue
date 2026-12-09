@@ -59,7 +59,7 @@
         </div>
       </q-banner>
 
-      <div v-if="store.volunteersLoading" class="q-gutter-sm">
+      <div v-if="store.volunteersLoading" class="column q-gutter-sm">
         <q-card v-for="index in 4" :key="index" class="banco-card q-pa-md">
           <div class="row items-center q-gutter-md">
             <q-skeleton type="circle" size="44px" />
@@ -93,7 +93,7 @@
         />
       </EmptyState>
 
-      <div v-else class="q-gutter-sm">
+      <div v-else class="column q-gutter-sm">
         <q-card
           v-for="volunteer in filteredVolunteers"
           :key="volunteer.id"

@@ -13,7 +13,7 @@
       />
     </div>
 
-    <div v-if="loading" class="q-gutter-sm">
+    <div v-if="loading" class="column q-gutter-sm">
       <q-skeleton v-for="index in 3" :key="index" type="rect" height="92px" />
     </div>
     <EmptyState
@@ -22,7 +22,7 @@
       description="Crea una regola per indicare giorni e orari di apertura."
       icon="event_available"
     />
-    <div v-else class="q-gutter-sm">
+    <div v-else class="column q-gutter-sm">
       <div v-for="apertura in apertures" :key="apertura.id" class="apertura-row">
         <div class="row items-start justify-between q-gutter-sm no-wrap">
           <div style="min-width: 0">

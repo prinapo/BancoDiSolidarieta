@@ -320,7 +320,13 @@ export function normalizeAssistito(item) {
     ultimoRitiro:
       ultimoRitiro && typeof ultimoRitiro === 'object'
         ? ultimoRitiro.timestamp || ultimoRitiro.data || ultimoRitiro.date || null
-        : ultimoRitiro
+        : ultimoRitiro,
+    codiceFiscale: text(item.codice_fiscale, item.codiceFiscale),
+    codiceFascicolo: text(item.codice_fascicolo, item.codiceFascicolo),
+    dataNascita: item.data_nascita || item.dataNascita || null,
+    luogoNascita: text(item.luogo_nascita, item.luogoNascita),
+    sesso: text(item.sesso),
+    ufficiale: Boolean(item.ufficiale)
   }
 }
 

@@ -129,7 +129,7 @@
         </div>
       </q-banner>
 
-      <div v-if="adminStore.assignmentsLoading" class="q-gutter-sm">
+      <div v-if="adminStore.assignmentsLoading" class="column q-gutter-sm">
         <q-card v-for="index in 4" :key="index" class="banco-card q-pa-md">
           <div class="row items-center q-gutter-md">
             <q-skeleton type="circle" size="44px" />
@@ -152,7 +152,7 @@
         icon="link"
       />
 
-      <div v-else class="q-gutter-sm">
+      <div v-else class="column q-gutter-sm">
         <q-card v-for="assignment in filteredAssignments" :key="assignment.id" class="banco-card q-pa-md">
           <div class="row no-wrap q-gutter-md items-center">
             <div class="assignment-icon flex flex-center" aria-hidden="true">

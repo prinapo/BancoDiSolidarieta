@@ -58,6 +58,10 @@ export function getAssistiti() {
   return get(`${STAFF_BASE}/assistiti`)
 }
 
+export function updateAssistito(id, payload) {
+  return patch(`${STAFF_BASE}/assistiti/${encodeURIComponent(id)}`, payload)
+}
+
 export function getAssistitoHistory(assistitoId) {
   return get(`${STAFF_BASE}/assistiti/${encodeURIComponent(assistitoId)}/history`)
 }

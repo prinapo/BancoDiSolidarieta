@@ -5,7 +5,7 @@
       <q-badge rounded class="bg-surface-alt text-ink">{{ exceptions.length }}</q-badge>
     </div>
 
-    <div v-if="loading" class="q-gutter-sm">
+    <div v-if="loading" class="column q-gutter-sm">
       <q-skeleton v-for="index in 2" :key="index" type="rect" height="76px" />
     </div>
     <EmptyState
@@ -14,7 +14,7 @@
       description="Cancellazioni, spostamenti e aperture straordinarie compariranno qui."
       icon="event_busy"
     />
-    <div v-else class="q-gutter-sm">
+    <div v-else class="column q-gutter-sm">
       <div v-for="eccezione in sorted" :key="eccezione.id" class="eccezione-row">
         <div class="row items-center q-gutter-sm">
           <q-badge rounded :class="exceptionTypeInfo(eccezione.tipo).classes">

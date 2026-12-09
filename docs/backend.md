@@ -198,6 +198,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
 | GET | `/banco-api/staff/assistiti` | manager (campi ridotti) |
+| PATCH | `/banco-api/staff/assistiti/:id` | admin |
 | GET | `/banco-api/staff/assistiti/:id/history` | admin |
 | GET | `/banco-api/staff/calendar` | admin |
 | POST/PATCH | `/banco-api/staff/calendar/aperture` | admin |
@@ -221,6 +222,10 @@ TOKEN=$(curl -sS -X POST http://127.0.0.1:8057/auth/login \
 curl -sS -H "Authorization: Bearer $TOKEN" \
   'http://127.0.0.1:8057/banco-api/staff/overview'
 ```
+
+L'admin può modificare l'anagrafica di un assistito con
+`PATCH /banco-api/staff/assistiti/:id`; il codice e il flag `ufficiale` restano
+non modificabili dall'app.
 
 Il check-in crea una `consegna`, aggiorna la prenotazione a `ritirata` o
 `non_ritirata` e, se ripetuto, restituisce la consegna già esistente senza
