@@ -7,6 +7,9 @@
 
 export const LEVELS = Object.freeze(['volontario', 'manager', 'admin'])
 
+// Il sync produzione -> development esiste solo nelle build non-production.
+export const DEV_SYNC_ENABLED = import.meta.env.MODE !== 'production'
+
 export const LEVEL_RANK = Object.freeze({
   volontario: 1,
   manager: 2,
@@ -26,6 +29,7 @@ export const ROUTE_LEVELS = Object.freeze({
   stats: 'admin',
   volunteers: 'admin',
   users: 'admin',
+  sync: 'admin',
   distribution: 'manager',
   assignments: 'manager',
   security: 'volontario'
@@ -87,6 +91,14 @@ export const MENU_ITEMS = Object.freeze([
     label: 'Utenti',
     icon: 'manage_accounts',
     level: 'admin'
+  },
+  {
+    name: 'sync',
+    to: '/sync',
+    label: 'Sync',
+    icon: 'sync',
+    level: 'admin',
+    devOnly: true
   },
   {
     name: 'security',
@@ -160,7 +172,9 @@ export function isVolunteerBlocked(level, routeName) {
 export function menuItemsFor(level) {
   const normalized = normalizeLevel(level)
   if (!normalized || normalized === 'volontario') return []
-  return MENU_ITEMS.filter((item) => canAccess(normalized, item.level))
+  return MENU_ITEMS.filter(
+    (item) => canAccess(normalized, item.level) && (!item.devOnly || DEV_SYNC_ENABLED)
+  )
 }
 
 export function homeRouteFor(level) {

@@ -42,6 +42,9 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://banco.57.131.50.250.nip.io,http://localhost:9030}
       WEBSOCKETS_ENABLED: "true"
       TELEMETRY: "false"
+      DEV_SYNC_ENABLED: ${DEV_SYNC_ENABLED:-false}
+      PROD_SYNC_URL: ${PROD_SYNC_URL:-}
+      PROD_SYNC_TOKEN: ${PROD_SYNC_TOKEN:-}
     volumes:
       - ./directus/uploads:/directus/uploads
       - ./directus/extensions:/directus/extensions

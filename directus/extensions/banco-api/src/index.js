@@ -17,6 +17,7 @@ import registerStaffEventRoutes from './routes/staff-events.js';
 import registerStaffBookingRoutes from './routes/staff-bookings.js';
 import registerStaffAdminRoutes from './routes/staff-admin.js';
 import registerStaffPeopleRoutes from './routes/staff-people.js';
+import registerDevSyncRoutes from './routes/dev-sync.js';
 
 export default function registerBancoApi(router, context) {
   const route = makeRoute(context.logger);
@@ -42,5 +43,6 @@ export default function registerBancoApi(router, context) {
   registerStaffBookingRoutes(router, context, route);
   registerStaffAdminRoutes(router, context, route);
   registerStaffPeopleRoutes(router, context, route);
+  registerDevSyncRoutes(router, context, route);
   registerWebAuthn(router, context);
 }
