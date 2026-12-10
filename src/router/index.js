@@ -8,10 +8,18 @@ import AssistitiPage from 'src/pages/AssistitiPage.vue'
 import CalendarPage from 'src/pages/CalendarPage.vue'
 import StatsPage from 'src/pages/StatsPage.vue'
 import SecurityPage from 'src/pages/SecurityPage.vue'
+import SyncPage from 'src/pages/SyncPage.vue'
 import VolontariPage from 'src/pages/VolontariPage.vue'
 import UtentiPage from 'src/pages/UtentiPage.vue'
 import AssegnazioniPage from 'src/pages/AssegnazioniPage.vue'
-import { ROUTE_LEVELS, canAccess, homeRouteFor, isVolunteerBlocked, normalizeLevel } from 'src/utils/roles'
+import {
+  DEV_SYNC_ENABLED,
+  ROUTE_LEVELS,
+  canAccess,
+  homeRouteFor,
+  isVolunteerBlocked,
+  normalizeLevel
+} from 'src/utils/roles'
 
 const LEVEL = ROUTE_LEVELS
 
@@ -77,7 +85,17 @@ const routes = [
         name: 'security',
         component: SecurityPage,
         meta: { level: LEVEL.security }
-      }
+      },
+      ...(DEV_SYNC_ENABLED
+        ? [
+            {
+              path: 'sync',
+              name: 'sync',
+              component: SyncPage,
+              meta: { level: LEVEL.sync }
+            }
+          ]
+        : [])
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/prenota' }

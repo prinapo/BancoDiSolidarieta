@@ -217,6 +217,9 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/users` | admin |
 | PATCH | `/banco-api/staff/users/:id/level` | admin |
 | * | `/banco-api/staff/events*` | admin |
+| GET | `/banco-api/dev/sync/status` | admin (solo dev) |
+| POST | `/banco-api/dev/sync/download` | admin (solo dev) |
+| POST | `/banco-api/dev/sync/import` | admin (solo dev) |
 | * | `/banco-api/webauthn/*` | qualsiasi autenticato |
 
 ### `GET /api/banco-api/staff/me`
