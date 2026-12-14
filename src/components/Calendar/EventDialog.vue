@@ -148,7 +148,7 @@
   <MessageDialog
     v-model="messageOpen"
     title="Messaggio agli iscritti"
-    hint="Email simulata nel prototipo."
+    hint="Email registrata nella cronologia notifiche."
     :loading="sendingMessage"
     :error="store.eventError"
     @send="sendMessage"

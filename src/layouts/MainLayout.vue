@@ -13,7 +13,7 @@
         />
         <q-toolbar-title>
           BancoDiSolidarieta
-          <span class="text-caption q-ml-sm text-primary-soft gt-xs">prototipo</span>
+          <span class="text-caption q-ml-sm text-primary-soft gt-xs">v{{ appVersion }}</span>
         </q-toolbar-title>
         <q-badge
           v-if="auth.level"
@@ -53,12 +53,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
+import { APP_VERSION } from 'src/utils/version'
 import { canAccess, isVolunteerBlocked, levelLabel, menuItemsFor, normalizeLevel } from 'src/utils/roles'
 
 const drawer = ref(false)
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const appVersion = APP_VERSION
 
 const menu = computed(() => menuItemsFor(auth.level))
 

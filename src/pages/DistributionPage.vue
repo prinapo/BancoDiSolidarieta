@@ -317,7 +317,7 @@
       v-model="messageOpen"
       title="Invia messaggio"
       :subtitle="messageSubtitle"
-      hint="Email simulata nel prototipo."
+      hint="Email registrata nella cronologia notifiche."
       :loading="sendingMessage"
       :error="store.checkinError"
       @send="sendMessage"
