@@ -501,6 +501,20 @@ export async function resolveUserLevel(context, schema, userId) {
   return 'volontario';
 }
 
+export async function resolveMustChangePassword(context, userId) {
+  if (!userId) return false;
+  try {
+    const user = await context.database('directus_users')
+      .select('must_change_password')
+      .where({ id: userId })
+      .first();
+    return Boolean(user?.must_change_password);
+  } catch {
+    // Campo non ancora creato: nessun blocco.
+    return false;
+  }
+}
+
 /**
  * Richiede il livello minimo. Ritorna `{ user, level }` oppure `null`
  * (dopo aver già inviato 401/403). Richiede che il middleware abbia
@@ -517,6 +531,15 @@ export function requireLevel(req, res, minimum = 'volontario') {
   if ((LEVELS[level] || 0) < required) {
     sendError(res, 403, 'Permessi insufficienti.');
     return null;
+  }
+  if (req.bancoMustChangePassword) {
+    const path = String(req.originalUrl || '').split('?')[0].replace(/\/$/, '');
+    const allowed =
+      path === '/banco-api/staff/me' || path === '/banco-api/staff/me/password';
+    if (!allowed) {
+      sendError(res, 403, 'Cambio password richiesto.');
+      return null;
+    }
   }
   return { user, level };
 }

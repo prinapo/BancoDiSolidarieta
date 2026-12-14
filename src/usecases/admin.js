@@ -1,5 +1,6 @@
 import * as staffService from 'src/services/staff.service'
 import { normalizeLevel } from 'src/utils/roles'
+import { validatePassword } from 'src/utils/password'
 import {
   VOLUNTEER_STATES,
   buildUserPayload,
@@ -69,6 +70,13 @@ export async function createUser(form) {
     throw new Error('Seleziona un livello valido.')
   }
   return staffService.createUser(payload)
+}
+
+export async function resetUserPassword(id, password) {
+  if (!id) throw new Error('Utente non valido.')
+  const error = validatePassword(password)
+  if (error) throw new Error(error)
+  return staffService.resetUserPassword(id, password)
 }
 
 export async function changeUserLevel(id, level) {

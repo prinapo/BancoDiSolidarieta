@@ -73,9 +73,19 @@ onMounted(async () => {
   // Rilegge sempre il livello: un cambio ruolo fatto da un altro admin deve
   // valere dopo un reload, non restare bloccato nella cache locale.
   if (auth.isAuthenticated) {
+    try {
+      await auth.fetchUser()
+    } catch (error) {
+      console.warn('[auth] profilo non aggiornato.', error)
+    }
     await auth.loadLevel()
   }
   if (!auth.level) return
+
+  if (auth.mustChangePassword) {
+    router.replace('/cambia-password')
+    return
+  }
 
   const required = normalizeLevel(route.meta.level)
   if (required && isVolunteerBlocked(auth.level, route.name)) {

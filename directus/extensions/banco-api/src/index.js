@@ -11,7 +11,7 @@
  * usato da `requireLevel` nei vari endpoint.
  */
 import { registerWebAuthn } from './webauthn.js';
-import { makeRoute, resolveUserLevel } from './shared.js';
+import { makeRoute, resolveMustChangePassword, resolveUserLevel } from './shared.js';
 import registerPublicRoutes from './routes/public.js';
 import registerStaffEventRoutes from './routes/staff-events.js';
 import registerStaffBookingRoutes from './routes/staff-bookings.js';
@@ -30,6 +30,7 @@ export default function registerBancoApi(router, context) {
       if (userId) {
         const schema = await context.getSchema();
         req.bancoLevel = await resolveUserLevel(context, schema, userId);
+        req.bancoMustChangePassword = await resolveMustChangePassword(context, userId);
       }
       next();
     } catch (error) {

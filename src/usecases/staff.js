@@ -13,10 +13,30 @@ import {
   normalizeStats
 } from 'src/utils/staff'
 import { buildAssistitoPayload, validateAssistitoPayload } from 'src/utils/assistiti'
+import { validatePassword } from 'src/utils/password'
+
+export async function loadStaffProfile() {
+  const payload = await staffService.getMe()
+  return {
+    level: normalizeLevel(payload?.level),
+    mustChangePassword: Boolean(
+      payload?.user?.must_change_password ?? payload?.must_change_password
+    )
+  }
+}
 
 export async function loadStaffLevel() {
-  const payload = await staffService.getMe()
-  return normalizeLevel(payload?.level)
+  return (await loadStaffProfile()).level
+}
+
+export async function changePassword(currentPassword, newPassword) {
+  if (!currentPassword) throw new Error('Inserisci la password attuale.')
+  const error = validatePassword(newPassword)
+  if (error) throw new Error(error)
+  if (currentPassword === newPassword) {
+    throw new Error('La nuova password deve essere diversa da quella attuale.')
+  }
+  await staffService.changePassword(currentPassword, newPassword)
 }
 
 export async function loadOverview() {

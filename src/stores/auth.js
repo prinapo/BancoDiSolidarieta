@@ -8,7 +8,7 @@ import {
   storeTokens,
 } from 'src/services/session'
 import { webauthnService } from 'src/services/webauthn.service'
-import { loadStaffLevel } from 'src/usecases/staff'
+import { changePassword as changePasswordUseCase, loadStaffProfile } from 'src/usecases/staff'
 import { homeRouteFor, normalizeLevel } from 'src/utils/roles'
 import { apiErrorMessage } from 'src/utils/staff'
 import { passkeyErrorMessage } from 'src/utils/webauthn'
@@ -29,12 +29,17 @@ function readStoredLevel() {
   return normalizeLevel(localStorage.getItem('banco_level'))
 }
 
+function readStoredMustChangePassword() {
+  return localStorage.getItem('banco_must_change_password') === '1'
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: readStoredUser(),
     token: localStorage.getItem('banco_access_token') || null,
     refreshToken: getRefreshToken(),
     level: readStoredLevel(),
+    mustChangePassword: readStoredMustChangePassword(),
     loading: false,
     passkeyLoading: false,
     error: null,
@@ -54,7 +59,13 @@ export const useAuthStore = defineStore('auth', {
     async fetchUser() {
       const user = await authService.me()
       this.user = user
+      this.mustChangePassword = Boolean(user?.must_change_password)
       localStorage.setItem('banco_user', JSON.stringify(user))
+      if (this.mustChangePassword) {
+        localStorage.setItem('banco_must_change_password', '1')
+      } else {
+        localStorage.removeItem('banco_must_change_password')
+      }
       return user
     },
 
@@ -65,10 +76,17 @@ export const useAuthStore = defineStore('auth', {
         return null
       }
       try {
-        const level = await loadStaffLevel()
+        const profile = await loadStaffProfile()
+        const level = profile.level
         this.level = level
+        this.mustChangePassword = profile.mustChangePassword
         if (level) localStorage.setItem('banco_level', level)
         else localStorage.removeItem('banco_level')
+        if (profile.mustChangePassword) {
+          localStorage.setItem('banco_must_change_password', '1')
+        } else {
+          localStorage.removeItem('banco_must_change_password')
+        }
         return level
       } catch (error) {
         // Il livello è un'informazione accessoria: se l'endpoint non risponde
@@ -83,7 +101,9 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true
       this.error = null
       this.level = null
+      this.mustChangePassword = false
       localStorage.removeItem('banco_level')
+      localStorage.removeItem('banco_must_change_password')
       try {
         const tokens = await authService.login(email, password)
         storeTokens(tokens)
@@ -96,9 +116,11 @@ export const useAuthStore = defineStore('auth', {
         this.token = null
         this.user = null
         this.level = null
+        this.mustChangePassword = false
         clearTokens()
         localStorage.removeItem('banco_user')
         localStorage.removeItem('banco_level')
+        localStorage.removeItem('banco_must_change_password')
         throw error
       } finally {
         this.loading = false
@@ -117,7 +139,9 @@ export const useAuthStore = defineStore('auth', {
       this.passkeyLoading = true
       this.error = null
       this.level = null
+      this.mustChangePassword = false
       localStorage.removeItem('banco_level')
+      localStorage.removeItem('banco_must_change_password')
       try {
         const { options, challengeToken } = await webauthnService.authenticationOptions(email)
         const response = await startAuthentication({ optionsJSON: options })
@@ -150,6 +174,16 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    async changePassword(currentPassword, newPassword) {
+      await changePasswordUseCase(currentPassword, newPassword)
+      this.mustChangePassword = false
+      if (this.user) {
+        this.user = { ...this.user, must_change_password: false }
+        localStorage.setItem('banco_user', JSON.stringify(this.user))
+      }
+      localStorage.removeItem('banco_must_change_password')
+    },
+
     async loadPasskeys() {
       return webauthnService.listCredentials()
     },
@@ -166,10 +200,12 @@ export const useAuthStore = defineStore('auth', {
       this.refreshToken = null
       this.user = null
       this.level = null
+      this.mustChangePassword = false
       this.error = null
       clearTokens()
       localStorage.removeItem('banco_user')
       localStorage.removeItem('banco_level')
+      localStorage.removeItem('banco_must_change_password')
 
       if (!refreshToken) return
       try {

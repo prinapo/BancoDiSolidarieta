@@ -27,6 +27,17 @@ export function getMe() {
   return get(`${STAFF_BASE}/me`)
 }
 
+export function changePassword(currentPassword, newPassword) {
+  return post(`${STAFF_BASE}/me/password`, {
+    current_password: currentPassword,
+    new_password: newPassword
+  })
+}
+
+export function resetUserPassword(id, password) {
+  return post(`${STAFF_BASE}/users/${encodeURIComponent(id)}/temp-password`, { password })
+}
+
 export function getOverview() {
   return get(`${STAFF_BASE}/overview`)
 }

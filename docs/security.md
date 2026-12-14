@@ -49,6 +49,13 @@ Documenti (ISEE, carta d'identità, visita) saranno in una fase successiva:
 
 ## Accesso staff
 
+- Al primo accesso gli account creati dall'admin devono cambiare la password
+  (`must_change_password`).
+- Regole: almeno 8 caratteri e una maiuscola.
+- Finché il flag è attivo, le API staff rispondono `403` salvo `/staff/me` e
+  `/staff/me/password`.
+- Gli account Directus `Administrator` non vengono forzati automaticamente.
+
 - Login email+password Directus come fallback.
 - Passkey (impronta/Face ID) per lo staff: dettagli in
   [`docs/passkeys.md`](./passkeys.md).

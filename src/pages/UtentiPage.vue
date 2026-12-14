@@ -59,6 +59,10 @@
         </div>
       </q-banner>
 
+      <q-banner v-if="store.passwordError" class="banco-error-banner q-mb-md" rounded role="alert">
+        {{ store.passwordError }}
+      </q-banner>
+
       <q-banner v-if="store.levelError" class="banco-error-banner q-mb-md" rounded role="alert">
         <div class="row items-center justify-between no-wrap q-gutter-sm">
           <span>{{ store.levelError }}</span>
@@ -136,6 +140,7 @@
               <div class="row items-center q-gutter-sm q-mt-xs text-caption text-muted">
                 <span v-if="user.roleName">Ruolo: {{ user.roleName }}</span>
                 <span v-if="user.status">Stato: {{ user.status }}</span>
+                <q-badge v-if="user.mustChangePassword" color="warning" label="Password da cambiare" />
                 <span v-if="user.volontario">
                   Volontario: {{ user.volontario.nome || user.volontario.email || 'collegato' }}
                 </span>
@@ -156,6 +161,19 @@
                 :loading="store.levelSavingId === user.id"
                 :disable="Boolean(store.levelSavingId)"
                 @update:model-value="requestLevelChange(user, $event)"
+              />
+              <q-btn
+                v-if="!user.directusAdmin && user.level !== 'admin'"
+                flat
+                dense
+                no-caps
+                color="primary"
+                icon="lock_reset"
+                label="Reset password"
+                class="q-mt-xs full-width"
+                :loading="store.resettingPasswordId === user.id"
+                :disable="Boolean(store.levelSavingId) || Boolean(store.resettingPasswordId)"
+                @click="resetPassword(user)"
               />
             </div>
           </div>
@@ -235,8 +253,8 @@
         <q-card-section>
           <div class="text-h6 text-primary">Crea account</div>
           <div class="text-caption text-muted q-mt-xs">
-            La password è temporanea: comunicala all’utente e chiedi di cambiarla al primo
-            accesso.
+            La password è temporanea: comunicala all’utente. Gli account Manager e
+            Volontario dovranno cambiarla al primo accesso.
           </div>
         </q-card-section>
 
@@ -373,11 +391,11 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { Notify } from 'quasar'
+import { Dialog, Notify, copyToClipboard } from 'quasar'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import { useAdminStore } from 'src/stores/admin'
-import { generateTemporaryPassword } from 'src/utils/password'
+import { generateTemporaryPassword, validatePassword } from 'src/utils/password'
 import { LEVELS, levelLabel } from 'src/utils/roles'
 import { isValidEmail } from 'src/utils/staff'
 
@@ -501,6 +519,31 @@ async function confirmLevelChange() {
   pendingUser.value = null
   pendingLevel.value = ''
   Notify.create({ type: 'positive', message: `Livello di ${name} aggiornato a ${nextLevel}.` })
+}
+
+async function resetPassword(user) {
+  const password = generateTemporaryPassword()
+  const passwordError = validatePassword(password)
+  if (passwordError) {
+    store.passwordError = passwordError
+    return
+  }
+  store.clearPasswordError()
+  const ok = await store.resetPassword(user.id, password)
+  if (!ok) return
+  Dialog.create({
+    title: 'Password temporanea reimpostata',
+    message: `Utente: ${user.name || user.email}\nPassword: ${password}\n\nComunicala all’utente: dovrà cambiarla al primo accesso.`,
+    ok: {
+      label: 'Copia password',
+      color: 'primary',
+      unelevated: true
+    }
+  }).onOk(() => {
+    copyToClipboard(password)
+      .then(() => Notify.create({ type: 'positive', message: 'Password copiata.' }))
+      .catch(() => Notify.create({ type: 'warning', message: 'Copia manuale della password.' }))
+  })
 }
 
 function openCreate() {

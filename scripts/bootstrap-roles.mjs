@@ -42,7 +42,7 @@ const LEVELS = [
   },
 ];
 
-const USER_FIELDS = 'id,first_name,last_name,email,role,status';
+const USER_FIELDS = 'id,first_name,last_name,email,role,status,must_change_password';
 const OWN_USER_FILTER = { id: { _eq: '$CURRENT_USER' } };
 
 async function tokenFromEnv() {

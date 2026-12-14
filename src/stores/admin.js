@@ -7,6 +7,7 @@ import {
   loadUsers as loadUsersUseCase,
   loadVolunteers as loadVolunteersUseCase,
   removeAssignment as removeAssignmentUseCase,
+  resetUserPassword as resetUserPasswordUseCase,
   saveVolunteer as saveVolunteerUseCase
 } from 'src/usecases/admin'
 import { runLoad, runMutation } from 'src/utils/asyncStore'
@@ -31,6 +32,8 @@ export const useAdminStore = defineStore('admin', {
     usersError: null,
     savingUser: false,
     userError: null,
+    resettingPasswordId: null,
+    passwordError: null,
     levelSavingId: null,
     levelError: null
   }),
@@ -120,6 +123,25 @@ export const useAdminStore = defineStore('admin', {
           await Promise.all([this.loadUsers(), this.loadVolunteers()])
         }
       })
+    },
+
+    async resetPassword(id, password) {
+      this.resettingPasswordId = id
+      this.passwordError = null
+      try {
+        await resetUserPasswordUseCase(id, password)
+        await this.loadUsers()
+        return true
+      } catch (error) {
+        this.passwordError = apiErrorMessage(error, 'Impossibile reimpostare la password.')
+        return false
+      } finally {
+        this.resettingPasswordId = null
+      }
+    },
+
+    clearPasswordError() {
+      this.passwordError = null
     },
 
     clearUserError() {

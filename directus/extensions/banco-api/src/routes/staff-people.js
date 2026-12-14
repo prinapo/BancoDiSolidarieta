@@ -16,6 +16,13 @@ const STATI_VOLONTARIO = ['attivo', 'da_verificare', 'sospeso'];
 const LIVELLI = ['volontario', 'manager', 'admin'];
 const ROLE_NAME_BY_LEVEL = { volontario: 'Volontario', manager: 'Manager', admin: 'Admin' };
 
+function validatePassword(password) {
+  if (String(password).length < 8) return 'La password deve avere almeno 8 caratteri.';
+  if (!/[A-Z]/.test(String(password))) return 'La password deve contenere almeno una maiuscola.';
+  return '';
+}
+
+
 function levelOf(value) {
   const level = String(value ?? '').trim();
   return LIVELLI.includes(level) ? level : null;
@@ -121,7 +128,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       let user;
       try {
         user = await users.readOne(access.user, {
-          fields: ['id', 'email', 'first_name', 'last_name', 'role', 'status'],
+          fields: ['id', 'email', 'first_name', 'last_name', 'role', 'status', 'must_change_password'],
         });
       } catch {
         return sendError(res, 404, 'Utente non trovato.');
@@ -146,9 +153,50 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           role: user.role || null,
           role_name: roleName,
           status: user.status || null,
+          must_change_password: Boolean(user.must_change_password),
         },
         level: access.level,
       });
+    }),
+  );
+
+  // ---------------------------------- POST /staff/me/password
+  router.post(
+    '/staff/me/password',
+    route(async (req, res) => {
+      const access = requireLevel(req, res, 'volontario');
+      if (!access) return;
+      const schema = await context.getSchema();
+      const currentPassword = String(req.body?.current_password || '');
+      const newPassword = String(req.body?.new_password || '');
+      if (!currentPassword || !newPassword) {
+        return sendError(res, 400, 'Password attuale e nuova password sono obbligatorie.');
+      }
+      const passwordError = validatePassword(newPassword);
+      if (passwordError) return sendError(res, 400, passwordError);
+      if (currentPassword === newPassword) {
+        return sendError(res, 400, 'La nuova password deve essere diversa da quella attuale.');
+      }
+
+      try {
+        const authentication = new context.services.AuthenticationService({
+          schema,
+          accountability: { admin: true },
+        });
+        await authentication.verifyPassword(access.user, currentPassword);
+      } catch {
+        return sendError(res, 400, 'Password attuale non corretta.');
+      }
+
+      await new context.services.UsersService({
+        schema,
+        accountability: { admin: true },
+      }).updateOne(access.user, {
+        password: newPassword,
+        must_change_password: false,
+      });
+
+      res.json({ message: 'Password aggiornata.' });
     }),
   );
 
@@ -454,7 +502,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       const search = normalizeEmail(req.query.search);
       const [users, roles, volontari] = await Promise.all([
         makeService(context, schema, 'directus_users').readByQuery({
-          fields: ['id', 'email', 'first_name', 'last_name', 'role', 'status'],
+          fields: ['id', 'email', 'first_name', 'last_name', 'role', 'status', 'must_change_password'],
           limit: -1,
           sort: ['email'],
         }),
@@ -486,6 +534,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           level: await resolveUserLevel(context, schema, user.id),
           role_name: roleName,
           status: user.status || null,
+          must_change_password: Boolean(user.must_change_password),
           directus_admin: roleName === 'Administrator',
           last_directus_admin: roleName === 'Administrator' && directusAdmins <= 1,
           volontario: volunteer
@@ -571,6 +620,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           last_name: lastName,
           role: role.id,
           status: 'active',
+          must_change_password: level !== 'admin',
         });
       } catch (error) {
         const message = String(error?.message || '');
@@ -613,6 +663,62 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           : null,
         },
       });
+    }),
+  );
+
+  // --------------------- POST /staff/users/:id/temp-password
+  router.post(
+    '/staff/users/:id/temp-password',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'admin')) return;
+      const schema = await context.getSchema();
+      const id = String(req.params?.id || '').trim();
+      if (!isUuid(id)) return sendError(res, 400, 'user_id non valido.');
+      const password = String(req.body?.password || '');
+      const passwordError = validatePassword(password);
+      if (passwordError) return sendError(res, 400, passwordError);
+
+      const users = makeService(context, schema, 'directus_users');
+      let user;
+      try {
+        user = await users.readOne(id, { fields: ['id', 'email', 'role'] });
+      } catch {
+        return sendError(res, 404, 'Utente non trovato.');
+      }
+      let roleName = null;
+      if (user.role) {
+        try {
+          const role = await makeService(context, schema, 'directus_roles').readOne(user.role, {
+            fields: ['id', 'name'],
+          });
+          roleName = role?.name || null;
+        } catch {
+          roleName = null;
+        }
+      }
+      if (roleName === 'Administrator') {
+        return sendError(
+          res,
+          409,
+          'Gli amministratori Directus non usano il cambio password forzato.',
+        );
+      }
+      const level = await resolveUserLevel(context, schema, id);
+      if (level === 'admin') {
+        return sendError(
+          res,
+          409,
+          'Gli amministratori non usano il cambio password forzato.',
+        );
+      }
+      await new context.services.UsersService({
+        schema,
+        accountability: { admin: true },
+      }).updateOne(id, {
+        password,
+        must_change_password: true,
+      });
+      res.json({ message: 'Password temporanea reimpostata.' });
     }),
   );
 
