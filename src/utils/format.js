@@ -39,14 +39,19 @@ export function formatDate(value, options = {}) {
   if (!date) return '—'
   return new Intl.DateTimeFormat('it-IT', {
     day: '2-digit',
-    month: 'short',
+    month: '2-digit',
     year: 'numeric',
     ...options
   }).format(date)
 }
 
 export function formatDateLong(value) {
-  return formatDate(value, { weekday: 'long', day: 'numeric', month: 'long' })
+  return formatDate(value, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
 }
 
 export function formatDateFull(value) {

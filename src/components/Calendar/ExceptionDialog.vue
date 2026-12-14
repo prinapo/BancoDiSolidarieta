@@ -43,11 +43,8 @@
             />
           </div>
           <div class="col-12 col-sm-6">
-            <q-input
+            <DateField
               v-model="form.date"
-              type="date"
-              outlined
-              dense
               label="Data occorrenza"
               :disable="Boolean(bookingsCount)"
             />
@@ -66,11 +63,8 @@
           </div>
 
           <div v-if="form.tipo === 'spostata'" class="col-12 col-sm-6">
-            <q-input
+            <DateField
               v-model="form.newDate"
-              type="date"
-              outlined
-              dense
               label="Nuova data"
               :disable="Boolean(bookingsCount)"
             />
@@ -150,6 +144,7 @@ import { computed, ref, watch } from 'vue'
 import { Dialog, Notify } from 'quasar'
 import { useStaffStore } from 'src/stores/staff'
 import { formatDateLong } from 'src/utils/format'
+import DateField from 'src/components/Common/DateField.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

@@ -11,7 +11,7 @@ Tre livelli applicativi, calcolati lato server da ruolo e policy Directus:
 | Livello | Ruolo Directus | Accesso |
 |---|---|---|
 | `volontario` | `Volontario` | solo link pubblico, `/staff/me` e passkey |
-| `manager` | `Manager` | distribuzione, check-in, walk-in, annulli, assegnazioni |
+| `manager` | `Manager` | distribuzione, assistiti, volontari, assegnazioni |
 | `admin` | `Admin`, `Administrator` | tutta l'app: calendario, volontari, utenti, statistiche |
 
 - `volontario < manager < admin`; ogni endpoint staff richiede il livello

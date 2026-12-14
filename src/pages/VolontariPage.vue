@@ -16,6 +16,7 @@
             @click="store.loadVolunteers()"
           />
           <q-btn
+            v-if="auth.isAdmin"
             unelevated
             no-caps
             color="primary"
@@ -82,7 +83,7 @@
         icon="volunteer_activism"
       >
         <q-btn
-          v-if="!search"
+          v-if="!search && auth.isAdmin"
           unelevated
           no-caps
           color="primary"
@@ -288,8 +289,10 @@ import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import { useAdminStore } from 'src/stores/admin'
+import { useAuthStore } from 'src/stores/auth'
 import { VOLUNTEER_STATES, isValidEmail } from 'src/utils/staff'
 
+const auth = useAuthStore()
 const store = useAdminStore()
 const search = ref('')
 const dialogOpen = ref(false)

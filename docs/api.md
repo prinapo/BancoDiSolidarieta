@@ -18,7 +18,7 @@ Directus (mai dal client):
 | Livello | Origine | Può usare |
 |---|---|---|
 | `volontario` | ruolo/policy `Volontario`, o nessun ruolo staff | solo link pubblico, `/staff/me` e passkey |
-| `manager` | ruolo `Manager` | distribuzione, check-in, walk-in, annulli, assegnazioni |
+| `manager` | ruolo `Manager` | distribuzione, assistiti, volontari, assegnazioni |
 | `admin` | ruolo `Admin`, ruolo `Administrator` o policy con `admin_access=true` | tutta l'app, calendario, utenti, statistiche |
 
 Gerarchia: `volontario < manager < admin`. Ogni endpoint staff richiede il
@@ -198,9 +198,9 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/walkin` | manager |
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
-| GET | `/banco-api/staff/assistiti` | manager (campi ridotti) |
-| PATCH | `/banco-api/staff/assistiti/:id` | admin |
-| GET | `/banco-api/staff/assistiti/:id/history` | admin |
+| GET | `/banco-api/staff/assistiti` | manager |
+| PATCH | `/banco-api/staff/assistiti/:id` | manager |
+| GET | `/banco-api/staff/assistiti/:id/history` | manager |
 | GET | `/banco-api/staff/calendar` | admin |
 | POST | `/banco-api/staff/calendar/aperture` | admin |
 | PATCH | `/banco-api/staff/calendar/aperture/:id` | admin |
@@ -210,7 +210,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | GET | `/banco-api/staff/stats` | admin |
 | GET | `/banco-api/staff/volunteers?search=` | manager |
 | POST | `/banco-api/staff/volunteers` | admin |
-| PATCH | `/banco-api/staff/volunteers/:id` | admin |
+| PATCH | `/banco-api/staff/volunteers/:id` | manager |
 | GET | `/banco-api/staff/assignments?search=` | manager |
 | POST | `/banco-api/staff/assignments` | manager |
 | DELETE | `/banco-api/staff/assignments/:id` | manager |
