@@ -9,6 +9,7 @@ import CalendarPage from 'src/pages/CalendarPage.vue'
 import StatsPage from 'src/pages/StatsPage.vue'
 import SecurityPage from 'src/pages/SecurityPage.vue'
 import SyncPage from 'src/pages/SyncPage.vue'
+import ChangePasswordPage from 'src/pages/ChangePasswordPage.vue'
 import VolontariPage from 'src/pages/VolontariPage.vue'
 import UtentiPage from 'src/pages/UtentiPage.vue'
 import AssegnazioniPage from 'src/pages/AssegnazioniPage.vue'
@@ -27,6 +28,12 @@ const routes = [
   { path: '/', redirect: '/prenota' },
   { path: '/prenota', name: 'public-booking', component: PublicBookingPage },
   { path: '/login', name: 'login', component: LoginPage },
+  {
+    path: '/cambia-password',
+    name: 'change-password',
+    component: ChangePasswordPage,
+    meta: { requiresAuth: true }
+  },
   {
     path: '/',
     component: MainLayout,
@@ -118,8 +125,18 @@ router.beforeEach((to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 
+  const mustChange = localStorage.getItem('banco_must_change_password') === '1'
+
   if (to.name === 'login' && token) {
-    return { path: homeRouteFor(level) }
+    return mustChange ? { name: 'change-password' } : { path: homeRouteFor(level) }
+  }
+
+  if (to.name === 'change-password') {
+    return token ? true : { name: 'login' }
+  }
+
+  if (token && mustChange) {
+    return { name: 'change-password' }
   }
 
   if (!token || !level) return true

@@ -33,7 +33,8 @@ vi.mock('src/services/session', () => ({
 }))
 
 vi.mock('src/usecases/staff', () => ({
-  loadStaffLevel: vi.fn()
+  loadStaffProfile: vi.fn(),
+  changePassword: vi.fn()
 }))
 
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
@@ -45,7 +46,7 @@ import {
   storeTokens
 } from 'src/services/session'
 import { webauthnService } from 'src/services/webauthn.service'
-import { loadStaffLevel } from 'src/usecases/staff'
+import { changePassword, loadStaffProfile } from 'src/usecases/staff'
 import { useAuthStore } from 'src/stores/auth'
 
 const USER = { id: 'u1', email: 'staff@example.org', first_name: 'Anna', last_name: 'Rossi' }
@@ -65,7 +66,7 @@ beforeEach(() => {
   getRefreshToken.mockReturnValue('refresh-stored')
   vi.clearAllMocks()
   getRefreshToken.mockReturnValue('refresh-stored')
-  loadStaffLevel.mockResolvedValue('admin')
+  loadStaffProfile.mockResolvedValue({ level: 'admin', mustChangePassword: false })
 })
 
 afterEach(() => {
@@ -90,11 +91,23 @@ describe('login con password', () => {
     expect(auth.user).toEqual(USER)
     expect(auth.isAuthenticated).toBe(true)
     expect(auth.displayName).toBe('Anna Rossi')
-    expect(loadStaffLevel).toHaveBeenCalled()
+    expect(loadStaffProfile).toHaveBeenCalled()
     expect(auth.level).toBe('admin')
     expect(globalThis.localStorage.getItem('banco_level')).toBe('admin')
     expect(auth.homeRoute).toBe('/dashboard')
     expect(auth.loading).toBe(false)
+  })
+
+  it('memorizza il cambio password obbligatorio al primo accesso', async () => {
+    authService.login.mockResolvedValue({ access_token: 'access-1', refresh_token: 'refresh-1' })
+    authService.me.mockResolvedValue({ ...USER, must_change_password: true })
+    loadStaffProfile.mockResolvedValue({ level: 'admin', mustChangePassword: true })
+
+    const auth = useAuthStore()
+    await auth.login('staff@example.org', 'temporanea')
+
+    expect(auth.mustChangePassword).toBe(true)
+    expect(globalThis.localStorage.getItem('banco_must_change_password')).toBe('1')
   })
 
   it('azzera la sessione e riporta l’errore se le credenziali sono errate', async () => {
@@ -203,9 +216,29 @@ describe('gestione delle passkey', () => {
   })
 })
 
+describe('cambio password', () => {
+  it('azzera il cambio obbligatorio dopo il successo', async () => {
+    changePassword.mockResolvedValue()
+    const auth = useAuthStore()
+    auth.user = { ...USER, must_change_password: true }
+    auth.mustChangePassword = true
+    globalThis.localStorage.setItem('banco_must_change_password', '1')
+
+    const current = ['vec', 'chia'].join('')
+    const next = ['Nuova', 'Password', '1'].join('')
+
+    await auth.changePassword(current, next)
+
+    expect(changePassword).toHaveBeenCalledWith(current, next)
+    expect(auth.mustChangePassword).toBe(false)
+    expect(auth.user.must_change_password).toBe(false)
+    expect(globalThis.localStorage.getItem('banco_must_change_password')).toBeNull()
+  })
+})
+
 describe('livello di accesso', () => {
   it('legge il livello da /staff/me e lo conserva in cache', async () => {
-    loadStaffLevel.mockResolvedValue('manager')
+    loadStaffProfile.mockResolvedValue({ level: 'manager', mustChangePassword: false })
     const auth = useAuthStore()
     auth.token = 'access-1'
 
@@ -217,11 +250,12 @@ describe('livello di accesso', () => {
     expect(auth.isVolunteer).toBe(false)
     expect(auth.homeRoute).toBe('/distribuzione')
     expect(globalThis.localStorage.getItem('banco_level')).toBe('manager')
+    expect(auth.mustChangePassword).toBe(false)
   })
 
   it('mantiene il livello in cache se l’endpoint non risponde', async () => {
     globalThis.localStorage.setItem('banco_level', 'admin')
-    loadStaffLevel.mockRejectedValue(new Error('offline'))
+    loadStaffProfile.mockRejectedValue(new Error('offline'))
 
     const auth = useAuthStore()
     auth.token = 'access-1'
@@ -241,7 +275,7 @@ describe('livello di accesso', () => {
     await expect(auth.loadLevel()).resolves.toBeNull()
     expect(auth.level).toBeNull()
     expect(globalThis.localStorage.getItem('banco_level')).toBeNull()
-    expect(loadStaffLevel).not.toHaveBeenCalled()
+    expect(loadStaffProfile).not.toHaveBeenCalled()
   })
 })
 

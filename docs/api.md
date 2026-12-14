@@ -190,6 +190,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | Metodo | Endpoint | Livello |
 |---|---|---|
 | GET | `/banco-api/staff/me` | volontario |
+| POST | `/banco-api/staff/me/password` | volontario |
 | GET | `/banco-api/staff/overview` | admin |
 | GET | `/banco-api/staff/distribution?date=YYYY-MM-DD` | manager |
 | POST | `/banco-api/staff/checkin` | manager |
@@ -215,6 +216,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | DELETE | `/banco-api/staff/assignments/:id` | manager |
 | GET | `/banco-api/staff/users?search=` | admin |
 | POST | `/banco-api/staff/users` | admin |
+| POST | `/banco-api/staff/users/:id/temp-password` | admin |
 | PATCH | `/banco-api/staff/users/:id/level` | admin |
 | * | `/banco-api/staff/events*` | admin |
 | GET | `/banco-api/dev/sync/status` | admin (solo dev) |

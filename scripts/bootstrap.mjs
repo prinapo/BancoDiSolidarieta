@@ -445,6 +445,31 @@ function relationKey(relation) {
   return `${relation.collection}.${relation.field}`;
 }
 
+async function ensureUserFields(token) {
+  const { data } = await request('/fields/directus_users', { token });
+  const existing = new Set((data?.data ?? []).map((field) => field.field));
+  const definitions = [
+    {
+      field: 'must_change_password',
+      type: 'boolean',
+      meta: { interface: 'boolean', note: 'Richiedi cambio password al prossimo accesso' },
+      schema: { default_value: false, is_nullable: false },
+    },
+  ];
+  for (const definition of definitions) {
+    if (existing.has(definition.field)) {
+      console.log(`= campo directus_users.${definition.field} già presente`);
+      continue;
+    }
+    await request('/fields/directus_users', {
+      method: 'POST',
+      token,
+      body: definition,
+    });
+    console.log(`+ campo directus_users.${definition.field}`);
+  }
+}
+
 async function ensureRelations(token) {
   const { data } = await request('/relations', { token });
   const existing = new Set((data?.data ?? []).map((relation) => relationKey(relation)));
@@ -483,6 +508,7 @@ async function main() {
     await ensureCollection(token, definition);
   }
   await ensureRelations(token);
+  await ensureUserFields(token);
 
   console.log('\nSchema pronto.');
 }

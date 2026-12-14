@@ -65,7 +65,9 @@ async function submit() {
   try {
     await auth.login(email.value, password.value)
     rememberEmail(email.value)
-    router.push(route.query.redirect || auth.homeRoute)
+    router.push(
+      auth.mustChangePassword ? '/cambia-password' : route.query.redirect || auth.homeRoute
+    )
   } catch (error) {
     auth.error = auth.error || apiErrorMessage(error, 'Accesso non riuscito.')
   }
@@ -79,7 +81,9 @@ async function loginWithPasskey() {
   try {
     await auth.loginWithPasskey(email.value.trim().toLowerCase())
     rememberEmail(email.value)
-    router.push(route.query.redirect || auth.homeRoute)
+    router.push(
+      auth.mustChangePassword ? '/cambia-password' : route.query.redirect || auth.homeRoute
+    )
   } catch (error) {
     auth.error = auth.error || apiErrorMessage(error, 'Accesso non riuscito.')
   }

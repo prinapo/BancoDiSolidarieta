@@ -208,6 +208,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo
 | POST/PATCH | `/banco-api/staff/volunteers` | admin |
 | GET/POST/DELETE | `/banco-api/staff/assignments` | manager |
 | GET/POST | `/banco-api/staff/users` | admin |
+| POST | `/banco-api/staff/users/:id/temp-password` | admin |
 | PATCH | `/banco-api/staff/users/:id/level` | admin |
 | * | `/banco-api/staff/events*` | admin |
 | * | `/banco-api/dev/sync/*` | admin, solo con `DEV_SYNC_ENABLED=true` |
