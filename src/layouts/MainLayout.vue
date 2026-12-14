@@ -1,7 +1,7 @@
 <template>
   <q-layout view="lHh Lpr lFf">
     <q-header elevated class="bg-primary">
-      <q-toolbar>
+      <q-toolbar class="app-toolbar">
         <q-btn
           v-if="!auth.isVolunteer"
           flat
@@ -11,15 +11,17 @@
           aria-label="Menu"
           @click="drawer = !drawer"
         />
-        <q-toolbar-title>
-          BancoDiSolidarieta
-          <span class="text-caption q-ml-sm text-primary-soft gt-xs">v{{ appVersion }}</span>
+        <q-toolbar-title class="app-title">
+          <span class="app-title__brand">Banco di Solidarietà</span>
+          <span class="text-caption q-ml-sm text-primary-soft gt-sm app-title__version">
+            v{{ appVersion }}
+          </span>
         </q-toolbar-title>
         <q-badge
           v-if="auth.level"
           color="accent"
           text-color="primary"
-          class="q-mr-sm level-badge"
+          class="q-mr-sm level-badge gt-xs"
           :label="levelLabel(auth.level)"
         />
         <q-btn flat round icon="logout" aria-label="Esci" @click="logout" />
@@ -99,9 +101,30 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.app-toolbar {
+  min-height: 48px;
+  padding: 0 4px;
+}
+
+.app-toolbar .app-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-title__version {
+  font-weight: 400;
+}
+
 .level-badge {
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+}
+
+@media (min-width: 600px) {
+  .app-toolbar .app-title {
+    font-size: 19px;
+  }
 }
 </style>

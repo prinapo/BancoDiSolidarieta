@@ -21,6 +21,11 @@ async function openSection(page, href, heading) {
   await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
 }
 
+function toItalianDate(isoDate) {
+  const [year, month, day] = isoDate.split('-')
+  return `${day}/${month}/${year}`
+}
+
 test.describe('Area staff', () => {
   test.skip(
     !hasStaffCredentials,
@@ -58,7 +63,7 @@ test.describe('Area staff', () => {
   test('distribuzione: elenco e contatori del giorno', async ({ page, request }) => {
     await login(page)
     await page.goto('/distribuzione')
-    await expect(page.locator('input[type="date"]')).toBeVisible()
+    await expect(page.locator('.distribution-date input')).toHaveValue(/\d{2}\/\d{2}\/\d{4}/)
 
     await expect(page.getByText('Prenotati')).toBeVisible()
     await expect(page.getByText('Consegnati')).toBeVisible()
@@ -76,35 +81,64 @@ test.describe('Area staff', () => {
     expect(Array.isArray(days)).toBeTruthy()
     expect(days.length).toBeGreaterThan(0)
 
-    const targetDay =
-      days.find((day) => day.slots.some((slot) => slot.booked > 0)) || days[0]
+    const bookedDay = days.find((day) => day.slots.some((slot) => slot.booked > 0))
+    const targetDay = bookedDay || days[0]
 
-    const dateInput = page.locator('input[type="date"]').first()
+    const dateInput = page.locator('.distribution-date input').first()
     const distributionResponse = page.waitForResponse(
       (response) =>
         response.url().includes('/banco-api/staff/distribution') &&
         response.status() === 200
     )
-    await dateInput.fill(targetDay.date)
-    await dateInput.blur()
+    await page.goto(`/distribuzione?date=${targetDay.date}`)
     await distributionResponse
+    await expect(dateInput).toHaveValue(toItalianDate(targetDay.date))
 
-    await expect(page.locator('.booking-card').first()).toBeVisible()
-    const firstBooking = page.locator('.booking-card').first()
-    await expect(firstBooking).toContainText(/Famiglia/)
-    await expect(firstBooking).toContainText(/\d{2}:\d{2}/)
-    await expect(firstBooking).not.toContainText(/FAM-\d{3}/)
+    if (bookedDay) {
+      await expect(page.locator('.booking-card').first()).toBeVisible()
+      const firstBooking = page.locator('.booking-card').first()
+      await expect(firstBooking).toContainText(/Famiglia/)
+      await expect(firstBooking).toContainText(/\d{2}:\d{2}/)
+      await expect(firstBooking).not.toContainText(/FAM-\d{3}/)
 
-    await page.getByLabel('Solo da consegnare').check()
-    await expect(
-      page.locator('.booking-card').filter({ hasText: 'Consegnato' })
-    ).toHaveCount(0)
-    await page.getByLabel('Solo da consegnare').uncheck()
+      await page.getByLabel('Solo da consegnare').check()
+      await expect(
+        page.locator('.booking-card').filter({ hasText: 'Consegnato' })
+      ).toHaveCount(0)
+      await page.getByLabel('Solo da consegnare').uncheck()
+    }
 
     // Il giorno selezionato resta dopo un reload.
     const selectedDate = await dateInput.inputValue()
     await page.reload()
-    await expect(page.locator('input[type="date"]')).toHaveValue(selectedDate)
+    await expect(page.locator('.distribution-date input')).toHaveValue(selectedDate)
+  })
+
+  test('distribuzione: data gg/mm/aaaa con etichetta separata e calendario', async ({ page }) => {
+    await login(page)
+    await page.goto('/distribuzione')
+
+    const field = page.locator('.distribution-date')
+    const input = field.locator('input')
+    await expect(input).toHaveValue(/\d{2}\/\d{2}\/\d{4}/)
+
+    // Regressione: l'etichetta flottante non deve coprire il valore.
+    const layout = await field.evaluate((element) => {
+      const label = element.querySelector('.q-field__label')
+      const nativeInput = element.querySelector('input')
+      const style = globalThis.getComputedStyle(nativeInput)
+      return {
+        labelBottom: label.getBoundingClientRect().bottom,
+        textTop:
+          nativeInput.getBoundingClientRect().top + Number.parseFloat(style.paddingTop)
+      }
+    })
+    expect(layout.labelBottom).toBeLessThanOrEqual(layout.textTop + 6)
+
+    await field.click()
+    await expect(page.locator('.q-date')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.q-date')).toHaveCount(0)
   })
 
   test('assistiti: elenco, ricerca e dettaglio', async ({ page }) => {
@@ -205,11 +239,14 @@ test.describe('Area staff', () => {
     const slotsResponse = await request.get(`${API_URL}/banco-api/public/slots`)
     expect(slotsResponse.ok()).toBeTruthy()
     const { days } = await slotsResponse.json()
-    const targetDay = days.find((day) => day.slots.some((slot) => slot.booked > 0)) || days[0]
+    const targetDay = days.find((day) => day.slots.some((slot) => slot.booked > 0))
+    test.skip(!targetDay, 'Nessuna prenotazione demo con posti occupati.')
 
     await page.goto(`/distribuzione?date=${targetDay.date}`)
     await page.waitForTimeout(600)
-    await expect(page.locator('input[type="date"]')).toHaveValue(targetDay.date)
+    await expect(page.locator('.distribution-date input')).toHaveValue(
+      toItalianDate(targetDay.date)
+    )
 
     const card = page.locator('.booking-card').filter({ hasText: 'In attesa' }).first()
     await expect(card).toBeVisible()

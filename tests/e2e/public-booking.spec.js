@@ -60,7 +60,7 @@ test.describe('Prenotazione pubblica', () => {
     await page.goto('/prenota')
 
     await expect(
-      page.getByRole('heading', { name: 'BancoDiSolidarieta', exact: true })
+      page.getByRole('heading', { name: 'Banco di Solidarietà', exact: true })
     ).toBeVisible()
     await expect(page.getByText('Prenota il ritiro del pacco')).toBeVisible()
     await expect(page.getByText('Prototipo con dati dimostrativi')).toBeVisible()

@@ -1,32 +1,35 @@
 <template>
   <div class="public-booking">
-    <header class="banco-hero public-hero q-px-md q-py-lg">
+    <header class="banco-hero public-hero q-px-md q-py-md">
       <div class="public-container">
         <div class="row items-center no-wrap">
-          <div class="hero-icon q-mr-md" aria-hidden="true">
-            <q-icon name="volunteer_activism" size="30px" />
+          <div class="hero-icon q-mr-sm" aria-hidden="true">
+            <q-icon name="volunteer_activism" size="22px" />
           </div>
           <div class="col">
-            <h1 class="text-h6 text-sm-h5 text-weight-bold q-my-none">BancoDiSolidarieta</h1>
-            <p class="text-subtitle2 text-sm-subtitle1 q-mb-none">Prenota il ritiro del pacco</p>
+            <h1 class="text-subtitle1 text-sm-h6 text-weight-bold q-my-none">
+              Banco di Solidarietà
+            </h1>
+            <p class="text-caption text-sm-subtitle2 q-mb-none">
+              Prenota il ritiro del pacco
+            </p>
           </div>
+          <q-btn
+            v-if="showStaffAccess"
+            flat
+            round
+            dense
+            color="white"
+            :icon="staffAccessIcon"
+            :to="staffAccessTo"
+            :aria-label="staffAccessLabel"
+            class="staff-access"
+          />
         </div>
-        <p class="public-hero__text text-body2 q-mt-md q-mb-none">
+        <p class="public-hero__text text-body2 q-mt-sm q-mb-none">
           Scegli un giorno dal calendario. Le prenotazioni dei ritiri sono aperte nei
           prossimi 10 giorni; gli eventi si possono prenotare dal loro giorno.
         </p>
-        <div class="row justify-end q-mt-sm">
-          <q-btn
-            outline
-            no-caps
-            color="white"
-            icon="lock"
-            to="/login"
-            label="Accesso staff"
-            class="public-login-link"
-            aria-label="Accesso staff"
-          />
-        </div>
       </div>
     </header>
 
@@ -513,6 +516,7 @@ import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import {
   assistitoLabel,
   dayLabel,
+  firstAvailableDate,
   formatDateLabel,
   isSlotAvailable
 } from 'src/components/Public/publicBookingUtils'
@@ -523,6 +527,14 @@ const store = usePublicBookingStore()
 const auth = useAuthStore()
 const router = useRouter()
 const isDemoEnvironment = import.meta.env.MODE !== 'production'
+
+const isStaffUser = computed(() => auth.isAuthenticated && !auth.isVolunteer)
+const showStaffAccess = computed(() => !auth.isAuthenticated || isStaffUser.value)
+const staffAccessTo = computed(() => (isStaffUser.value ? auth.homeRoute : '/login'))
+const staffAccessLabel = computed(() =>
+  isStaffUser.value ? "Torna all'app" : 'Accesso staff'
+)
+const staffAccessIcon = computed(() => (isStaffUser.value ? 'arrow_back' : 'lock'))
 
 const emailDraft = ref(store.email)
 const emailError = ref('')
@@ -659,11 +671,15 @@ function ensureSelectedDate() {
     return
   }
 
-  const firstBookableDay = days.find((day) =>
-    (day.slots || []).some((slot) => slot.available)
-  )
+  // Il primo giorno davvero prenotabile, anche se cade nel mese successivo.
+  const firstBookable = firstAvailableDate(store.days) || firstAvailableDate(days)
+  if (firstBookable && days.some((day) => day.date === firstBookable)) {
+    selectedDate.value = firstBookable
+    return
+  }
+
   const firstEventDay = days.find((day) => (day.events || []).length > 0)
-  selectedDate.value = (firstBookableDay || firstEventDay || days[0]).date
+  selectedDate.value = (firstEventDay || days[0]).date
 }
 
 async function changeMonth(month) {
@@ -702,7 +718,12 @@ function syncAssistitoSelection() {
 
 async function refreshSlots({ syncSelection = true } = {}) {
   const result = await store.loadSlots()
-  await store.loadCalendar(store.calendarMonth, { silent: true })
+
+  // Posiziona il calendario sul mese del primo giorno prenotabile (o della
+  // prenotazione attiva), invece del mese corrente.
+  const target = store.existingBooking?.date || firstAvailableDate(store.days)
+  const month = target ? target.slice(0, 7) : store.calendarMonth
+  await store.loadCalendar(month, { silent: true })
 
   if (result.ok) {
     ensureSelectedDate()
@@ -916,7 +937,7 @@ async function logoutVolunteer() {
 
 onMounted(async () => {
   emailDraft.value = store.email
-  await Promise.all([refreshSlots({ syncSelection: true }), store.loadCalendar(store.calendarMonth)])
+  await refreshSlots({ syncSelection: true })
 })
 </script>
 
@@ -938,18 +959,18 @@ onMounted(async () => {
 
 .public-hero {
   background: linear-gradient(135deg, var(--banco-primary-dark), var(--banco-primary));
-  border-radius: 0 0 28px 28px;
-  box-shadow: 0 10px 30px var(--banco-shadow);
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 8px 22px var(--banco-shadow);
 }
 
 .hero-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
-  border-radius: 16px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
   background: var(--banco-white-18);
 }
 

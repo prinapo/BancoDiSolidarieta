@@ -1,7 +1,7 @@
 <template>
   <div class="fullscreen flex flex-center bg-surface-alt">
     <q-card class="banco-card q-pa-lg" style="width: min(420px, 92vw)">
-      <div class="text-h5 text-weight-bold text-primary q-mb-xs">BancoDiSolidarieta</div>
+      <div class="text-h5 text-weight-bold text-primary q-mb-xs">Banco di Solidarietà</div>
       <div class="text-body2 text-muted q-mb-lg">Accesso staff</div>
 
       <q-form @submit.prevent="submit">

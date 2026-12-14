@@ -753,7 +753,7 @@ onMounted(() => {
 }
 
 .distribution-date {
-  width: 170px;
+  width: 190px;
 }
 
 .distribution-toggle {

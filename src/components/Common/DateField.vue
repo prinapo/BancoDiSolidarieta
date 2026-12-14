@@ -1,25 +1,21 @@
 <template>
   <div class="date-field" @click="open">
-    <q-field
+    <q-input
+      :model-value="displayValue"
       :label="label"
       :hint="hint"
       outlined
       dense
+      stack-label
+      readonly
       :disable="disable"
       :aria-label="label"
+      class="date-field__input"
+      @keydown.enter.prevent="open"
+      @keydown.space.prevent="open"
     >
-      <template #control>
-        <div
-          class="q-field__native row items-center date-field__value"
-          tabindex="0"
-          role="button"
-          :aria-label="label"
-          @click.stop="open"
-          @keydown.enter.prevent="open"
-          @keydown.space.prevent="open"
-        >
-          {{ displayValue }}
-        </div>
+      <template #prepend>
+        <q-icon name="event" aria-hidden="true" />
       </template>
       <template v-if="modelValue && !disable" #append>
         <q-btn
@@ -31,7 +27,7 @@
           @click.stop="clear"
         />
       </template>
-    </q-field>
+    </q-input>
 
     <q-dialog v-model="menuOpen">
       <q-card>
@@ -85,8 +81,8 @@ function clear() {
   cursor: pointer;
 }
 
-.date-field__value {
-  min-height: 24px;
+.date-field__input,
+.date-field__input :deep(input) {
   cursor: pointer;
 }
 </style>

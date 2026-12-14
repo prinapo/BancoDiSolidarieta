@@ -51,6 +51,13 @@ export const MENU_ITEMS = Object.freeze([
     level: 'manager'
   },
   {
+    name: 'prenotazioni',
+    to: '/prenota',
+    label: 'Prenotazioni',
+    icon: 'event_available',
+    level: 'manager'
+  },
+  {
     name: 'assistiti',
     to: '/assistiti',
     label: 'Assistiti',

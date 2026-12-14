@@ -91,6 +91,7 @@ describe('visibilità del menu', () => {
     const labels = menuItemsFor('manager').map((item) => item.label)
     expect(labels).toEqual([
       'Distribuzione',
+      'Prenotazioni',
       'Assistiti',
       'Volontari',
       'Assegnazioni',
@@ -99,6 +100,7 @@ describe('visibilità del menu', () => {
     expect(labels).not.toContain('Dashboard')
     expect(labels).toContain('Assistiti')
     expect(labels).toContain('Volontari')
+    expect(labels).toContain('Prenotazioni')
     expect(labels).not.toContain('Utenti')
   })
 
