@@ -6,6 +6,7 @@ import {
   availableSlotCount,
   availableSlotLabel,
   dayLabel,
+  firstAvailableDate,
   formatDateLabel,
   isSameBooking,
   isSlotAvailable,
@@ -82,6 +83,23 @@ describe('etichette pubbliche', () => {
     ).toBe('FAM-001 — Famiglia Rossi')
     expect(assistitoLabel({ codice: 'FAM-002' })).toBe('FAM-002')
     expect(assistitoLabel(null)).toBe('')
+  })
+})
+
+describe('primo giorno prenotabile', () => {
+  it('sceglie il primo giorno con almeno uno slot libero', () => {
+    const days = [
+      { date: '2026-12-14', slots: [slot('09:00', 3)] },
+      { date: '2026-12-15', slots: [slot('09:05', 3), slot('09:10', 0)] },
+      { date: '2026-12-16', slots: [slot('09:15', 0)] }
+    ]
+    expect(firstAvailableDate(days)).toBe('2026-12-15')
+  })
+
+  it('restituisce stringa vuota senza giorni o senza slot liberi', () => {
+    expect(firstAvailableDate([])).toBe('')
+    expect(firstAvailableDate(null)).toBe('')
+    expect(firstAvailableDate([{ date: '2026-12-14', slots: [slot('09:00', 3)] }])).toBe('')
   })
 })
 

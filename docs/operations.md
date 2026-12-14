@@ -81,6 +81,39 @@ DIRECTUS_TOKEN=... node scripts/fix-walkin-fantasma.mjs
 DIRECTUS_TOKEN=... node scripts/fix-walkin-fantasma.mjs --apply
 ```
 
+## Recupero password utente Directus
+
+`ADMIN_EMAIL` e `ADMIN_PASSWORD` in `.env.prod` servono solo alla prima
+inizializzazione: Directus non li riapplica a un utente già esistente. Se la
+password non funziona più, va reimpostata sul database.
+
+```bash
+cd /opt/banco
+
+DB_DATABASE=$(grep '^DB_DATABASE=' .env.prod | cut -d= -f2)
+DB_USER=$(grep '^DB_USER=' .env.prod | cut -d= -f2)
+
+# stato dell'utente: active, ruolo, must_change_password, 2FA
+docker exec -i banco-db-1 psql -U "$DB_USER" -d "$DB_DATABASE" -c \
+"select id, email, status, role, must_change_password,
+        (tfa_secret is not null) as has_2fa
+   from directus_users
+  where lower(email) = 'info@bdsgp2.org';"
+
+# reset della password (non richiede la vecchia)
+docker exec -it banco-directus-1 node /directus/cli.js users passwd \
+  --email info@bdsgp2.org --password 'NuovaPasswordSicura1'
+```
+
+Note:
+
+- usare almeno 8 caratteri e una maiuscola, come richiesto dall'app;
+- se `status` non è `active`, riattivarlo dal pannello o dal database;
+- se `has_2fa` è `true` e l'authenticator è perso, azzerare `tfa_secret` solo
+  dopo aver verificato l'identità della persona;
+- i ruoli `Manager` e `Admin` del progetto non hanno accesso a Directus Studio:
+  l'utente entra dal portale, non da `/admin`.
+
 ## Incidenti
 
 - Raccogliere log e orario.

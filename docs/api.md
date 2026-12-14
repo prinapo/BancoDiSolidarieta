@@ -18,7 +18,7 @@ Directus (mai dal client):
 | Livello | Origine | Può usare |
 |---|---|---|
 | `volontario` | ruolo/policy `Volontario`, o nessun ruolo staff | solo link pubblico, `/staff/me` e passkey |
-| `manager` | ruolo `Manager` | distribuzione, assistiti, volontari, assegnazioni |
+| `manager` | ruolo `Manager` | distribuzione, prenotazioni, assistiti, volontari, assegnazioni |
 | `admin` | ruolo `Admin`, ruolo `Administrator` o policy con `admin_access=true` | tutta l'app, calendario, utenti, statistiche |
 
 Gerarchia: `volontario < manager < admin`. Ogni endpoint staff richiede il

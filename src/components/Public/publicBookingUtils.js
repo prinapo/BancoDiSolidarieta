@@ -85,3 +85,15 @@ export function adjacentAvailableSlots(slots, slot) {
 export function isSameBooking(booking, date, time) {
   return Boolean(booking && booking.date === date && booking.time === time)
 }
+
+/**
+ * Primo giorno della finestra di prenotazione con almeno uno slot libero.
+ * Restituisce '' quando non c'è nulla di prenotabile.
+ */
+export function firstAvailableDate(days) {
+  if (!Array.isArray(days)) return ''
+  const day = days.find((item) =>
+    (item?.slots || []).some((slot) => isSlotAvailable(slot))
+  )
+  return day?.date || ''
+}
