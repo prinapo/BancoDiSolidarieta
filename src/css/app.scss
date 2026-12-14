@@ -1,5 +1,5 @@
 /* ============================================================================
-   BancoDiSolidarieta — Palette Sky Blue Light / Blue Green / Deep Space Blue / Amber Flame / Princeton Orange
+   BancoDiSolidarieta — Palette Arancio scuro / Flash White / Dark Slate
    Stati funzionali: salvia soft (positivo) e mattone soft (negativo), fuori palette
    Tutti i colori dell'app vivono qui. I componenti usano solo variabili
    semantiche o classi definite in questo file.
@@ -9,24 +9,24 @@
 body.body--light,
 body.body--dark {
   /* Brand */
-  --banco-primary: #023047;
-  --banco-primary-dark: #011f2f;
-  --banco-primary-soft: #8ecae6;
-  --banco-primary-rgb: 2 48 71;
+  --banco-primary: #e9631a;
+  --banco-primary-dark: #b84a0f;
+  --banco-primary-soft: #fbe2d5;
+  --banco-primary-rgb: 233 99 26;
 
-  --banco-secondary: #219ebc;
+  --banco-secondary: #315762;
 
-  --banco-accent: #ffb703;
-  --banco-accent-soft: #fff1c2;
-  --banco-accent-rgb: 255 183 3;
+  --banco-accent: #315762;
+  --banco-accent-soft: #e7edef;
+  --banco-accent-rgb: 49 87 98;
 
   /* Neutri */
-  --banco-background: #f3f8fb;
+  --banco-background: #efefef;
   --banco-surface: #ffffff;
-  --banco-surface-alt: #e6f0f5;
-  --banco-border: #c9dbe5;
-  --banco-ink: #023047;
-  --banco-muted: #4d6b7a;
+  --banco-surface-alt: #f4f5f5;
+  --banco-border: #d6dee1;
+  --banco-ink: #315762;
+  --banco-muted: #5e7780;
   --banco-on-primary: #ffffff;
 
   /* Stati */
@@ -34,11 +34,11 @@ body.body--dark {
   --banco-positive-soft: #e7eeda;
   --banco-negative: #8f4038;
   --banco-negative-soft: #f3ded8;
-  --banco-warning: #fb8500;
-  --banco-warning-ink: #9a4a00;
-  --banco-warning-soft: #ffe7c2;
-  --banco-info: #176b80;
-  --banco-info-soft: #d9f0f7;
+  --banco-warning: #b7791f;
+  --banco-warning-ink: #8a5a00;
+  --banco-warning-soft: #f7ebcb;
+  --banco-info: #2f6f7e;
+  --banco-info-soft: #dceef1;
 
   /* Ombre, overlay e focus */
   --banco-shadow-sm: 0 8px 20px rgb(var(--banco-primary-rgb) / 20%);
