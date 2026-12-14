@@ -162,9 +162,8 @@ test.describe('Prenotazione pubblica', () => {
     await page.getByLabel('La tua email').fill(email)
     await page.getByRole('button', { name: 'Continua' }).click()
 
-    // Email non censita: la UI chiede il codice assistito.
+    // Email non censita: la UI permette di lasciare vuoto e associare al ritiro.
     await expect(page.locator('#app').getByText(/Email non ancora registrata/).first()).toBeVisible()
-    await page.getByLabel(/Codice assistito/).fill('FAM-008')
 
     // Seleziona esplicitamente il primo giorno e il primo slot libero.
     await page.locator('.public-calendar-day--bookable').first().click()
@@ -177,7 +176,8 @@ test.describe('Prenotazione pubblica', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Conferma la prenotazione' })
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('FAM-008')
+    await expect(dialog).not.toContainText(/FAM-\d{3}/)
+    await expect(dialog).toContainText('Famiglia da associare al ritiro')
 
     const bookingResponse = page.waitForResponse(
       (response) =>
@@ -198,7 +198,8 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.getByRole('heading', { name: 'La tua prenotazione' })).toBeVisible()
 
     const activeBooking = page.locator('.active-booking')
-    await expect(activeBooking).toContainText('FAM-008')
+    await expect(activeBooking).not.toContainText(/FAM-\d{3}/)
+    await expect(activeBooking).toContainText('Famiglia da associare al ritiro')
     await expect(activeBooking).toContainText(slotTime)
 
     // Cliccare lo slot prenotato chiede conferma di annullamento.
@@ -210,6 +211,8 @@ test.describe('Prenotazione pubblica', () => {
 
     const cancelDialog = page.getByRole('dialog', { name: 'Annullare la prenotazione?' })
     await expect(cancelDialog).toBeVisible()
+    await expect(cancelDialog).not.toContainText(/FAM-\d{3}/)
+    await expect(cancelDialog).toContainText('Famiglia da associare al ritiro')
 
     const cancelResponse = page.waitForResponse(
       (res) =>

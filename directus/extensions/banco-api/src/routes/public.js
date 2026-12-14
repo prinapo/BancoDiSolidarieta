@@ -230,9 +230,13 @@ export default function registerPublicRoutes(router, context, route) {
         const allAssistiti = await readAll(context, schema, 'assistiti');
         for (const codice of codici) {
           const assistito = allAssistiti.find((item) => item.codice === codice) || null;
-          if (!assistito) return sendError(res, 400, `Codice assistito non valido: ${codice}.`);
+          if (!assistito) return sendError(res, 400, 'Codice assistito non valido.');
           if (assistito.stato !== 'attivo') {
-            return sendError(res, 409, `L’assistito ${codice} non è attivo e non può prenotare.`);
+            return sendError(
+              res,
+              409,
+              `L’assistito ${assistito.nome_referente || 'selezionato'} non è attivo e non può prenotare.`,
+            );
           }
           selectedAssistiti.push(assistito);
         }
@@ -337,7 +341,7 @@ export default function registerPublicRoutes(router, context, route) {
           `Ciao ${volunteerFullName(volunteer)},`,
           '',
           selectedAssistiti.length
-            ? `la prenotazione per ${selectedAssistiti.map((item) => `${item.nome_referente} (${item.codice})`).join(', ')} è confermata.`
+            ? `la prenotazione per ${selectedAssistiti.map((item) => item.nome_referente).filter(Boolean).join(', ') || 'la famiglia selezionata'} è confermata.`
             : 'la prenotazione è confermata. La famiglia sarà associata al ritiro.',
           `Data: ${dateLabel(date)} alle ${time}.`,
           '',

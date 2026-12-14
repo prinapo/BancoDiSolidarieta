@@ -158,8 +158,18 @@
             <dd>{{ store.existingBooking.time || '—' }}</dd>
           </div>
           <div class="summary-row">
-            <dt>Assistito</dt>
-            <dd>{{ activeBookingAssistitoLabel || '—' }}</dd>
+            <dt>{{ activeBookingFamiglie.length > 1 ? 'Famiglie' : 'Famiglia' }}</dt>
+            <dd>
+              <template v-if="activeBookingFamiglie.length">
+                <div
+                  v-for="(famiglia, index) in activeBookingFamiglie"
+                  :key="famiglia.id || famiglia.codice || index"
+                >
+                  {{ assistitoLabel(famiglia) || 'Famiglia da associare al ritiro' }}
+                </div>
+              </template>
+              <template v-else>Famiglia da associare al ritiro</template>
+            </dd>
           </div>
         </dl>
 
@@ -291,35 +301,26 @@
           Chi ritira
         </h2>
         <p class="text-caption text-muted q-mb-md">
-          Se conosci l'assistito selezionalo. Altrimenti il banco assocerà la famiglia al ritiro.
+          Se conosci le famiglie che ritirano, selezionale. Altrimenti il banco assocerà la famiglia al ritiro.
         </p>
 
         <template v-if="hasAssignedAssistiti">
-          <q-select
-            ref="assistitoSelect"
-            v-model="selectedCodes"
-            :options="assistitoOptions"
-            option-label="label"
-            option-value="value"
-            emit-value
-            map-options
-            multiple
-            use-chips
-            label="Famiglie assegnate"
-            clearable
-            outlined
-            color="primary"
-            :error="Boolean(assistitoError)"
-            :error-message="assistitoError"
-            @update:model-value="assistitoError = ''"
-          >
-            <template #prepend>
-              <q-icon name="family_restroom" aria-hidden="true" />
-            </template>
-          </q-select>
+          <div class="family-options" role="group" aria-label="Famiglie assegnate">
+            <q-option-group
+              :model-value="selectedCodes"
+              :options="assistitoOptions"
+              type="checkbox"
+              color="primary"
+              @update:model-value="onFamilySelection"
+            />
+          </div>
           <p class="text-caption text-muted q-mt-sm q-mb-none">
-            Puoi lasciare vuoto se non conosci la famiglia: il banco la assocerà al ritiro.
+            Le famiglie assegnate sono già selezionate. Togli la spunta a quelle che non
+            ritirano: se non ne resta nessuna, il banco assocerà la famiglia al ritiro.
           </p>
+          <q-banner v-if="assistitoError" class="banco-error-banner q-mt-sm" rounded dense>
+            {{ assistitoError }}
+          </q-banner>
         </template>
 
         <template v-else>
@@ -515,7 +516,9 @@ import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import {
   assistitoLabel,
+  bookingFamiglie,
   dayLabel,
+  defaultFamilyCodes,
   firstAvailableDate,
   formatDateLabel,
   isSlotAvailable
@@ -547,9 +550,9 @@ const selectedDate = ref('')
 const selectedDayView = ref('')
 const dayMenuOpen = ref(false)
 const selectedCodes = ref([])
+const selectionTouched = ref(false)
 const manualCode = ref('')
 const assistitoError = ref('')
-const assistitoSelect = ref(null)
 const assistitoInput = ref(null)
 
 const pendingSlot = ref(null)
@@ -623,7 +626,7 @@ const assistitoOptions = computed(() =>
   (store.volunteer?.assistiti || [])
     .filter((assistito) => assistito?.codice)
     .map((assistito) => ({
-      label: assistitoLabel(assistito),
+      label: assistitoLabel(assistito) || 'Famiglia',
       value: assistito.codice
     }))
 )
@@ -648,9 +651,7 @@ const activeBookingDayLabel = computed(() => {
   return day ? dayLabel(day) : formatDateLabel(booking.date)
 })
 
-const activeBookingAssistitoLabel = computed(() =>
-  assistitoLabel(store.existingBooking?.assistito) || 'Famiglia da associare al ritiro'
-)
+const activeBookingFamiglie = computed(() => bookingFamiglie(store.existingBooking))
 
 function ensureSelectedDate() {
   const days = store.calendarDays.length ? store.calendarDays : store.days
@@ -692,28 +693,31 @@ async function changeMonth(month) {
 
 function syncAssistitoSelection() {
   const assistiti = store.volunteer?.assistiti || []
-  const bookingCode = store.existingBooking?.assistito?.codice || ''
+  const bookingCode =
+    bookingFamiglie(store.existingBooking)[0]?.codice ||
+    store.existingBooking?.assistito?.codice ||
+    ''
   assistitoError.value = ''
 
   if (assistiti.length) {
     manualCode.value = ''
     const available = new Set(assistiti.map((assistito) => assistito.codice))
-    const bookingCodes = (store.existingBooking?.famiglie || [])
-      .map((famiglia) => famiglia.codice)
-      .filter((code) => available.has(code))
-    const current = selectedCodes.value.filter((code) => available.has(code))
-    if (current.length) {
-      selectedCodes.value = current
+    if (!selectionTouched.value) {
+      selectedCodes.value = defaultFamilyCodes(assistiti, store.existingBooking)
       return
     }
-    selectedCodes.value = bookingCodes.length
-      ? bookingCodes
-      : [assistiti.find((assistito) => assistito.codice === bookingCode)?.codice || assistiti[0].codice]
+    selectedCodes.value = selectedCodes.value.filter((code) => available.has(code))
     return
   }
 
   selectedCodes.value = []
   if (!manualCode.value && bookingCode) manualCode.value = bookingCode
+}
+
+function onFamilySelection(value) {
+  selectionTouched.value = true
+  assistitoError.value = ''
+  selectedCodes.value = Array.isArray(value) ? value : []
 }
 
 async function refreshSlots({ syncSelection = true } = {}) {
@@ -767,6 +771,7 @@ async function submitEmail() {
   selectedDayView.value = ''
   dayMenuOpen.value = false
   selectedCodes.value = []
+  selectionTouched.value = false
   manualCode.value = ''
   assistitoError.value = ''
 
@@ -795,6 +800,7 @@ async function changeEmail() {
   selectedDayView.value = ''
   dayMenuOpen.value = false
   selectedCodes.value = []
+  selectionTouched.value = false
   manualCode.value = ''
   assistitoError.value = ''
 
@@ -988,6 +994,16 @@ onMounted(async () => {
 .assistito-card,
 .active-booking {
   border: 1px solid var(--banco-border);
+}
+
+.family-options {
+  display: grid;
+  gap: 2px;
+}
+
+.family-options :deep(.q-checkbox__label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .break-email {
