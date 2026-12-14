@@ -5,7 +5,9 @@ import {
   assistitoLabel,
   availableSlotCount,
   availableSlotLabel,
+  bookingFamiglie,
   dayLabel,
+  defaultFamilyCodes,
   firstAvailableDate,
   formatDateLabel,
   isSameBooking,
@@ -80,9 +82,42 @@ describe('etichette pubbliche', () => {
 
     expect(
       assistitoLabel({ codice: 'FAM-001', nome_referente: 'Famiglia Rossi' })
-    ).toBe('FAM-001 — Famiglia Rossi')
-    expect(assistitoLabel({ codice: 'FAM-002' })).toBe('FAM-002')
+    ).toBe('Famiglia Rossi')
+    expect(assistitoLabel({ codice: 'FAM-002' })).toBe('')
+    expect(assistitoLabel({ nome_referente: '  Mario Verdi  ' })).toBe('Mario Verdi')
     expect(assistitoLabel(null)).toBe('')
+  })
+
+  it('elenca tutte le famiglie di una prenotazione senza il codice visibile', () => {
+    const booking = {
+      assistito: { codice: 'FAM-001', nome_referente: 'Famiglia Rossi' },
+      famiglie: [
+        { codice: 'FAM-001', nome_referente: 'Famiglia Rossi' },
+        { codice: 'FAM-006', nome_referente: 'Famiglia Ferrari' }
+      ]
+    }
+    expect(bookingFamiglie(booking).map(assistitoLabel)).toEqual([
+      'Famiglia Rossi',
+      'Famiglia Ferrari'
+    ])
+    expect(bookingFamiglie({ assistito: booking.assistito })).toHaveLength(1)
+    expect(bookingFamiglie(null)).toEqual([])
+  })
+
+  it('preseleziona tutte le famiglie assegnate o quelle della prenotazione attiva', () => {
+    const assistiti = [
+      { codice: 'FAM-001', nome_referente: 'Famiglia Rossi' },
+      { codice: 'FAM-006', nome_referente: 'Famiglia Ferrari' }
+    ]
+
+    expect(defaultFamilyCodes(assistiti, null)).toEqual(['FAM-001', 'FAM-006'])
+    expect(
+      defaultFamilyCodes(assistiti, {
+        famiglie: [{ codice: 'FAM-006', nome_referente: 'Famiglia Ferrari' }]
+      })
+    ).toEqual(['FAM-006'])
+    expect(defaultFamilyCodes(assistiti, { famiglie: [] })).toEqual([])
+    expect(defaultFamilyCodes([], null)).toEqual([])
   })
 })
 

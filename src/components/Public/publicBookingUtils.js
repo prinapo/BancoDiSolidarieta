@@ -54,7 +54,39 @@ export function slotRangeLabel(slot) {
 
 export function assistitoLabel(assistito) {
   if (!assistito) return ''
-  return [assistito.codice, assistito.nome_referente].filter(Boolean).join(' — ')
+  return String(assistito.nome_referente || '').trim()
+}
+
+/**
+ * Famiglie di una prenotazione: usa `famiglie` (multi-famiglia) e cade su
+ * `assistito` per compatibilità con i record più vecchi.
+ */
+export function bookingFamiglie(booking) {
+  if (!booking) return []
+  const famiglie = Array.isArray(booking.famiglie) ? booking.famiglie.filter(Boolean) : []
+  if (famiglie.length) return famiglie
+  return booking.assistito ? [booking.assistito] : []
+}
+
+/**
+ * Codici da spuntare di default nella lista famiglie:
+ * - se c'è una prenotazione attiva, le sue famiglie;
+ * - se la prenotazione esiste ma non ha famiglie, nessuna spunta;
+ * - al primo accesso senza prenotazione, tutte le famiglie assegnate.
+ */
+export function defaultFamilyCodes(assistiti, existingBooking = null) {
+  const available = (Array.isArray(assistiti) ? assistiti : [])
+    .map((assistito) => assistito?.codice)
+    .filter(Boolean)
+  if (!available.length) return []
+
+  const availableSet = new Set(available)
+  const bookingCodes = bookingFamiglie(existingBooking)
+    .map((famiglia) => famiglia?.codice)
+    .filter((code) => code && availableSet.has(code))
+  if (bookingCodes.length) return [...new Set(bookingCodes)]
+  if (existingBooking) return []
+  return available
 }
 
 /**

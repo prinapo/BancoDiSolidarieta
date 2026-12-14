@@ -36,8 +36,18 @@
             <dd>{{ booking?.time || '—' }}</dd>
           </div>
           <div class="summary-row">
-            <dt>Assistito</dt>
-            <dd>{{ assistitoLabel(booking?.assistito) || 'Famiglia da associare al ritiro' }}</dd>
+            <dt>{{ famiglie.length > 1 ? 'Famiglie' : 'Famiglia' }}</dt>
+            <dd>
+              <template v-if="famiglie.length">
+                <div
+                  v-for="(famiglia, index) in famiglie"
+                  :key="famiglia.id || famiglia.codice || index"
+                >
+                  {{ assistitoLabel(famiglia) || 'Famiglia da associare al ritiro' }}
+                </div>
+              </template>
+              <template v-else>Famiglia da associare al ritiro</template>
+            </dd>
           </div>
         </dl>
 
@@ -73,9 +83,10 @@
 </template>
 
 <script setup>
-import { assistitoLabel, formatDateLabel } from './publicBookingUtils'
+import { computed } from 'vue'
+import { assistitoLabel, bookingFamiglie, formatDateLabel } from './publicBookingUtils'
 
-defineProps({
+const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
@@ -95,6 +106,8 @@ defineProps({
 })
 
 defineEmits(['update:modelValue', 'confirm'])
+
+const famiglie = computed(() => bookingFamiglie(props.booking))
 </script>
 
 <style scoped>

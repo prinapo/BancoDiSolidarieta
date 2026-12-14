@@ -515,4 +515,82 @@ test.describe('API banco-api', () => {
       await request.delete(`${API}/items/prenotazioni/${bookingId}`, { headers: auth })
     }
   })
+
+  test('prenotazione multi-famiglia restituisce tutte le famiglie', async ({ request }) => {
+    const token = await loginStaff(request)
+    const auth = { Authorization: `Bearer ${token}` }
+    const email = uniqueEmail('multi')
+
+    const volunteerResponse = await request.post(`${API}/banco-api/staff/volunteers`, {
+      headers: auth,
+      data: { nome: 'E2E', cognome: 'Multi', email, stato: 'attivo' }
+    })
+    expect(volunteerResponse.status()).toBe(201)
+    const volunteer = (await volunteerResponse.json()).volunteer
+
+    const assistitiResponse = await request.get(`${API}/banco-api/staff/assistiti`, {
+      headers: auth
+    })
+    expect(assistitiResponse.status()).toBe(200)
+    const assistiti = ((await assistitiResponse.json()).assistiti || [])
+      .filter((item) => item.stato === 'attivo')
+      .slice(0, 2)
+    test.skip(assistiti.length < 2, 'Servono almeno due assistiti attivi in sviluppo.')
+
+    const assignmentIds = []
+    for (const assistito of assistiti) {
+      const response = await request.post(`${API}/banco-api/staff/assignments`, {
+        headers: auth,
+        data: { volontario_id: volunteer.id, assistito_id: assistito.id }
+      })
+      expect(response.status()).toBe(201)
+      assignmentIds.push((await response.json()).assignment.id)
+    }
+
+    try {
+      const slotsResponse = await request.get(
+        `${API}/banco-api/public/slots?email=${encodeURIComponent(email)}`
+      )
+      expect(slotsResponse.status()).toBe(200)
+      const slots = await slotsResponse.json()
+      expect(slots.volunteer.assistiti).toHaveLength(2)
+      const target = firstAvailableSlot(slots)
+      expect(target, 'nessuno slot disponibile per il test').not.toBeNull()
+
+      const bookingResponse = await request.post(`${API}/banco-api/public/bookings`, {
+        data: {
+          email,
+          codici_assistiti: assistiti.map((item) => item.codice),
+          date: target.date,
+          time: target.time
+        }
+      })
+      expect([200, 201]).toContain(bookingResponse.status())
+      const created = await bookingResponse.json()
+      expect(created.booking.famiglie).toHaveLength(2)
+      expect(created.booking.famiglie.map((item) => item.nome_referente)).toEqual(
+        assistiti.map((item) => item.nome_referente)
+      )
+
+      const afterResponse = await request.get(
+        `${API}/banco-api/public/slots?email=${encodeURIComponent(email)}`
+      )
+      const after = await afterResponse.json()
+      expect(after.existing_booking.famiglie).toHaveLength(2)
+
+      const cancelResponse = await request.post(`${API}/banco-api/public/bookings/cancel`, {
+        data: { email, booking_id: created.booking.id }
+      })
+      expect(cancelResponse.status()).toBe(200)
+    } finally {
+      for (const id of assignmentIds) {
+        if (id) {
+          await request.delete(`${API}/banco-api/staff/assignments/${id}`, { headers: auth })
+        }
+      }
+      await request.delete(`${API}/banco-api/staff/volunteers/${volunteer.id}`, {
+        headers: auth
+      })
+    }
+  })
 })
