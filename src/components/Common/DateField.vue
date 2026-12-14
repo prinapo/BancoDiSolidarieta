@@ -37,6 +37,7 @@
       <q-card>
         <q-date
           :model-value="modelValue || ''"
+          :locale="dateLocale"
           mask="YYYY-MM-DD"
           today-btn
           @update:model-value="select"
@@ -48,7 +49,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { formatDate } from 'src/utils/format'
+import { formatDate, formatDateCalendarTitle } from 'src/utils/format'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -59,6 +60,9 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 const menuOpen = ref(false)
+const dateLocale = {
+  headerTitle: (date) => formatDateCalendarTitle(date)
+}
 
 const displayValue = computed(() => (props.modelValue ? formatDate(props.modelValue) : ''))
 

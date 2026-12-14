@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   capitalize,
   formatDate,
+  formatDateCalendarTitle,
   formatDateLong,
   formatDateShort,
   formatPercent,
@@ -92,5 +93,6 @@ describe('formato date italiano', () => {
     expect(formatDateShort('2026-12-07')).toBe('07/12/2026')
     expect(formatDateLong('2026-12-07')).toContain('2026')
     expect(formatDateFull('2026-12-07')).toContain('2026')
+    expect(formatDateCalendarTitle('2026-12-15')).toBe('martedì 15 dicembre')
   })
 })
