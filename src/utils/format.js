@@ -58,7 +58,7 @@ export function formatDateCalendarTitle(value) {
   const date = toDate(value)
   if (!date) return '—'
   return new Intl.DateTimeFormat('it-IT', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
     month: 'long'
   }).format(date)
