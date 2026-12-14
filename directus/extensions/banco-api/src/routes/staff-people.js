@@ -377,6 +377,100 @@ export default function registerStaffPeopleRoutes(router, context, route) {
     }),
   );
 
+  // ------------------------- POST /staff/volunteers/:id/unlink-account
+  router.post(
+    '/staff/volunteers/:id/unlink-account',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'admin')) return;
+      const schema = await context.getSchema();
+      const id = String(req.params?.id || '').trim();
+      if (!isUuid(id)) return sendError(res, 400, 'volontario_id non valido.');
+
+      const volunteers = makeService(context, schema, 'volontari');
+      let volunteer;
+      try {
+        volunteer = await volunteers.readOne(id);
+      } catch {
+        return sendError(res, 404, 'Volontario non trovato.');
+      }
+      if (!volunteer.user_id) {
+        return sendError(res, 409, 'Nessun account collegato a questo volontario.');
+      }
+
+      let user = null;
+      try {
+        user = await makeService(context, schema, 'directus_users').readOne(volunteer.user_id, {
+          fields: ['id', 'email', 'role', 'status'],
+        });
+      } catch {
+        user = null;
+      }
+
+      if (user) {
+        let roleName = null;
+        if (user.role) {
+          try {
+            const role = await makeService(context, schema, 'directus_roles').readOne(user.role, {
+              fields: ['id', 'name'],
+            });
+            roleName = role?.name || null;
+          } catch {
+            roleName = null;
+          }
+        }
+        if (roleName === 'Administrator') {
+          return sendError(res, 409, 'Non è possibile scollegare un amministratore Directus.');
+        }
+        const level = await resolveUserLevel(context, schema, user.id);
+        if (level === 'admin') {
+          return sendError(res, 409, 'Non è possibile scollegare un account amministratore.');
+        }
+
+        await new context.services.UsersService({
+          schema,
+          accountability: { admin: true },
+        }).deleteOne(user.id);
+      }
+
+      // L'account è eliminato ma il volontario resta in anagrafica.
+      await volunteers.updateOne(id, { user_id: null });
+      const updated = await volunteers.readOne(id);
+      res.json({
+        message: 'Account scollegato. Il volontario resta in anagrafica.',
+        volunteer: serializeVolunteer(updated, new Map(), true),
+      });
+    }),
+  );
+
+  // ------------------------------------- DELETE /staff/volunteers/:id
+  router.delete(
+    '/staff/volunteers/:id',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'admin')) return;
+      const schema = await context.getSchema();
+      const id = String(req.params?.id || '').trim();
+      if (!isUuid(id)) return sendError(res, 400, 'volontario_id non valido.');
+
+      const volunteers = makeService(context, schema, 'volontari');
+      let volunteer;
+      try {
+        volunteer = await volunteers.readOne(id);
+      } catch {
+        return sendError(res, 404, 'Volontario non trovato.');
+      }
+      if (volunteer.user_id) {
+        return sendError(
+          res,
+          409,
+          'Scollega prima l’account collegato, poi elimina il volontario.',
+        );
+      }
+
+      await volunteers.deleteOne(id);
+      res.json({ message: 'Volontario eliminato.' });
+    }),
+  );
+
   // -------------------------------------- GET /staff/assignments
   router.get(
     '/staff/assignments',

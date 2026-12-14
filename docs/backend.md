@@ -207,6 +207,8 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo
 | GET | `/banco-api/staff/volunteers` | manager |
 | POST | `/banco-api/staff/volunteers` | admin |
 | PATCH | `/banco-api/staff/volunteers/:id` | manager |
+| POST | `/banco-api/staff/volunteers/:id/unlink-account` | admin |
+| DELETE | `/banco-api/staff/volunteers/:id` | admin |
 | GET/POST/DELETE | `/banco-api/staff/assignments` | manager |
 | GET/POST | `/banco-api/staff/users` | admin |
 | POST | `/banco-api/staff/users/:id/temp-password` | admin |

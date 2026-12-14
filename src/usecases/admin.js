@@ -34,6 +34,16 @@ export async function saveVolunteer(id, form) {
   return staffService.createVolunteer(payload)
 }
 
+export async function unlinkVolunteerAccount(id) {
+  if (!id) throw new Error('Volontario non valido.')
+  return staffService.unlinkVolunteerAccount(id)
+}
+
+export async function deleteVolunteer(id) {
+  if (!id) throw new Error('Volontario non valido.')
+  return staffService.deleteVolunteer(id)
+}
+
 // ------------------------------------------------------------- assegnazioni
 
 export async function loadAssignments(search = '') {

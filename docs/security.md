@@ -27,6 +27,10 @@ Tre livelli applicativi, calcolati lato server da ruolo e policy Directus:
   concesso a questi ruoli.
 - I volontari restano anagrafiche separate dagli utenti Directus: il
   collegamento è `volontari.user_id`.
+- Lo scollegamento dell’account (`unlink-account`) e l’eliminazione del
+  volontario sono riservati ad `admin`: eliminano l’utente Directus o
+  l’anagrafica, mentre lo stato `sospeso` (on hold) resta modificabile da
+  manager e admin.
 - Il livello non viene mai deciso dal client: ruoli e policy sono letti a ogni
   richiesta autenticata.
 

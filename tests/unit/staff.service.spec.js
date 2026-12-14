@@ -14,9 +14,11 @@ import {
   createApertura,
   createEccezione,
   deleteEccezione,
+  deleteVolunteer,
   getAssistitoHistory,
   getMe,
   getVolunteers,
+  unlinkVolunteerAccount,
   updateApertura,
   updateEccezione
 } from 'src/services/staff.service'
@@ -74,5 +76,16 @@ describe('staff.service endpoint staff', () => {
 
     await deleteEccezione('eccezione-1')
     expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions/eccezione-1')
+  })
+
+  it('scollega l’account e elimina il volontario', async () => {
+    await unlinkVolunteerAccount('volontario-1')
+    expect(api.post).toHaveBeenCalledWith(
+      '/banco-api/staff/volunteers/volontario-1/unlink-account',
+      {}
+    )
+
+    await deleteVolunteer('volontario-1')
+    expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/volunteers/volontario-1')
   })
 })

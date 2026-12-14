@@ -257,7 +257,40 @@
               {{ store.volunteerError }}
             </q-banner>
 
-            <div class="row justify-end q-gutter-sm q-mt-lg">
+            <div class="row items-center q-gutter-sm q-mt-lg">
+              <template v-if="editingId">
+                <q-btn
+                  v-if="editingVolunteer?.user && auth.isAdmin"
+                  flat
+                  no-caps
+                  color="warning"
+                  icon="link_off"
+                  label="Scollega account"
+                  :disable="store.savingVolunteer"
+                  @click="unlinkAccount"
+                />
+                <q-btn
+                  v-if="auth.isAdmin"
+                  flat
+                  no-caps
+                  color="negative"
+                  icon="delete_outline"
+                  label="Elimina volontario"
+                  :disable="store.savingVolunteer || Boolean(editingVolunteer?.user)"
+                  @click="deleteVolunteer"
+                />
+                <q-btn
+                  v-if="form.stato !== 'sospeso'"
+                  flat
+                  no-caps
+                  color="primary"
+                  icon="pause_circle"
+                  label="Metti in pausa"
+                  :disable="store.savingVolunteer"
+                  @click="pauseVolunteer"
+                />
+              </template>
+              <q-space />
               <q-btn
                 flat
                 no-caps
@@ -275,6 +308,12 @@
                 :loading="store.savingVolunteer"
               />
             </div>
+            <p
+              v-if="editingVolunteer?.user && auth.isAdmin"
+              class="text-caption text-muted q-mt-sm q-mb-none"
+            >
+              Per eliminare il volontario devi prima scollegare l’account.
+            </p>
           </q-form>
         </q-card-section>
       </q-card>
@@ -284,7 +323,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { Notify } from 'quasar'
+import { Dialog, Notify } from 'quasar'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
@@ -368,6 +407,60 @@ function closeDialog() {
   if (store.savingVolunteer) return
   dialogOpen.value = false
   store.clearVolunteerError()
+}
+
+function unlinkAccount() {
+  const volunteer = editingVolunteer.value
+  if (!volunteer?.user) return
+  const email = volunteer.user.email || ''
+  const label = email ? `L’account ${email} verrà eliminato.` : 'L’account verrà eliminato.'
+  Dialog.create({
+    title: 'Scollegare l’account?',
+    message: `${label} Il volontario resterà in anagrafica e potrà ricevere un nuovo account.`,
+    cancel: true,
+    persistent: true,
+    ok: { label: 'Scollega', color: 'warning', unelevated: true }
+  }).onOk(async () => {
+    const ok = await store.unlinkVolunteerAccount(volunteer.id)
+    if (!ok) return
+    editingVolunteer.value = { ...volunteer, user: null, userId: null }
+    Notify.create({
+      type: 'positive',
+      message: 'Account scollegato. Il volontario è rimasto in anagrafica.'
+    })
+  })
+}
+
+function deleteVolunteer() {
+  const volunteer = editingVolunteer.value
+  if (!volunteer || volunteer.user) return
+  const name = [volunteer.firstName || volunteer.nome, volunteer.cognome]
+    .filter(Boolean)
+    .join(' ')
+  Dialog.create({
+    title: 'Eliminare il volontario?',
+    message: `${name || 'Il volontario'} verrà rimosso dall’anagrafica. Le assegnazioni collegate saranno eliminate e le prenotazioni passate resteranno senza volontario. L’operazione non si può annullare.`,
+    cancel: true,
+    persistent: true,
+    ok: { label: 'Elimina', color: 'negative', unelevated: true }
+  }).onOk(async () => {
+    const ok = await store.deleteVolunteer(volunteer.id)
+    if (!ok) return
+    dialogOpen.value = false
+    Notify.create({ type: 'positive', message: 'Volontario eliminato.' })
+  })
+}
+
+async function pauseVolunteer() {
+  if (!editingId.value) return
+  const saved = await store.saveVolunteer(editingId.value, {
+    ...form.value,
+    stato: 'sospeso'
+  })
+  if (!saved) return
+  form.value.stato = 'sospeso'
+  dialogOpen.value = false
+  Notify.create({ type: 'positive', message: 'Volontario messo in pausa.' })
 }
 
 function validate() {

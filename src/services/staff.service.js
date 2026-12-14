@@ -117,6 +117,14 @@ export function updateVolunteer(id, payload) {
   return patch(`${STAFF_BASE}/volunteers/${encodeURIComponent(id)}`, payload)
 }
 
+export function unlinkVolunteerAccount(id) {
+  return post(`${STAFF_BASE}/volunteers/${encodeURIComponent(id)}/unlink-account`, {})
+}
+
+export function deleteVolunteer(id) {
+  return del(`${STAFF_BASE}/volunteers/${encodeURIComponent(id)}`)
+}
+
 export function getAssignments(search = '') {
   return get(`${STAFF_BASE}/assignments`, searchConfig(search))
 }
