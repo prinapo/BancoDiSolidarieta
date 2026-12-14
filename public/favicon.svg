@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Banco di Solidarietà">
-  <rect width="512" height="512" rx="112" fill="#023047"/>
+  <rect width="512" height="512" rx="112" fill="#e9631a"/>
   <g fill="none" stroke="#ffffff" stroke-linecap="round">
     <path d="M256 128c-70.7 0-128 57.3-128 128 0 26 7.8 50.2 21.2 70.5" stroke-width="22"/>
     <path d="M256 168c-48.6 0-88 39.4-88 88 0 18.5 5.7 35.7 15.5 49.9" stroke-width="22"/>
