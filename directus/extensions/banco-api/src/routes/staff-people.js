@@ -9,6 +9,7 @@ import {
   requireLevel,
   resolveUserLevel,
   sendError,
+  volunteerFullName,
 } from '../shared.js';
 
 const STATI_VOLONTARIO = ['attivo', 'da_verificare', 'sospeso'];
@@ -50,7 +51,9 @@ function volunteerUser(user) {
 function serializeVolunteer(volunteer, usersById, full) {
   const base = {
     id: volunteer.id,
-    nome: volunteer.nome,
+    nome: volunteer.nome ?? null,
+    cognome: volunteer.cognome ?? null,
+    nome_completo: volunteerFullName(volunteer),
     email: volunteer.email ?? null,
     stato: volunteer.stato,
   };
@@ -70,7 +73,13 @@ function serializeAssignment(assignment, volontariById, assistitiById) {
   return {
     id: assignment.id,
     volontario: volontario
-      ? { id: volontario.id, nome: volontario.nome, email: volontario.email ?? null }
+      ? {
+          id: volontario.id,
+          nome: volontario.nome ?? null,
+          cognome: volontario.cognome ?? null,
+          nome_completo: volunteerFullName(volontario),
+          email: volontario.email ?? null,
+        }
       : null,
     assistito: assistito
       ? { id: assistito.id, codice: assistito.codice, nome_referente: assistito.nome_referente }
@@ -189,6 +198,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
         ? volunteers.filter(
             (volunteer) =>
               normalizeEmail(volunteer.nome).includes(search.replace(/\s+/g, ' ')) ||
+              normalizeEmail(volunteer.cognome).includes(search.replace(/\s+/g, ' ')) ||
               normalizeEmail(volunteer.email).includes(search),
           )
         : volunteers;
@@ -222,6 +232,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       const body = req.body || {};
       const nome = String(body.nome || '').trim();
       if (!nome) return sendError(res, 400, 'Il nome è obbligatorio.');
+      const cognome = body.cognome == null ? null : String(body.cognome).trim() || null;
 
       const email = body.email === undefined || body.email === null || body.email === ''
         ? null
@@ -236,6 +247,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       const service = makeService(context, schema, 'volontari');
       const createdId = await service.createOne({
         nome,
+        cognome,
         email,
         telefono: body.telefono == null ? null : String(body.telefono).trim() || null,
         stato,
@@ -271,6 +283,9 @@ export default function registerStaffPeopleRoutes(router, context, route) {
         const nome = String(body.nome || '').trim();
         if (!nome) return sendError(res, 400, 'Il nome è obbligatorio.');
         payload.nome = nome;
+      }
+      if (body.cognome !== undefined) {
+        payload.cognome = body.cognome == null ? null : String(body.cognome).trim() || null;
       }
       if (body.email !== undefined) {
         if (body.email === null || body.email === '') {
@@ -473,7 +488,14 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           status: user.status || null,
           directus_admin: roleName === 'Administrator',
           last_directus_admin: roleName === 'Administrator' && directusAdmins <= 1,
-          volontario: volunteer ? { id: volunteer.id, nome: volunteer.nome } : null,
+          volontario: volunteer
+          ? {
+              id: volunteer.id,
+              nome: volunteer.nome ?? null,
+              cognome: volunteer.cognome ?? null,
+              nome_completo: volunteerFullName(volunteer),
+            }
+          : null,
         });
       }
 
@@ -506,7 +528,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
         if (!isUuid(volontarioId)) return sendError(res, 400, 'volontario_id non valido.');
         try {
           volunteer = await makeService(context, schema, 'volontari').readOne(volontarioId, {
-            fields: ['id', 'nome', 'email', 'user_id'],
+            fields: ['id', 'nome', 'cognome', 'email', 'user_id'],
           });
         } catch {
           return sendError(res, 404, 'Volontario non trovato.');
@@ -528,9 +550,13 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       let firstName = body.first_name == null ? null : String(body.first_name).trim() || null;
       let lastName = body.last_name == null ? null : String(body.last_name).trim() || null;
       if (!firstName && !lastName && volunteer) {
-        const parts = String(volunteer.nome || '').trim().split(/\s+/).filter(Boolean);
-        firstName = parts[0] || null;
-        lastName = parts.slice(1).join(' ') || null;
+        firstName = volunteer.nome || null;
+        lastName = volunteer.cognome || null;
+        if (!lastName && volunteer.nome && String(volunteer.nome).includes(' ')) {
+          const parts = String(volunteer.nome).trim().split(/\s+/).filter(Boolean);
+          firstName = parts[0] || null;
+          lastName = parts.slice(1).join(' ') || null;
+        }
       }
 
       let createdId;
@@ -577,7 +603,14 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           role_name: role.name,
           status: user.status || null,
           level,
-          volontario: volunteer ? { id: volunteer.id, nome: volunteer.nome } : null,
+          volontario: volunteer
+          ? {
+              id: volunteer.id,
+              nome: volunteer.nome ?? null,
+              cognome: volunteer.cognome ?? null,
+              nome_completo: volunteerFullName(volunteer),
+            }
+          : null,
         },
       });
     }),

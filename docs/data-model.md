@@ -4,7 +4,7 @@
 |---|---|
 | `assistiti` | id, codice, codice_fascicolo, codice_fiscale, nome_referente, tipo, stato, indirizzo, telefono, data_nascita, luogo_nascita, sesso, ufficiale, note |
 | `contatti` | id, assistito, nome, cognome, relazione, email, telefono, stato |
-| `volontari` | id, nome, email (opzionale, non unica), telefono, stato, note, user_id |
+| `volontari` | id, nome, cognome, email (opzionale, non unica), telefono, stato, note, user_id |
 | `assegnazioni` | id, volontario, assistito, ruolo |
 | `calendario_aperture` | id, nome, giorni_settimana, intervallo_settimane, data_inizio, data_fine, ora_inizio, ora_fine, slot_minuti, max_per_slot, attivo |
 | `eccezioni_calendario` | id, calendario, data_originale, tipo, nuova_data, nuova_ora_inizio, nuova_ora_fine, note |

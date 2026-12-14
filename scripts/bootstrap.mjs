@@ -190,6 +190,7 @@ const collections = [
     fields: [
       primaryKey,
       string('nome', { nullable: false }),
+      string('cognome', { max: 255 }),
       string('email', { nullable: true, unique: false, max: 255 }),
       string('telefono', { max: 50 }),
       text('note', { note: 'Note sul volontario (email condivise, provenienza, ecc.)' }),

@@ -21,6 +21,7 @@ import {
   requireLevel,
   sendError,
   todayRome,
+  volunteerFullName,
 } from '../shared.js';
 
 export default function registerStaffBookingRoutes(router, context, route) {
@@ -130,7 +131,15 @@ export default function registerStaffBookingRoutes(router, context, route) {
               end: normalizeTime(booking.ora_fine),
               assistito: familyOf(assistito),
               famiglie,
-              volontario: volunteer ? { id: volunteer.id, email: volunteer.email, nome: volunteer.nome } : null,
+              volontario: volunteer
+                ? {
+                    id: volunteer.id,
+                    email: volunteer.email,
+                    nome: volunteer.nome ?? null,
+                    cognome: volunteer.cognome ?? null,
+                    nome_completo: volunteerFullName(volunteer),
+                  }
+                : null,
               consegna: consegna
                 ? {
                     esito: consegna.esito,

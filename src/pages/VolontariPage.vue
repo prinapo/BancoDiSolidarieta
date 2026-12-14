@@ -160,22 +160,36 @@
             {{ editingId ? 'Modifica volontario' : 'Nuovo volontario' }}
           </div>
           <div class="text-caption text-muted q-mt-xs">
-            Il nome è obbligatorio. L’email è utile per collegare le prenotazioni ma può
-            essere lasciata vuota.
+            Nome e cognome sono separati. L’email è utile per collegare le prenotazioni
+            ma può essere lasciata vuota.
           </div>
         </q-card-section>
 
         <q-card-section class="q-pt-none dialog-body">
           <q-form @submit.prevent="submit">
-            <q-input
-              v-model="form.nome"
-              label="Nome e cognome"
-              outlined
-              dense
-              required
-              autofocus
-              :disable="store.savingVolunteer"
-            />
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-sm-6">
+                <q-input
+                  v-model="form.nome"
+                  label="Nome"
+                  outlined
+                  dense
+                  required
+                  autofocus
+                  :disable="store.savingVolunteer"
+                />
+              </div>
+              <div class="col-12 col-sm-6">
+                <q-input
+                  v-model="form.cognome"
+                  label="Cognome"
+                  outlined
+                  dense
+                  required
+                  :disable="store.savingVolunteer"
+                />
+              </div>
+            </div>
             <q-input
               v-model="form.email"
               label="Email (opzionale)"
@@ -292,6 +306,7 @@ const stateOptions = [
 function defaultForm() {
   return {
     nome: '',
+    cognome: '',
     email: '',
     telefono: '',
     stato: 'attivo',
@@ -305,6 +320,8 @@ const filteredVolunteers = computed(() => {
   return store.volunteers.filter((volunteer) =>
     [
       volunteer.nome,
+      volunteer.firstName,
+      volunteer.cognome,
       volunteer.email,
       volunteer.telefono,
       volunteer.stato,
@@ -325,7 +342,8 @@ function resetForm(volunteer = null) {
   editingId.value = volunteer.id
   editingVolunteer.value = volunteer
   form.value = {
-    nome: volunteer.nome || '',
+    nome: volunteer.firstName || volunteer.nome || '',
+    cognome: volunteer.cognome || '',
     email: volunteer.email || '',
     telefono: volunteer.telefono || '',
     stato: VOLUNTEER_STATES.includes(volunteer.stato) ? volunteer.stato : 'attivo',
@@ -351,6 +369,7 @@ function closeDialog() {
 
 function validate() {
   if (!form.value.nome.trim()) return 'Il nome del volontario è obbligatorio.'
+  if (!form.value.cognome.trim()) return 'Il cognome del volontario è obbligatorio.'
   if (form.value.email.trim() && !isValidEmail(form.value.email)) {
     return 'Inserisci un indirizzo email valido.'
   }

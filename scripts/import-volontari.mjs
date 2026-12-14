@@ -268,7 +268,7 @@ async function loadExisting(url, token) {
     url,
     token,
     'GET',
-    '/items/volontari?limit=-1&fields=id,nome,email,telefono,stato,note,user_id'
+    '/items/volontari?limit=-1&fields=id,nome,cognome,email,telefono,stato,note,user_id'
   )
   return payload.data || []
 }
@@ -281,7 +281,13 @@ function findExisting(record, existing) {
     if (byEmail) return byEmail
   }
   const key = normalizeName(record.nome)
-  return existing.find((item) => normalizeName(item.nome) === key) || null
+  return (
+    existing.find((item) => normalizeName(item.nome) === key) ||
+    existing.find(
+      (item) => normalizeName([item.nome, item.cognome].filter(Boolean).join(' ')) === key,
+    ) ||
+    null
+  )
 }
 
 async function main() {
@@ -329,7 +335,8 @@ async function main() {
     }
 
     const payload = {
-      nome: record.nome,
+      nome: record.nome_raw,
+      cognome: record.cognome_raw || null,
       email: record.email || null,
       telefono: record.telefono,
       stato: record.stato,
@@ -343,7 +350,8 @@ async function main() {
 
     if (match) {
       const update = {
-        nome: record.nome,
+        nome: record.nome_raw,
+        cognome: record.cognome_raw || null,
         email: record.email || null,
         stato: record.stato,
         note: record.note ?? match.note ?? null

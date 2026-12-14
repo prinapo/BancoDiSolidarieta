@@ -350,6 +350,13 @@ export function lastDeliveryByAssistito(consegne) {
   return map;
 }
 
+export function volunteerFullName(volunteer) {
+  if (!volunteer) return '';
+  const nome = String(volunteer.nome || '').trim();
+  const cognome = String(volunteer.cognome || '').trim();
+  return [nome, cognome].filter(Boolean).join(' ') || nome;
+}
+
 export function assistitoSummary(assistito) {
   return {
     id: assistito.id,
