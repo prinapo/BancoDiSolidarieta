@@ -390,6 +390,59 @@ test.describe('API banco-api', () => {
     expect(booking.time).toBe(target.time)
   })
 
+  test('volontario: scollega account e poi elimina', async ({ request }) => {
+    const token = await loginStaff(request)
+    const auth = { Authorization: `Bearer ${token}` }
+    const email = uniqueEmail('unlink')
+    const accessValue = `T${globalThis.crypto.randomUUID()}aA1`
+
+    const volunteerResponse = await request.post(`${API}/banco-api/staff/volunteers`, {
+      headers: auth,
+      data: { nome: 'E2E', cognome: 'Scollega', email, stato: 'attivo' }
+    })
+    expect(volunteerResponse.status()).toBe(201)
+    const volunteer = (await volunteerResponse.json()).volunteer
+
+    const userResponse = await request.post(`${API}/banco-api/staff/users`, {
+      headers: auth,
+      data: {
+        email,
+        password: accessValue,
+        level: 'volontario',
+        volontario_id: volunteer.id
+      }
+    })
+    expect(userResponse.status()).toBe(201)
+
+    // L'eliminazione diretta è bloccata finché l'account è collegato.
+    const blocked = await request.delete(
+      `${API}/banco-api/staff/volunteers/${volunteer.id}`,
+      { headers: auth }
+    )
+    expect(blocked.status()).toBe(409)
+
+    const unlink = await request.post(
+      `${API}/banco-api/staff/volunteers/${volunteer.id}/unlink-account`,
+      { headers: auth }
+    )
+    expect(unlink.status()).toBe(200)
+    const unlinked = await unlink.json()
+    expect(unlinked.volunteer.user).toBeNull()
+    expect(unlinked.volunteer.id).toBe(volunteer.id)
+
+    // L'utente Directus non esiste più.
+    const loginAfter = await request.post(`${API}/auth/login`, {
+      data: { email, password: accessValue }
+    })
+    expect(loginAfter.status()).toBe(401)
+
+    const deleteResponse = await request.delete(
+      `${API}/banco-api/staff/volunteers/${volunteer.id}`,
+      { headers: auth }
+    )
+    expect(deleteResponse.status()).toBe(200)
+  })
+
   test('consegna senza prenotazione annullata: la famiglia torna non prenotata', async ({
     request
   }) => {

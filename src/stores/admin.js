@@ -8,7 +8,9 @@ import {
   loadVolunteers as loadVolunteersUseCase,
   removeAssignment as removeAssignmentUseCase,
   resetUserPassword as resetUserPasswordUseCase,
-  saveVolunteer as saveVolunteerUseCase
+  saveVolunteer as saveVolunteerUseCase,
+  deleteVolunteer as deleteVolunteerUseCase,
+  unlinkVolunteerAccount as unlinkVolunteerAccountUseCase
 } from 'src/usecases/admin'
 import { runLoad, runMutation } from 'src/utils/asyncStore'
 import { apiErrorMessage } from 'src/utils/staff'
@@ -63,6 +65,26 @@ export const useAdminStore = defineStore('admin', {
 
     clearVolunteerError() {
       this.volunteerError = null
+    },
+
+    async unlinkVolunteerAccount(id) {
+      return runMutation(this, {
+        savingKey: 'savingVolunteer',
+        errorKey: 'volunteerError',
+        fallback: 'Impossibile scollegare l’account.',
+        task: () => unlinkVolunteerAccountUseCase(id),
+        reload: () => this.loadVolunteers()
+      })
+    },
+
+    async deleteVolunteer(id) {
+      return runMutation(this, {
+        savingKey: 'savingVolunteer',
+        errorKey: 'volunteerError',
+        fallback: 'Impossibile eliminare il volontario.',
+        task: () => deleteVolunteerUseCase(id),
+        reload: () => this.loadVolunteers()
+      })
     },
 
     async loadAssignments(search = '') {

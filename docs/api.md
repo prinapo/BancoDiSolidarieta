@@ -211,6 +211,8 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | GET | `/banco-api/staff/volunteers?search=` | manager |
 | POST | `/banco-api/staff/volunteers` | admin |
 | PATCH | `/banco-api/staff/volunteers/:id` | manager |
+| POST | `/banco-api/staff/volunteers/:id/unlink-account` | admin |
+| DELETE | `/banco-api/staff/volunteers/:id` | admin |
 | GET | `/banco-api/staff/assignments?search=` | manager |
 | POST | `/banco-api/staff/assignments` | manager |
 | DELETE | `/banco-api/staff/assignments/:id` | manager |
@@ -367,8 +369,8 @@ Contatori per dashboard (solo admin).
 
 `search` filtra nome ed email.
 
-- `admin`: `id`, `nome`, `email`, `telefono`, `stato`, `note`, `user_id`, `user`;
-- `manager`: solo `id`, `nome`, `email`, `stato`.
+- `admin` e `manager`: anagrafica completa (`id`, `nome`, `cognome`, `email`,
+  `telefono`, `stato`, `note`, `user_id`, `user`).
 
 ### `POST /api/banco-api/staff/volunteers` (admin)
 
@@ -381,6 +383,22 @@ Contatori per dashboard (solo admin).
 
 `PATCH /staff/volunteers/:id` accetta un sottoinsieme degli stessi campi e
 restituisce `{ volunteer }`.
+
+### `POST /api/banco-api/staff/volunteers/:id/unlink-account` (admin)
+
+Elimina l’utente Directus collegato e azzera `user_id`: il volontario resta in
+anagrafica. `409` se non c’è un account collegato o se l’account è un
+amministratore.
+
+```json
+{ "message": "Account scollegato. Il volontario resta in anagrafica.", "volunteer": { "…": "…" } }
+```
+
+### `DELETE /api/banco-api/staff/volunteers/:id` (admin)
+
+Elimina il volontario. Richiede che l’account sia già scollegato (`409`
+altrimenti). Le assegnazioni collegate vengono eliminate; le prenotazioni
+restano senza volontario.
 
 ### `GET/POST/DELETE /api/banco-api/staff/assignments`
 
