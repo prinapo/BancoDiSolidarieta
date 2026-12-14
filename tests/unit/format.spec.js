@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   capitalize,
+  formatDate,
+  formatDateLong,
   formatDateShort,
   formatPercent,
   formatTime,
@@ -80,5 +82,15 @@ describe('percentuali e contatti', () => {
     expect(humanizeKey('assistiti.per_stato')).toBe('Per stato')
     expect(humanizeKey('')).toBe('')
     expect(capitalize('non_venuto')).toBe('Non venuto')
+  })
+})
+
+
+describe('formato date italiano', () => {
+  it('usa sempre giorno/mese/anno', () => {
+    expect(formatDate('2026-12-07')).toBe('07/12/2026')
+    expect(formatDateShort('2026-12-07')).toBe('07/12/2026')
+    expect(formatDateLong('2026-12-07')).toContain('2026')
+    expect(formatDateFull('2026-12-07')).toContain('2026')
   })
 })

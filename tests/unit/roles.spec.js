@@ -36,7 +36,8 @@ describe('normalizzazione dei livelli', () => {
 describe('matrice di accesso alle rotte', () => {
   it('assegna il livello minimo corretto alle rotte', () => {
     expect(requiredLevelForRoute('dashboard')).toBe('admin')
-    expect(requiredLevelForRoute('volunteers')).toBe('admin')
+    expect(requiredLevelForRoute('volunteers')).toBe('manager')
+    expect(requiredLevelForRoute('assistiti')).toBe('manager')
     expect(requiredLevelForRoute('users')).toBe('admin')
     expect(requiredLevelForRoute('sync')).toBe('admin')
     expect(requiredLevelForRoute('distribution')).toBe('manager')
@@ -88,9 +89,16 @@ describe('visibilità del menu', () => {
 
   it('mostra al manager solo le voci operative', () => {
     const labels = menuItemsFor('manager').map((item) => item.label)
-    expect(labels).toEqual(['Distribuzione', 'Assegnazioni', 'Sicurezza'])
+    expect(labels).toEqual([
+      'Distribuzione',
+      'Assistiti',
+      'Volontari',
+      'Assegnazioni',
+      'Sicurezza'
+    ])
     expect(labels).not.toContain('Dashboard')
-    expect(labels).not.toContain('Volontari')
+    expect(labels).toContain('Assistiti')
+    expect(labels).toContain('Volontari')
     expect(labels).not.toContain('Utenti')
   })
 

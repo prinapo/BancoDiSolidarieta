@@ -185,20 +185,14 @@
                   />
                 </div>
                 <div class="col-6 col-sm-3">
-                  <q-input
+                  <DateField
                     v-model="aperturaForm.validFrom"
-                    type="date"
-                    outlined
-                    dense
                     label="Data inizio"
                   />
                 </div>
                 <div class="col-6 col-sm-3">
-                  <q-input
+                  <DateField
                     v-model="aperturaForm.validTo"
-                    type="date"
-                    outlined
-                    dense
                     label="Data fine"
                     hint="Vuoto = senza fine"
                   />
@@ -271,13 +265,7 @@
           </div>
         </q-card-section>
         <q-card-section class="q-pt-none">
-          <q-input
-            v-model="closeDate"
-            type="date"
-            outlined
-            dense
-            label="Interrompi da"
-          />
+          <DateField v-model="closeDate" label="Interrompi da" />
           <div class="text-caption text-muted q-mt-xs">
             La regola sarà valida fino al {{ formatDate(previousCloseDate) }}.
           </div>
@@ -317,6 +305,7 @@ import CalendarEventList from 'src/components/Calendar/CalendarEventList.vue'
 import CalendarRulesList from 'src/components/Calendar/CalendarRulesList.vue'
 import CalendarExceptionsList from 'src/components/Calendar/CalendarExceptionsList.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
+import DateField from 'src/components/Common/DateField.vue'
 import { useStaffStore } from 'src/stores/staff'
 import {
   addDaysISO,

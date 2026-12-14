@@ -251,7 +251,8 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           )
         : volunteers;
 
-      const full = access.level === 'admin';
+      // Manager e admin possono correggere l'anagrafica dei volontari.
+      const full = true;
       const usersById = new Map();
       if (full) {
         const ids = [...new Set(filtered.map((volunteer) => volunteer.user_id).filter(Boolean))];
@@ -313,7 +314,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
   router.patch(
     '/staff/volunteers/:id',
     route(async (req, res) => {
-      if (!requireLevel(req, res, 'admin')) return;
+      if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const id = String(req.params?.id || '').trim();
       if (!isUuid(id)) return sendError(res, 400, 'volontario_id non valido.');

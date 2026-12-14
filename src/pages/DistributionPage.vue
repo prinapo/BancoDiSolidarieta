@@ -3,20 +3,11 @@
     <div class="page-wrap">
       <div class="distribution-toolbar row items-center justify-between q-gutter-sm q-mb-md">
         <div class="row items-center q-gutter-sm">
-          <q-input
-            ref="dateInput"
+          <DateField
             v-model="date"
-            type="date"
             :label="dateFieldLabel"
-            outlined
-            dense
             class="distribution-date"
-            @click="openDatePicker"
-          >
-            <template #prepend>
-              <q-icon name="event" />
-            </template>
-          </q-input>
+          />
           <q-btn
             flat
             round
@@ -428,6 +419,7 @@ import { useRoute, useRouter } from 'vue-router'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import MessageDialog from 'src/components/Staff/MessageDialog.vue'
+import DateField from 'src/components/Common/DateField.vue'
 import { useStaffStore } from 'src/stores/staff'
 import { todayISO } from 'src/utils/format'
 
@@ -456,7 +448,6 @@ function readDistributionDate() {
 }
 
 const store = useStaffStore()
-const dateInput = ref(null)
 const date = ref(readDistributionDate())
 const search = ref('')
 const onlyPending = ref(false)
@@ -545,19 +536,6 @@ function isPending(booking) {
   return !['consegnato', 'non_venuto', 'annullata', 'annullato'].includes(booking.outcome)
 }
 
-function openDatePicker() {
-  const native = dateInput.value?.$el?.querySelector('input[type="date"]')
-  if (!native) return
-  if (typeof native.showPicker === 'function') {
-    try {
-      native.showPicker()
-    } catch {
-      native.focus()
-    }
-  } else {
-    native.focus()
-  }
-}
 
 function confirmUndo(booking) {
   const target = booking.assistito?.referente || 'questa famiglia'

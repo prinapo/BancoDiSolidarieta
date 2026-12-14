@@ -64,9 +64,8 @@ export default function registerStaffAdminRoutes(router, context, route) {
       ]);
       const lastDelivery = lastDeliveryByAssistito(consegne);
 
-      // Manager: solo i campi utili a distribuzione e assegnazioni.
-      // Admin: anagrafica completa per la pagina Assistiti.
-      const full = access.level === 'admin';
+      // Manager e admin possono correggere l'anagrafica dalla pagina Assistiti.
+      const full = true;
 
       res.json({
         assistiti: assistiti.map((assistito) => {
@@ -104,7 +103,7 @@ export default function registerStaffAdminRoutes(router, context, route) {
   router.patch(
     '/staff/assistiti/:id',
     route(async (req, res) => {
-      if (!requireLevel(req, res, 'admin')) return;
+      if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const id = String(req.params?.id || '').trim();
       if (!isUuid(id)) return sendError(res, 400, 'assistito_id non valido.');
@@ -202,7 +201,7 @@ export default function registerStaffAdminRoutes(router, context, route) {
   router.get(
     '/staff/assistiti/:id/history',
     route(async (req, res) => {
-      if (!requireLevel(req, res, 'admin')) return;
+      if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const id = String(req.params?.id || '').trim();
       if (!isUuid(id)) return sendError(res, 400, 'assistito_id non valido.');

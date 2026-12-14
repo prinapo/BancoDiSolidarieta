@@ -197,15 +197,16 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo
 | POST | `/banco-api/staff/walkin` | manager |
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
-| GET | `/banco-api/staff/assistiti` | manager (campi ridotti) |
-| PATCH | `/banco-api/staff/assistiti/:id` | admin |
-| GET | `/banco-api/staff/assistiti/:id/history` | admin |
+| GET | `/banco-api/staff/assistiti` | manager |
+| PATCH | `/banco-api/staff/assistiti/:id` | manager |
+| GET | `/banco-api/staff/assistiti/:id/history` | manager |
 | GET | `/banco-api/staff/calendar` | admin |
 | POST/PATCH | `/banco-api/staff/calendar/aperture` | admin |
 | POST/PATCH/DELETE | `/banco-api/staff/calendar/exceptions` | admin |
 | GET | `/banco-api/staff/stats` | admin |
 | GET | `/banco-api/staff/volunteers` | manager |
-| POST/PATCH | `/banco-api/staff/volunteers` | admin |
+| POST | `/banco-api/staff/volunteers` | admin |
+| PATCH | `/banco-api/staff/volunteers/:id` | manager |
 | GET/POST/DELETE | `/banco-api/staff/assignments` | manager |
 | GET/POST | `/banco-api/staff/users` | admin |
 | POST | `/banco-api/staff/users/:id/temp-password` | admin |

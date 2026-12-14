@@ -24,10 +24,10 @@ export const LEVEL_LABELS = Object.freeze({
 
 export const ROUTE_LEVELS = Object.freeze({
   dashboard: 'admin',
-  assistiti: 'admin',
+  assistiti: 'manager',
   calendar: 'admin',
   stats: 'admin',
-  volunteers: 'admin',
+  volunteers: 'manager',
   users: 'admin',
   sync: 'admin',
   distribution: 'manager',
@@ -55,7 +55,7 @@ export const MENU_ITEMS = Object.freeze([
     to: '/assistiti',
     label: 'Assistiti',
     icon: 'groups',
-    level: 'admin'
+    level: 'manager'
   },
   {
     name: 'calendar',
@@ -76,7 +76,7 @@ export const MENU_ITEMS = Object.freeze([
     to: '/volontari',
     label: 'Volontari',
     icon: 'volunteer_activism',
-    level: 'admin'
+    level: 'manager'
   },
   {
     name: 'assignments',

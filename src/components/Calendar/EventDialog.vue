@@ -36,11 +36,8 @@
             />
           </div>
           <div class="col-6 col-sm-4">
-            <q-input
+            <DateField
               v-model="form.data"
-              type="date"
-              outlined
-              dense
               label="Data"
               :disable="hasSignups"
             />
@@ -160,6 +157,7 @@ import { computed, ref, watch } from 'vue'
 import { Dialog, Notify } from 'quasar'
 import { useStaffStore } from 'src/stores/staff'
 import { formatDateLong } from 'src/utils/format'
+import DateField from 'src/components/Common/DateField.vue'
 import { EVENT_TYPE_OPTIONS } from 'src/utils/events'
 import MessageDialog from 'src/components/Staff/MessageDialog.vue'
 

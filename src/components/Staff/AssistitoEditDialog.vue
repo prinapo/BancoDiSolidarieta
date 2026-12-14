@@ -101,12 +101,9 @@
               />
             </div>
             <div class="col-12 col-sm-6">
-              <q-input
+              <DateField
                 v-model="form.data_nascita"
                 label="Data di nascita"
-                type="date"
-                outlined
-                dense
                 :disable="saving"
               />
             </div>
@@ -167,6 +164,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import DateField from 'src/components/Common/DateField.vue'
 import {
   assistitoToForm,
   buildAssistitoPayload,

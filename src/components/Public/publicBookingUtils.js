@@ -36,6 +36,7 @@ export function formatDateLabel(dateString) {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
     timeZone: 'Europe/Rome'
   }).format(date)
 

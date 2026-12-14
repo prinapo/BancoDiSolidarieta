@@ -59,7 +59,7 @@ describe('capienza degli slot', () => {
 
 describe('etichette pubbliche', () => {
   it('formatta le date in italiano', () => {
-    expect(formatDateLabel('2026-12-08')).toBe('Martedì 8 dicembre')
+    expect(formatDateLabel('2026-12-08')).toBe('Martedì 8 dicembre 2026')
     expect(formatDateLabel('non-una-data')).toBe('non-una-data')
     expect(formatDateLabel('')).toBe('')
   })
@@ -68,7 +68,7 @@ describe('etichette pubbliche', () => {
     expect(dayLabel({ date: '2026-12-08', label: 'Martedì 8 dicembre' })).toBe(
       'Martedì 8 dicembre'
     )
-    expect(dayLabel({ date: '2026-12-09' })).toBe('Mercoledì 9 dicembre')
+    expect(dayLabel({ date: '2026-12-09' })).toBe('Mercoledì 9 dicembre 2026')
     expect(dayLabel(null)).toBe('')
   })
 
