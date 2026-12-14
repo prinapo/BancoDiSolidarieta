@@ -27,6 +27,7 @@ import {
   timeToMinutes,
   todayRome,
   volunteerContext,
+  volunteerFullName,
 } from '../shared.js';
 
 export default function registerPublicRoutes(router, context, route) {
@@ -99,7 +100,9 @@ export default function registerPublicRoutes(router, context, route) {
           ? {
               id: volunteer.id,
               email: volunteer.email,
-              nome: volunteer.nome,
+              nome: volunteerFullName(volunteer),
+              cognome: volunteer.cognome ?? null,
+              nome_completo: volunteerFullName(volunteer),
               stato: volunteer.stato,
               assistiti: assigned.assistiti,
             }
@@ -269,6 +272,7 @@ export default function registerPublicRoutes(router, context, route) {
         volunteer = await volunteers.readOne(
           await volunteers.createOne({
             nome: niceName,
+            cognome: null,
             email,
             telefono: null,
             stato: 'da_verificare',
@@ -330,7 +334,7 @@ export default function registerPublicRoutes(router, context, route) {
         to: email,
         subject: 'Prenotazione confermata — Banco di Solidarietà',
         body: [
-          `Ciao ${volunteer.nome},`,
+          `Ciao ${volunteerFullName(volunteer)},`,
           '',
           selectedAssistiti.length
             ? `la prenotazione per ${selectedAssistiti.map((item) => `${item.nome_referente} (${item.codice})`).join(', ')} è confermata.`
@@ -519,7 +523,7 @@ export default function registerPublicRoutes(router, context, route) {
 
       const volunteer = await findVolunteerByEmail(context, schema, email);
       const localPart = email.split('@')[0].replace(/[._-]+/g, ' ').trim();
-      const nome = nomeInput || volunteer?.nome || (localPart ? localPart.replace(/\b\w/g, (letter) => letter.toUpperCase()) : null);
+      const nome = nomeInput || (volunteer ? volunteerFullName(volunteer) : null) || (localPart ? localPart.replace(/\b\w/g, (letter) => letter.toUpperCase()) : null);
       const iscrizione = await signups.readOne(
         await signups.createOne({
           evento: eventId,

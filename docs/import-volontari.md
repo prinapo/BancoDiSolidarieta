@@ -14,10 +14,12 @@ stessi permessi.
 
 ## Regole
 
-- `nome` = “Nome Cognome”.
+- `nome` = nome.
+- `cognome` = cognome.
 - `stato` = `attivo`.
 - `telefono` vuoto: il CSV non lo contiene.
 - `email` è opzionale e non unica.
+- I due campi sono separati: `nome` e `cognome`.
 - Se una riga contiene più email, la prima valida diventa l'email principale;
   le altre finiscono nella nota come “Altre email: …”.
 - Se più righe condividono la stessa email, l'email resta sulla riga senza nota

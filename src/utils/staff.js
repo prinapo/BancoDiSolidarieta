@@ -169,7 +169,8 @@ export function isValidEmail(value) {
 
 export function buildVolunteerPayload(form = {}) {
   return {
-    nome: text(form.nome),
+    nome: text(form.nome, form.firstName),
+    cognome: text(form.cognome) || null,
     email: text(form.email).toLowerCase() || null,
     telefono: text(form.telefono) || null,
     stato: text(form.stato) || 'attivo',
@@ -551,9 +552,22 @@ export function normalizeVolunteer(item) {
   if (!item) return null
   const user = item.user || item.account || null
   const summary = normalizeUserSummary(user)
+  let firstName = text(item.nome, item.first_name)
+  let cognome = text(item.cognome, item.last_name)
+  // Compatibilità con record legacy che avevano il nome completo in `nome`.
+  if (!cognome && firstName.includes(' ')) {
+    const parts = firstName.split(/\s+/)
+    cognome = parts.pop()
+    firstName = parts.join(' ')
+  }
+  const fullName =
+    text(item.nome_completo, [firstName, cognome].filter(Boolean).join(' '), firstName) ||
+    ''
   return {
     id: item.id || null,
-    nome: text(item.nome, [item.first_name, item.last_name].filter(Boolean).join(' ')),
+    nome: fullName,
+    firstName,
+    cognome,
     email: text(item.email),
     telefono: text(item.telefono, item.phone, item.cellulare),
     stato: text(item.stato, item.status) || 'attivo',
@@ -569,7 +583,10 @@ export function normalizeVolunteers(payload) {
   return collectionFrom(raw, ['volunteers', 'volontari', 'items', 'results'])
     .map(normalizeVolunteer)
     .filter(Boolean)
-    .sort((first, second) => collator.compare(first.nome || '', second.nome || ''))
+    .sort((first, second) =>
+      collator.compare(first.cognome || '', second.cognome || '') ||
+      collator.compare(first.firstName || '', second.firstName || '')
+    )
 }
 
 export function normalizeAssignment(item) {

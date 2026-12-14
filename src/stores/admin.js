@@ -116,7 +116,9 @@ export const useAdminStore = defineStore('admin', {
         errorKey: 'userError',
         fallback: 'Impossibile creare l’account.',
         task: () => createUserUseCase(form),
-        reload: () => this.loadUsers()
+        reload: async () => {
+          await Promise.all([this.loadUsers(), this.loadVolunteers()])
+        }
       })
     },
 

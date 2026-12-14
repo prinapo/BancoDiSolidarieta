@@ -272,28 +272,43 @@
               required
               autocomplete="email"
               class="q-mt-md"
-              :disable="store.savingUser"
+              :disable="store.savingUser || Boolean(selectedVolunteer?.email)"
+              :hint="
+                selectedVolunteer && !selectedVolunteer.email
+                  ? 'Il volontario non ha email: inseriscila per creare l’account.'
+                  : 'Precompilata dal volontario.'
+              "
             />
             <div class="row q-col-gutter-md q-mt-xs">
               <div class="col-12 col-sm-6">
                 <q-input
                   v-model="createForm.firstName"
-                  label="Nome (opzionale)"
+                  label="Nome"
                   outlined
                   dense
-                  :disable="store.savingUser"
+                  :disable="store.savingUser || Boolean(selectedVolunteer)"
                 />
               </div>
               <div class="col-12 col-sm-6">
                 <q-input
                   v-model="createForm.lastName"
-                  label="Cognome (opzionale)"
+                  label="Cognome"
                   outlined
                   dense
-                  :disable="store.savingUser"
+                  :disable="store.savingUser || Boolean(selectedVolunteer)"
                 />
               </div>
             </div>
+
+            <q-banner
+              v-if="selectedVolunteer"
+              class="bg-primary-soft text-primary-strong q-mt-md"
+              rounded
+              dense
+            >
+              Nome, cognome ed email sono compilati dal volontario. Per modificarli usa la
+              pagina Volontari.
+            </q-banner>
 
             <q-input
               v-model="createForm.password"
@@ -357,7 +372,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Notify } from 'quasar'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
@@ -417,13 +432,20 @@ const filteredUsers = computed(() => {
   )
 })
 
+const selectedVolunteer = computed(
+  () =>
+    store.volunteers.find((volunteer) => volunteer.id === createForm.value.volontarioId) ||
+    null
+)
+
 const volunteerOptions = computed(() => {
   const term = volunteerFilter.value.trim().toLowerCase()
   return store.volunteers
+    .filter((volunteer) => !volunteer.userId && !volunteer.user)
     .filter((volunteer) => {
       if (!term) return true
-      return [volunteer.nome, volunteer.email].some((value) =>
-        String(value || '').toLowerCase().includes(term)
+      return [volunteer.nome, volunteer.firstName, volunteer.cognome, volunteer.email].some(
+        (value) => String(value || '').toLowerCase().includes(term)
       )
     })
     .map((volunteer) => ({
@@ -431,6 +453,18 @@ const volunteerOptions = computed(() => {
       value: volunteer.id
     }))
 })
+
+watch(
+  () => createForm.value.volontarioId,
+  (id) => {
+    if (!id) return
+    const volunteer = store.volunteers.find((item) => item.id === id)
+    if (!volunteer) return
+    createForm.value.email = volunteer.email || ''
+    createForm.value.firstName = volunteer.firstName || ''
+    createForm.value.lastName = volunteer.cognome || ''
+  }
+)
 
 function levelColor(level) {
   return levelColors[level] || 'grey'

@@ -110,3 +110,33 @@ Atteso: `configured: true`, `sent: true`, record `inviata` in
 - Ripristinare la release precedente del frontend.
 - Riavviare Directus e nginx.
 - Non cancellare i dati o i log durante l'analisi.
+
+## Migrazione nome/cognome volontari
+
+La migrazione da `nome` completo a `nome` + `cognome` si applica con:
+
+```bash
+# 1. aggiornare il codice e aggiungere il campo
+git pull --ff-only
+docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.backend.yml restart directus
+
+# 2. creare il campo con bootstrap
+docker run --rm --network banco_internal -v /opt/banco:/app -w /app \
+  --env-file .env.prod -e DIRECTUS_URL=http://directus:8055 node:22-bookworm \
+  bash -lc "node scripts/bootstrap.mjs"
+
+# 3. caricare il CSV originale in /tmp/contatti_univoci_meeting.csv (0600)
+# 4. dry-run
+docker run --rm --network banco_internal -v /opt/banco:/app \
+  -v /tmp/contatti_univoci_meeting.csv:/data/volontari.csv:ro -w /app \
+  --env-file .env.prod -e DIRECTUS_URL=http://directus:8055 node:22-bookworm \
+  bash -lc "node scripts/migrate-volontari-nomi.mjs --file /data/volontari.csv"
+
+# 5. apply
+docker run --rm --network banco_internal -v /opt/banco:/app \
+  -v /tmp/contatti_univoci_meeting.csv:/data/volontari.csv:ro -w /app \
+  --env-file .env.prod -e DIRECTUS_URL=http://directus:8055 node:22-bookworm \
+  bash -lc "node scripts/migrate-volontari-nomi.mjs --file /data/volontari.csv --apply"
+```
+
+Verificare che non restino volontari senza cognome e poi distribuire il frontend.

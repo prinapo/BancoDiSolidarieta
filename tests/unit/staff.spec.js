@@ -252,6 +252,22 @@ describe('normalizzazione volontari, assegnazioni e utenti', () => {
     expect(mario.user.email).toBe('mario@example.org')
     expect(anna.email).toBe('')
     expect(anna.user).toBeNull()
+    expect(mario.firstName).toBe('Mario')
+    expect(mario.cognome).toBe('Rossi')
+    expect(mario.nome).toBe('Mario Rossi')
+  })
+
+  it('normalizza nome e cognome separati e costruisce il payload', () => {
+    const [volunteer] = normalizeVolunteers({
+      volunteers: [{ id: 'v3', nome: 'Lucia', cognome: 'Albertini', email: null }]
+    })
+    expect(volunteer.firstName).toBe('Lucia')
+    expect(volunteer.cognome).toBe('Albertini')
+    expect(volunteer.nome).toBe('Lucia Albertini')
+
+    expect(
+      buildVolunteerPayload({ nome: 'Lucia', cognome: 'Albertini', email: '' })
+    ).toMatchObject({ nome: 'Lucia', cognome: 'Albertini', email: null })
   })
 
   it('normalizza assegnazioni con famiglia e volontario', () => {
