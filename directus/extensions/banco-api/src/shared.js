@@ -7,6 +7,7 @@ import {
   parseDate,
   timeToMinutes,
 } from './time.js';
+import { readSettingsValues } from './mail-templates.js';
 
 export {
   addMinutes,
@@ -110,11 +111,18 @@ export async function readAll(context, schema, collection, query = {}) {
 export async function readSettings(context, schema) {
   const rows = await readAll(context, schema, 'impostazioni');
   const map = Object.fromEntries(rows.map((row) => [row.chiave, row.valore]));
-  const parsedDays = Number.parseInt(map.giorni_visibilita, 10);
+  const { values, templates } = readSettingsValues(map);
+  const parsedDays = Number.parseInt(values.giorni_visibilita, 10);
   return {
     visibilityDays: Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : DEFAULT_VISIBILITY_DAYS,
-    adminEmail: map.admin_email || 'admin@banco.local',
-    publicSlug: map.link_pubblico_slug || 'banco-demo',
+    adminEmail: values.admin_email || 'admin@banco.local',
+    publicSlug: values.link_pubblico_slug || 'banco-demo',
+    bankName: values.nome_banco || 'Banco di Solidarietà',
+    pickupLocation: values.luogo_ritiro || '',
+    icalTitle: values.ical_titolo,
+    icalDescription: values.ical_descrizione,
+    values,
+    emailTemplates: templates,
   };
 }
 
@@ -126,7 +134,7 @@ export function isEmailConfigured() {
   );
 }
 
-export async function notifyEmail(context, schema, { to, subject, body }) {
+export async function notifyEmail(context, schema, { to, subject, body, attachments = [] }) {
   if (!to) return false;
 
   const configured = isEmailConfigured();
@@ -139,7 +147,11 @@ export async function notifyEmail(context, schema, { to, subject, body }) {
         schema,
         accountability: { admin: true },
       });
-      await mailer.send({ to, subject, text: body });
+      const payload = { to, subject, text: body };
+      if (Array.isArray(attachments) && attachments.length) {
+        payload.attachments = attachments;
+      }
+      await mailer.send(payload);
       stato = 'inviata';
     } catch (error) {
       stato = 'errore';

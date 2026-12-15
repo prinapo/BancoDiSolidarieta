@@ -31,6 +31,9 @@ Tre livelli applicativi, calcolati lato server da ruolo e policy Directus:
   volontario sono riservati ad `admin`: eliminano l’utente Directus o
   l’anagrafica, mentre lo stato `sospeso` (on hold) resta modificabile da
   manager e admin.
+- La pagina **Impostazioni** e gli endpoint `/staff/settings` sono riservati ad
+  `admin`: modificano destinatari, impostazioni pubbliche e contenuti email.
+  Host, utente e password SMTP restano solo in `.env.prod`.
 - Il livello non viene mai deciso dal client: ruoli e policy sono letti a ogni
   richiesta autenticata.
 

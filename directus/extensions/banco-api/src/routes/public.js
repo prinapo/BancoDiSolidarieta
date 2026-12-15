@@ -29,6 +29,14 @@ import {
   volunteerContext,
   volunteerFullName,
 } from '../shared.js';
+import {
+  bookingFamilyNames,
+  bookingVariables,
+  buildBookingIcsAttachment,
+  buildEventIcsAttachment,
+  eventVariables,
+  renderNotification,
+} from '../notifications.js';
 
 export default function registerPublicRoutes(router, context, route) {
   // -------------------------------------------------- GET /public/slots
@@ -333,35 +341,78 @@ export default function registerPublicRoutes(router, context, route) {
       });
 
       const booking = await makeService(context, schema, 'prenotazioni').readOne(bookingId);
+      const famiglieLabel = selectedAssistiti
+        .map((item) => item.nome_referente)
+        .filter(Boolean)
+        .join(', ');
 
+      // Se la nuova prenotazione sostituisce una o più prenotazioni attive,
+      // invia prima la cancellazione con lo stesso UID dell'invito precedente.
+      if (activeForFamilies.length) {
+        const cancelAttachments = [];
+        for (const previous of activeForFamilies) {
+          const previousFamilies = await bookingFamilyNames(context, schema, previous);
+          const attachment = buildBookingIcsAttachment({
+            booking: previous,
+            settings,
+            families: previousFamilies,
+            volunteer,
+            method: 'CANCEL',
+          });
+          if (attachment) cancelAttachments.push(attachment);
+        }
+        const previous = activeForFamilies[0];
+        const previousFamilies = await bookingFamilyNames(context, schema, previous);
+        const cancelVars = bookingVariables({
+          booking: previous,
+          settings,
+          families: previousFamilies,
+          volunteer,
+        });
+        const cancelMessage = renderNotification(settings, 'prenotazione_annullata', cancelVars);
+        await notifyEmail(context, schema, {
+          to: email,
+          subject: cancelMessage.subject,
+          body: cancelMessage.body,
+          attachments: cancelAttachments,
+        });
+      }
+
+      const bookingVars = bookingVariables({
+        booking,
+        settings,
+        families: famiglieLabel,
+        volunteer,
+      });
+      const confirmation = renderNotification(settings, 'prenotazione_confermata', bookingVars);
+      const confirmationAttachment = buildBookingIcsAttachment({
+        booking,
+        settings,
+        families: famiglieLabel,
+        volunteer,
+        method: 'PUBLISH',
+      });
       await notifyEmail(context, schema, {
         to: email,
-        subject: 'Prenotazione confermata — Banco di Solidarietà',
-        body: [
-          `Ciao ${volunteerFullName(volunteer)},`,
-          '',
-          selectedAssistiti.length
-            ? `la prenotazione per ${selectedAssistiti.map((item) => item.nome_referente).filter(Boolean).join(', ') || 'la famiglia selezionata'} è confermata.`
-            : 'la prenotazione è confermata. La famiglia sarà associata al ritiro.',
-          `Data: ${dateLabel(date)} alle ${time}.`,
-          '',
-          'Per modificare o annullare la prenotazione riapri il link pubblico.',
-        ].join('\n'),
+        subject: confirmation.subject,
+        body: confirmation.body,
+        attachments: confirmationAttachment ? [confirmationAttachment] : [],
       });
 
       let adminNotified = false;
       if (createdVolunteer || !assistito) {
+        const adminVars = {
+          ...bookingVars,
+          email,
+          assistiti: selectedAssistiti.length
+            ? selectedAssistiti.map((item) => `${item.nome_referente} (${item.codice})`).join(', ')
+            : 'da associare',
+        };
+        const adminMessage = renderNotification(settings, 'nuovo_volontario_admin', adminVars);
         adminNotified = await notifyEmail(context, schema, {
           to: settings.adminEmail,
-          subject: 'Nuovo volontario da verificare',
-          body: [
-            `È stata inserita una prenotazione con una nuova email: ${email}.`,
-            `Volontario creato con stato "da_verificare".`,
-            `Assistiti: ${selectedAssistiti.length ? selectedAssistiti.map((item) => `${item.nome_referente} (${item.codice})`).join(', ') : 'da associare'}`,
-            `Data: ${date}.`,
-            '',
-            'Verificare il volontario in Directus.',
-          ].join('\n'),
+          subject: adminMessage.subject,
+          body: adminMessage.body,
         });
       }
 
@@ -431,10 +482,22 @@ export default function registerPublicRoutes(router, context, route) {
         note: `${booking.note ? `${booking.note}\n` : ''}Annullata dal link pubblico.`,
       });
 
+      const settings = await readSettings(context, schema);
+      const families = await bookingFamilyNames(context, schema, booking);
+      const cancelVars = bookingVariables({ booking, settings, families, volunteer });
+      const cancelMessage = renderNotification(settings, 'prenotazione_annullata', cancelVars);
+      const cancelAttachment = buildBookingIcsAttachment({
+        booking,
+        settings,
+        families,
+        volunteer,
+        method: 'CANCEL',
+      });
       await notifyEmail(context, schema, {
         to: email,
-        subject: 'Prenotazione annullata — Banco di Solidarietà',
-        body: `La prenotazione del ${dateLabel(booking.data)} alle ${normalizeTime(booking.ora_inizio)} è stata annullata.`,
+        subject: cancelMessage.subject,
+        body: cancelMessage.body,
+        attachments: cancelAttachment ? [cancelAttachment] : [],
       });
 
       res.json({
@@ -537,6 +600,23 @@ export default function registerPublicRoutes(router, context, route) {
         }),
       );
 
+      const settings = await readSettings(context, schema);
+      const eventVars = eventVariables({ event, settings, attendeeName: nome || '' });
+      const confirmation = renderNotification(settings, 'iscrizione_evento_confermata', eventVars);
+      const attachment = buildEventIcsAttachment({
+        event,
+        settings,
+        attendeeEmail: email,
+        attendeeName: nome || '',
+        method: 'PUBLISH',
+      });
+      await notifyEmail(context, schema, {
+        to: email,
+        subject: confirmation.subject,
+        body: confirmation.body,
+        attachments: attachment ? [attachment] : [],
+      });
+
       res.status(201).json({
         message: 'Iscrizione registrata.',
         event: { id: event.id, titolo: event.titolo },
@@ -559,10 +639,37 @@ export default function registerPublicRoutes(router, context, route) {
       const existing = await signups.readByQuery({
         filter: { evento: { _eq: eventId }, email: { _eq: email } },
         limit: 1,
-        fields: ['id'],
+        fields: ['id', 'nome'],
       });
       if (!existing.length) return sendError(res, 404, 'Iscrizione non trovata.');
       await signups.deleteOne(existing[0].id);
+
+      let event = null;
+      try {
+        event = await makeService(context, schema, 'eventi_calendario').readOne(eventId);
+      } catch {
+        event = null;
+      }
+      if (event) {
+        const settings = await readSettings(context, schema);
+        const attendeeName = existing[0].nome || '';
+        const eventVars = eventVariables({ event, settings, attendeeName });
+        const cancellation = renderNotification(settings, 'iscrizione_evento_annullata', eventVars);
+        const attachment = buildEventIcsAttachment({
+          event,
+          settings,
+          attendeeEmail: email,
+          attendeeName,
+          method: 'CANCEL',
+        });
+        await notifyEmail(context, schema, {
+          to: email,
+          subject: cancellation.subject,
+          body: cancellation.body,
+          attachments: attachment ? [attachment] : [],
+        });
+      }
+
       res.json({ message: 'Iscrizione annullata.' });
     }),
   );

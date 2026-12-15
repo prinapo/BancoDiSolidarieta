@@ -14,6 +14,10 @@ function patch(url, payload) {
   return api.patch(url, payload).then((response) => response.data)
 }
 
+function put(url, payload) {
+  return api.put(url, payload).then((response) => response.data)
+}
+
 function del(url) {
   return api.delete(url).then((response) => response.data)
 }
@@ -177,6 +181,18 @@ export function removeEventSignup(eventId, signupId) {
   return del(
     `${STAFF_BASE}/events/${encodeURIComponent(eventId)}/signups/${encodeURIComponent(signupId)}`
   )
+}
+
+export function getSettings() {
+  return get(`${STAFF_BASE}/settings`)
+}
+
+export function saveSettings(payload) {
+  return put(`${STAFF_BASE}/settings`, payload)
+}
+
+export function sendTestEmail(payload) {
+  return post(`${STAFF_BASE}/email/test`, payload)
 }
 
 export function sendEventMessage(eventId, message) {

@@ -1,5 +1,13 @@
 # Operazioni
 
+## Impostazioni app e email
+
+Le impostazioni generali, i contenuti delle email e l'invito calendario si
+gestiscono dall'app, pagina **Impostazioni** (solo admin). I valori sono salvati
+nella collezione Directus `impostazioni`; la configurazione SMTP resta in
+`.env.prod`. Usa “Invia email di prova” con l'opzione `.ics` per verificare
+casella e allegato.
+
 ## Backup
 
 ```bash

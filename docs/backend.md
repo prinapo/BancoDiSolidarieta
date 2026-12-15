@@ -247,6 +247,13 @@ Le email vengono inviate con `MailService` quando `EMAIL_TRANSPORT=smtp` e
 `EMAIL_FROM` sono configurati; altrimenti restano simulate. Ogni tentativo è
 registrato in `notifiche_email` con stato `simulata`, `inviata` o `errore`.
 
+Oggetti e corpi sono configurabili dalla pagina **Impostazioni** (collezione
+`impostazioni`, righe `email_<chiave>_oggetto` e `email_<chiave>_corpo`).
+Le email di conferma e annullamento di prenotazioni ed eventi allegano un
+invito iCalendar (`.ics`, `text/calendar`): la consegna dura 10 minuti, gli
+eventi usano la durata completa `ora_inizio`–`ora_fine`. La configurazione
+SMTP resta in `.env.prod`.
+
 ## Limiti noti del prototipo
 
 - Nessun invio email reale: solo log in `notifiche_email`.

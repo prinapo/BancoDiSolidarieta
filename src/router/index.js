@@ -9,6 +9,7 @@ import CalendarPage from 'src/pages/CalendarPage.vue'
 import StatsPage from 'src/pages/StatsPage.vue'
 import SecurityPage from 'src/pages/SecurityPage.vue'
 import SyncPage from 'src/pages/SyncPage.vue'
+import ImpostazioniPage from 'src/pages/ImpostazioniPage.vue'
 import ChangePasswordPage from 'src/pages/ChangePasswordPage.vue'
 import VolontariPage from 'src/pages/VolontariPage.vue'
 import UtentiPage from 'src/pages/UtentiPage.vue'
@@ -86,6 +87,12 @@ const routes = [
         name: 'users',
         component: UtentiPage,
         meta: { level: LEVEL.users }
+      },
+      {
+        path: 'impostazioni',
+        name: 'settings',
+        component: ImpostazioniPage,
+        meta: { level: LEVEL.settings }
       },
       {
         path: 'sicurezza',

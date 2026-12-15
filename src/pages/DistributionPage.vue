@@ -113,7 +113,7 @@
                   v-if="booking.volontario?.nome || booking.volontario?.email"
                   class="text-caption text-muted"
                 >
-                  Volontario: {{ booking.volontario?.nome || booking.volontario?.email }}
+                  Volontario: {{ booking.volontario?.nomeCompleto || booking.volontario?.nome || booking.volontario?.email }}
                 </span>
                 <q-space />
                 <q-btn flat dense round size="sm" icon="more_vert" aria-label="Altre azioni">
@@ -515,6 +515,7 @@ const filteredBookings = computed(() => {
       booking.assistito?.referente,
       booking.volontario?.email,
       booking.volontario?.nome,
+      booking.volontario?.cognome,
       booking.statusInfo?.label
     ].some((value) => String(value || '').toLowerCase().includes(term))
   })

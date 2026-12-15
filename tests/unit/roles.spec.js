@@ -38,6 +38,7 @@ describe('matrice di accesso alle rotte', () => {
     expect(requiredLevelForRoute('dashboard')).toBe('admin')
     expect(requiredLevelForRoute('volunteers')).toBe('manager')
     expect(requiredLevelForRoute('assistiti')).toBe('manager')
+    expect(requiredLevelForRoute('settings')).toBe('admin')
     expect(requiredLevelForRoute('users')).toBe('admin')
     expect(requiredLevelForRoute('sync')).toBe('admin')
     expect(requiredLevelForRoute('distribution')).toBe('manager')
@@ -102,6 +103,7 @@ describe('visibilità del menu', () => {
     expect(labels).toContain('Volontari')
     expect(labels).toContain('Prenotazioni')
     expect(labels).not.toContain('Utenti')
+    expect(labels).not.toContain('Impostazioni')
   })
 
   it('mostra all’admin tutte le voci, comprese le nuove pagine', () => {
@@ -113,6 +115,7 @@ describe('visibilità del menu', () => {
     expect(labels).toContain('Volontari')
     expect(labels).toContain('Assegnazioni')
     expect(labels).toContain('Utenti')
+    expect(labels).toContain('Impostazioni')
     expect(labels).toContain('Sync')
     expect(labels).toContain('Sicurezza')
   })

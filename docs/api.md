@@ -220,6 +220,9 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/users` | admin |
 | POST | `/banco-api/staff/users/:id/temp-password` | admin |
 | PATCH | `/banco-api/staff/users/:id/level` | admin |
+| GET | `/banco-api/staff/settings` | admin |
+| PUT | `/banco-api/staff/settings` | admin |
+| POST | `/banco-api/staff/email/test` | admin |
 | * | `/banco-api/staff/events*` | admin |
 | GET | `/banco-api/dev/sync/status` | admin (solo dev) |
 | POST | `/banco-api/dev/sync/download` | admin (solo dev) |
@@ -467,3 +470,39 @@ amministratore Directus attivo, incluso l'auto-degrado.
 - Le date sono `Europe/Rome`.
 - Gli slot sono da 3 minuti, massimo 3 prenotazioni (configurabile).
 - Fuori dagli orari di apertura il server risponde `409`.
+
+
+## Impostazioni ed email
+
+### `GET /api/banco-api/staff/settings` (admin)
+
+Restituisce valori correnti, template email e metadati per la pagina Impostazioni:
+
+```json
+{
+  "settings": {
+    "admin_email": "info@bdsgp2.org",
+    "giorni_visibilita": "10",
+    "nome_banco": "Banco di Solidarietà",
+    "luogo_ritiro": "Via Roma 1, Bologna",
+    "link_pubblico_slug": "banco-demo",
+    "ical_titolo": "Ritiro pacco — {{nome_banco}}",
+    "ical_descrizione": "Ritiro per {{famiglie}}"
+  },
+  "templates": {
+    "prenotazione_confermata": { "subject": "…", "body": "…" }
+  },
+  "schema": { "fields": [], "templates": [] }
+}
+```
+
+### `PUT /api/banco-api/staff/settings` (admin)
+
+Body: `{ "settings": { … }, "templates": { "<chiave>": { "subject": "…", "body": "…" } } }`.
+Valida email, numeri, slug e segnaposto ammessi (`{{nome_banco}}`, `{{famiglie}}`, …).
+Salva nella collezione `impostazioni`.
+
+### `POST /api/banco-api/staff/email/test` (admin)
+
+`{ "to": "info@bdsgp2.org", "include_ical": true }` invia un'email di prova;
+con `include_ical` allega un invito `.ics` di esempio.
