@@ -13,11 +13,11 @@
             round
             dense
             icon="refresh"
-            aria-label="Aggiorna prenotazioni"
-            :loading="store.distributionLoading"
-            @click="store.loadDistribution(date)"
+            aria-label="Ricarica prenotazioni e associazioni"
+            :loading="store.distributionLoading || reloadingAssociations"
+            @click="reloadAssociations"
           >
-            <q-tooltip>Aggiorna</q-tooltip>
+            <q-tooltip>Ricarica prenotazioni e associazioni</q-tooltip>
           </q-btn>
         </div>
         <q-toggle
@@ -157,28 +157,56 @@
             </div>
 
             <div v-if="isPending(booking)" class="booking-actions">
-              <q-btn
-                dense
-                no-caps
-                color="positive"
-                icon="check_circle"
-                label="Ritirato"
-                size="sm"
-                class="action-button"
-                :disable="Boolean(store.checkinLoadingId)"
-                @click="openConfirm(booking, 'consegnato')"
-              />
-              <q-btn
-                dense
-                no-caps
-                color="negative"
-                icon="person_off"
-                label="Non venuto"
-                size="sm"
-                class="action-button"
-                :disable="Boolean(store.checkinLoadingId)"
-                @click="openConfirm(booking, 'non_venuto')"
-              />
+              <template v-if="bookingHasFamily(booking)">
+                <q-btn
+                  dense
+                  no-caps
+                  color="positive"
+                  icon="check_circle"
+                  label="Ritirato"
+                  size="sm"
+                  class="action-button"
+                  :disable="Boolean(store.checkinLoadingId)"
+                  @click="openConfirm(booking, 'consegnato')"
+                />
+                <q-btn
+                  dense
+                  no-caps
+                  color="negative"
+                  icon="person_off"
+                  label="Non venuto"
+                  size="sm"
+                  class="action-button"
+                  :disable="Boolean(store.checkinLoadingId)"
+                  @click="openConfirm(booking, 'non_venuto')"
+                />
+              </template>
+              <template v-else>
+                <q-btn
+                  dense
+                  no-caps
+                  color="primary"
+                  icon="link"
+                  label="Associa"
+                  size="sm"
+                  class="action-button"
+                  :disable="Boolean(store.checkinLoadingId) || reloadingAssociations"
+                  @click="openAssociate(booking)"
+                />
+                <q-btn
+                  outline
+                  dense
+                  no-caps
+                  color="primary"
+                  icon="refresh"
+                  label="Aggiorna"
+                  size="sm"
+                  class="action-button"
+                  :loading="reloadingAssociations"
+                  :disable="Boolean(store.checkinLoadingId) || reloadingAssociations"
+                  @click="reloadAssociations"
+                />
+              </template>
             </div>
             <div v-else-if="booking.outcome === 'consegnato'" class="booking-actions">
               <q-btn
@@ -239,20 +267,6 @@
               <span v-if="famiglia.codice" class="text-caption text-muted"> · {{ famiglia.codice }}</span>
             </div>
           </div>
-          <q-select
-            v-else-if="!selectedBooking?.assistito?.id"
-            v-model="selectedAssistitoId"
-            :options="assistitoOptions"
-            option-label="label"
-            option-value="value"
-            emit-value
-            map-options
-            outlined
-            label="Famiglia da associare"
-            hint="Il volontario chiede la famiglia al ritiro"
-            :error="Boolean(checkinFormError)"
-            :error-message="checkinFormError"
-          />
           <div v-else class="text-body2 text-ink q-mb-md">
             Famiglia: <strong>{{ selectedBooking.assistito.codice }}</strong>
             <span v-if="selectedBooking.assistito.referente"> · {{ selectedBooking.assistito.referente }}</span>
@@ -456,7 +470,6 @@ const confirmOpen = ref(false)
 const selectedBooking = ref(null)
 const selectedAction = ref('consegnato')
 const motivo = ref('')
-const selectedAssistitoId = ref('')
 const ritiratoDa = ref('')
 const delegato = ref(false)
 const messageOpen = ref(false)
@@ -466,7 +479,7 @@ const cancelBookingOpen = ref(false)
 const cancelTarget = ref(null)
 const cancelBookingMessage = ref('')
 const cancellingBooking = ref(false)
-const checkinFormError = ref('')
+const reloadingAssociations = ref(false)
 const walkinOpen = ref(false)
 const walkinAssistitoId = ref('')
 const walkinRitiratoDa = ref('')
@@ -475,13 +488,6 @@ const walkinNote = ref('')
 const walkinSaving = ref(false)
 
 const counts = computed(() => store.distributionCounts)
-
-const assistitoOptions = computed(() =>
-  (store.assistiti || []).map((assistito) => ({
-    label: `${assistito.codice || '—'} — ${assistito.referente || 'Senza nome'}`,
-    value: assistito.id
-  }))
-)
 
 const walkinOptions = computed(() => {
   const bookedIds = new Set(
@@ -532,6 +538,30 @@ const emptyDescription = computed(() => {
   if (onlyPending.value) return 'Tutte le prenotazioni del giorno risultano già gestite.'
   return 'Per questa data non risultano prenotazioni.'
 })
+
+function bookingHasFamily(booking) {
+  return Boolean(booking?.assistito?.id || (booking?.famiglie || []).length)
+}
+
+function openAssociate(booking) {
+  if (!booking?.id) return
+  const query = {
+    booking: booking.id,
+    ritorno: `/distribuzione?date=${date.value}`
+  }
+  if (booking.volontario?.id) query.volontario = booking.volontario.id
+  router.push({ path: '/assegnazioni', query })
+}
+
+async function reloadAssociations() {
+  if (reloadingAssociations.value) return
+  reloadingAssociations.value = true
+  try {
+    await Promise.all([store.loadDistribution(date.value), store.loadAssistiti()])
+  } finally {
+    reloadingAssociations.value = false
+  }
+}
 
 function isPending(booking) {
   return !['consegnato', 'non_venuto', 'annullata', 'annullato'].includes(booking.outcome)
@@ -644,10 +674,8 @@ function openConfirm(booking, action) {
   selectedBooking.value = booking
   selectedAction.value = action
   motivo.value = ''
-  selectedAssistitoId.value = booking.assistito?.id || ''
   ritiratoDa.value = ''
   delegato.value = false
-  checkinFormError.value = ''
   confirmOpen.value = true
 }
 
@@ -660,8 +688,11 @@ function closeConfirm() {
 
 async function confirmCheckin() {
   if (!selectedBooking.value) return
-  if (selectedAction.value === 'consegnato' && !selectedAssistitoId.value) {
-    checkinFormError.value = 'Seleziona la famiglia prima di consegnare il pacco.'
+  if (!bookingHasFamily(selectedBooking.value)) {
+    Notify.create({
+      type: 'warning',
+      message: 'Associa una famiglia alla prenotazione prima di registrare l’esito.'
+    })
     return
   }
 
@@ -669,7 +700,7 @@ async function confirmCheckin() {
     bookingId: selectedBooking.value.id,
     esito: selectedAction.value,
     motivo: motivo.value.trim() || null,
-    assistitoId: selectedAssistitoId.value || null,
+    assistitoId: null,
     ritiratoDa: ritiratoDa.value.trim() || null,
     delegato: delegato.value
   })

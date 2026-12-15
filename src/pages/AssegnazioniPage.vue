@@ -18,6 +18,23 @@
         </template>
       </PageHeader>
 
+      <q-banner
+        v-if="isBookingMode"
+        class="bg-primary-soft text-primary-strong q-mb-md"
+        rounded
+      >
+        <template #avatar>
+          <q-icon name="link" aria-hidden="true" />
+        </template>
+        <div class="text-body2 text-weight-medium">
+          Associazione per una prenotazione in distribuzione
+          <span v-if="preselectedVolunteerLabel"> · {{ preselectedVolunteerLabel }}</span>
+        </div>
+        <div class="text-caption">
+          Scegli la famiglia e conferma: tornerai alla distribuzione con i dati aggiornati.
+        </div>
+      </q-banner>
+
       <q-card class="banco-card q-pa-md q-mb-md">
         <div class="text-subtitle1 text-primary text-weight-bold q-mb-sm">
           Nuova assegnazione
@@ -38,7 +55,7 @@
                 option-label="label"
                 option-value="value"
                 :loading="staffStore.assistitiLoading"
-                :disable="adminStore.savingAssignment"
+                :disable="isSavingAssignment"
                 @filter="filterFamilies"
               >
                 <template #prepend>
@@ -46,7 +63,7 @@
                 </template>
               </q-select>
             </div>
-            <div class="col-12 col-md-6">
+            <div v-if="!isBookingMode || preselectedVolunteerId" class="col-12 col-md-6">
               <q-select
                 v-model="form.volontarioId"
                 :options="volunteerOptions"
@@ -60,7 +77,7 @@
                 option-label="label"
                 option-value="value"
                 :loading="adminStore.volunteersLoading"
-                :disable="adminStore.savingAssignment"
+                :disable="isSavingAssignment || isBookingMode"
                 @filter="filterVolunteers"
               >
                 <template #prepend>
@@ -68,14 +85,24 @@
                 </template>
               </q-select>
             </div>
+            <div v-else class="col-12 col-md-6">
+              <q-input
+                model-value="Nessun volontario collegato alla prenotazione"
+                label="Volontario"
+                outlined
+                dense
+                readonly
+                disable
+              />
+            </div>
           </div>
 
           <q-banner
-            v-if="staffStore.assistitiError || adminStore.volunteersError"
+            v-if="staffStore.assistitiError || adminStore.volunteersError || staffStore.associationError"
             class="banco-error-banner q-mt-md"
             rounded
           >
-            {{ staffStore.assistitiError || adminStore.volunteersError }}
+            {{ staffStore.assistitiError || adminStore.volunteersError || staffStore.associationError }}
           </q-banner>
           <q-banner v-if="adminStore.assignmentError" class="banco-error-banner q-mt-md" rounded>
             {{ adminStore.assignmentError }}
@@ -87,10 +114,10 @@
               unelevated
               no-caps
               color="primary"
-              icon="add_link"
-              label="Aggiungi collegamento"
-              :loading="adminStore.savingAssignment"
-              :disable="!form.assistitoId || !form.volontarioId"
+              :icon="isBookingMode ? 'link' : 'add_link'"
+              :label="isBookingMode ? 'Associa famiglia' : 'Aggiungi collegamento'"
+              :loading="isSavingAssignment"
+              :disable="!canSubmit || isSavingAssignment"
             />
           </div>
         </q-form>
@@ -200,7 +227,7 @@
           </div>
         </q-card-section>
         <q-card-actions align="right" class="q-pa-md">
-          <q-btn flat no-caps label="Annulla" :disable="adminStore.savingAssignment" @click="removeOpen = false" />
+          <q-btn flat no-caps label="Annulla" :disable="isSavingAssignment" @click="removeOpen = false" />
           <q-btn
             unelevated
             no-caps
@@ -219,13 +246,27 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { Notify } from 'quasar'
+import { useRoute, useRouter } from 'vue-router'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import { useAdminStore } from 'src/stores/admin'
 import { useStaffStore } from 'src/stores/staff'
 
+const route = useRoute()
+const router = useRouter()
 const adminStore = useAdminStore()
 const staffStore = useStaffStore()
+
+const bookingId = computed(() => String(route.query.booking || '').trim())
+const isBookingMode = computed(() => Boolean(bookingId.value))
+const preselectedVolunteerId = computed(() => String(route.query.volontario || '').trim())
+const returnPath = computed(() => {
+  const raw = String(route.query.ritorno || '')
+  return raw.startsWith('/distribuzione') ? raw : '/distribuzione'
+})
+const isSavingAssignment = computed(
+  () => adminStore.savingAssignment || staffStore.associatingBooking
+)
 
 const form = ref({ assistitoId: '', volontarioId: '' })
 const familyFilter = ref('')
@@ -266,6 +307,17 @@ const volunteerOptions = computed(() => {
     }))
 })
 
+const preselectedVolunteerLabel = computed(() => {
+  const volunteer = adminStore.volunteers.find(
+    (item) => item.id === preselectedVolunteerId.value
+  )
+  return volunteer ? [volunteer.nome, volunteer.email].filter(Boolean).join(' · ') : ''
+})
+
+const canSubmit = computed(() =>
+  Boolean(form.value.assistitoId && (isBookingMode.value || form.value.volontarioId))
+)
+
 const filteredAssignments = computed(() => {
   const term = search.value.trim().toLowerCase()
   if (!term) return adminStore.assignments
@@ -298,6 +350,19 @@ async function refresh() {
 }
 
 async function submitAssignment() {
+  if (isBookingMode.value) {
+    staffStore.clearAssociationError()
+    if (!form.value.assistitoId) return
+    const ok = await staffStore.associateBookingFamily({
+      bookingId: bookingId.value,
+      assistitoId: form.value.assistitoId
+    })
+    if (!ok) return
+    Notify.create({ type: 'positive', message: 'Famiglia associata alla prenotazione.' })
+    await router.push(returnPath.value)
+    return
+  }
+
   const created = await adminStore.addAssignment(form.value)
   if (!created) return
   form.value = { assistitoId: '', volontarioId: '' }
@@ -321,7 +386,15 @@ async function confirmRemove() {
   Notify.create({ type: 'positive', message: 'Assegnazione rimossa.' })
 }
 
-onMounted(refresh)
+onMounted(async () => {
+  await refresh()
+  if (preselectedVolunteerId.value) {
+    const exists = adminStore.volunteers.some(
+      (volunteer) => volunteer.id === preselectedVolunteerId.value
+    )
+    if (exists) form.value.volontarioId = preselectedVolunteerId.value
+  }
+})
 </script>
 
 <style scoped>

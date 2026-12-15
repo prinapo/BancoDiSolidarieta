@@ -178,7 +178,7 @@ Regole applicate:
 - email sconosciuta → volontario `da_verificare` + notifica simulata all'admin;
 - assistito non attivo → `409`;
 - per un volontario noto con assegnazioni, l'assistito deve essere assegnato se il codice è indicato;
-- senza codice famiglia la prenotazione nasce `da_associare` e può essere associata al check-in;
+- senza codice famiglia la prenotazione nasce `da_associare` e va associata dalla Distribuzione prima del check-in;
 - il check-in può registrare `ritirato_da` e `delegato`.
 
 ### Staff
@@ -195,6 +195,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo
 | POST | `/banco-api/staff/checkin` | manager |
 | POST | `/banco-api/staff/checkin/undo` | manager |
 | POST | `/banco-api/staff/walkin` | manager |
+| POST | `/banco-api/staff/bookings/:id/associate` | manager |
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
 | GET | `/banco-api/staff/assistiti` | manager |

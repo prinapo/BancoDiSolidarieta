@@ -54,6 +54,12 @@ export function sendCheckinUndo({ bookingId }) {
   return post(`${STAFF_BASE}/checkin/undo`, { booking_id: bookingId })
 }
 
+export function associateBookingFamily(bookingId, assistitoId) {
+  return post(`${STAFF_BASE}/bookings/${encodeURIComponent(bookingId)}/associate`, {
+    assistito_id: assistitoId
+  })
+}
+
 export function sendCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato }) {
   return post(`${STAFF_BASE}/checkin`, {
     booking_id: bookingId,
