@@ -23,6 +23,12 @@ import {
   todayRome,
   volunteerFullName,
 } from '../shared.js';
+import {
+  bookingFamilyNames,
+  bookingVariables,
+  buildBookingIcsAttachment,
+  renderNotification,
+} from '../notifications.js';
 
 export default function registerStaffBookingRoutes(router, context, route) {
   // ------------------------------------------ GET /staff/overview
@@ -355,24 +361,36 @@ export default function registerStaffBookingRoutes(router, context, route) {
       });
 
       let email = null;
+      let volunteer = null;
       if (booking.volontario) {
         try {
-          const volunteer = await makeService(context, schema, 'volontari').readOne(booking.volontario, {
-            fields: ['email'],
+          volunteer = await makeService(context, schema, 'volontari').readOne(booking.volontario, {
+            fields: ['id', 'nome', 'cognome', 'email'],
           });
           email = volunteer?.email || null;
         } catch (error) {
           context.logger.warn(`[banco-api] email volontario non recuperata: ${error.message}`);
+          volunteer = null;
           email = null;
         }
       }
       if (email) {
+        const settings = await readSettings(context, schema);
+        const families = await bookingFamilyNames(context, schema, booking);
+        const variables = bookingVariables({ booking, settings, families, volunteer });
+        const rendered = renderNotification(settings, 'prenotazione_annullata', variables);
+        const attachment = buildBookingIcsAttachment({
+          booking,
+          settings,
+          families,
+          volunteer,
+          method: 'CANCEL',
+        });
         await notifyEmail(context, schema, {
           to: email,
-          subject: 'Prenotazione annullata — Banco di Solidarietà',
-          body:
-            message ||
-            `La prenotazione del ${dateLabel(booking.data)} alle ${normalizeTime(booking.ora_inizio)} è stata annullata.`,
+          subject: rendered.subject,
+          body: message || rendered.body,
+          attachments: attachment ? [attachment] : [],
         });
       }
 
@@ -400,22 +418,28 @@ export default function registerStaffBookingRoutes(router, context, route) {
       }
 
       let email = null;
+      let volunteer = null;
       if (booking.volontario) {
         try {
-          const volunteer = await makeService(context, schema, 'volontari').readOne(booking.volontario, {
-            fields: ['email'],
+          volunteer = await makeService(context, schema, 'volontari').readOne(booking.volontario, {
+            fields: ['id', 'nome', 'cognome', 'email'],
           });
           email = volunteer?.email || null;
         } catch (error) {
           context.logger.warn(`[banco-api] email volontario non recuperata: ${error.message}`);
+          volunteer = null;
           email = null;
         }
       }
       if (!email) return sendError(res, 409, 'Nessuna email associata alla prenotazione.');
 
+      const settings = await readSettings(context, schema);
+      const families = await bookingFamilyNames(context, schema, booking);
+      const variables = bookingVariables({ booking, settings, families, volunteer });
+      const rendered = renderNotification(settings, 'messaggio_prenotazione', variables);
       await notifyEmail(context, schema, {
         to: email,
-        subject: 'Messaggio dal Banco di Solidarietà',
+        subject: rendered.subject,
         body: message,
       });
       res.json({ message: 'Messaggio registrato.', email });

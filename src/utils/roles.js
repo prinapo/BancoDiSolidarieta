@@ -30,6 +30,7 @@ export const ROUTE_LEVELS = Object.freeze({
   volunteers: 'manager',
   users: 'admin',
   sync: 'admin',
+  settings: 'admin',
   distribution: 'manager',
   assignments: 'manager',
   security: 'volontario'
@@ -97,6 +98,13 @@ export const MENU_ITEMS = Object.freeze([
     to: '/utenti',
     label: 'Utenti',
     icon: 'manage_accounts',
+    level: 'admin'
+  },
+  {
+    name: 'settings',
+    to: '/impostazioni',
+    label: 'Impostazioni',
+    icon: 'settings',
     level: 'admin'
   },
   {

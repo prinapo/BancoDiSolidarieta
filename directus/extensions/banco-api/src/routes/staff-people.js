@@ -6,11 +6,13 @@ import {
   normalizeEmail,
   notifyEmail,
   readAll,
+  readSettings,
   requireLevel,
   resolveUserLevel,
   sendError,
   volunteerFullName,
 } from '../shared.js';
+import { buildSampleIcsAttachment } from '../notifications.js';
 
 const STATI_VOLONTARIO = ['attivo', 'da_verificare', 'sospeso'];
 const LIVELLI = ['volontario', 'manager', 'admin'];
@@ -209,7 +211,14 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       const to = normalizeEmail(req.body?.to);
       if (!EMAIL.test(to)) return sendError(res, 400, 'Email non valida.');
 
+      const includeIcal = Boolean(req.body?.include_ical);
       const configured = isEmailConfigured();
+      const attachments = [];
+      if (includeIcal) {
+        const settings = await readSettings(context, schema);
+        const attachment = buildSampleIcsAttachment(settings, to);
+        if (attachment) attachments.push(attachment);
+      }
       const sent = await notifyEmail(context, schema, {
         to,
         subject: 'Test email — Banco di Solidarietà',
@@ -218,16 +227,20 @@ export default function registerStaffPeopleRoutes(router, context, route) {
           '',
           'Se la ricevi, la configurazione SMTP è corretta.',
         ].join('\n'),
+        attachments,
       });
 
       res.json({
         configured,
         sent,
         simulated: !configured,
+        ical_attached: attachments.length > 0,
         message: !configured
           ? 'SMTP non configurato: email registrata come simulata.'
           : sent
-            ? 'Email di test inviata.'
+            ? includeIcal
+              ? 'Email di test con invito calendario inviata.'
+              : 'Email di test inviata.'
             : 'Invio fallito: controlla i log e la configurazione SMTP.',
       });
     }),

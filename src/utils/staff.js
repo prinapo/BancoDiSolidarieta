@@ -257,14 +257,30 @@ export function statusInfo(kind, status) {
 
 function normalizeVolontario(value) {
   if (!value) return null
-  if (typeof value === 'string') return { email: value }
+  if (typeof value === 'string') {
+    return { id: null, email: value, nome: '', firstName: '', cognome: '', nomeCompleto: '' }
+  }
+  const rawNome = text(value.nome, value.first_name)
+  const rawCognome = text(value.cognome, value.last_name)
+  let firstName = rawNome
+  let cognome = rawCognome
+  if (!cognome && firstName.includes(' ')) {
+    const parts = firstName.split(/\s+/)
+    cognome = parts.pop()
+    firstName = parts.join(' ')
+  }
+  const nomeCompleto = text(
+    value.nome_completo,
+    [firstName, cognome].filter(Boolean).join(' '),
+    rawNome
+  )
   return {
     id: value.id || null,
     email: text(value.email, value.mail, value.user_email),
-    nome: text(
-      value.nome,
-      [value.first_name, value.last_name].filter(Boolean).join(' ')
-    )
+    nome: nomeCompleto,
+    firstName,
+    cognome,
+    nomeCompleto
   }
 }
 

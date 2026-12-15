@@ -53,6 +53,38 @@ describe('normalizzazione dati staff', () => {
     expect(data.bookings[0].famiglie[1].referente).toBe('Bianchi')
   })
 
+  it('compone nome e cognome del volontario nella distribuzione', () => {
+    const data = normalizeDistribution({
+      date: '2026-12-15',
+      bookings: [
+        {
+          id: 'b1',
+          ora_inizio: '09:00',
+          stato: 'attiva',
+          assistito: { id: 'a1', codice: 'FAM-001', nome_referente: 'Famiglia Rossi' },
+          volontario: {
+            id: 'v1',
+            email: 'mario.rossi@example.org',
+            nome: 'Mario',
+            cognome: 'Rossi',
+            nome_completo: 'Mario Rossi'
+          }
+        },
+        {
+          id: 'b2',
+          ora_inizio: '09:03',
+          stato: 'attiva',
+          assistito: { id: 'a2', codice: 'FAM-002', nome_referente: 'Famiglia Bianchi' },
+          volontario: { id: 'v2', email: 'anna@example.org', nome: 'Anna Bianchi' }
+        }
+      ]
+    })
+    expect(data.bookings[0].volontario.nome).toBe('Mario Rossi')
+    expect(data.bookings[0].volontario.nomeCompleto).toBe('Mario Rossi')
+    expect(data.bookings[0].volontario.cognome).toBe('Rossi')
+    expect(data.bookings[1].volontario.nome).toBe('Anna Bianchi')
+  })
+
   it('normalizza la panoramica anche se racchiusa in data', () => {
     const overview = normalizeOverview({
       data: {

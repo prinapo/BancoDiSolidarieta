@@ -5,10 +5,12 @@ import {
   normalizeTime,
   notifyEmail,
   readAll,
+  readSettings,
   requireLevel,
   sendError,
   todayRome,
 } from '../shared.js';
+import { renderNotification } from '../notifications.js';
 import {
   eventColorFor,
   findEventOverlap,
@@ -273,6 +275,10 @@ export default function registerStaffEventRoutes(router, context, route) {
       if (!isUuid(id)) return sendError(res, 400, 'event_id non valido.');
       if (!message) return sendError(res, 400, 'Il messaggio è obbligatorio.');
 
+      const settings = await readSettings(context, schema);
+      const rendered = renderNotification(settings, 'messaggio_evento', {
+        nome_banco: settings.bankName,
+      });
       const signups = await readAll(context, schema, 'iscrizioni_eventi', {
         filter: { evento: { _eq: id } },
       });
@@ -280,7 +286,7 @@ export default function registerStaffEventRoutes(router, context, route) {
       for (const signup of signups) {
         const ok = await notifyEmail(context, schema, {
           to: signup.email,
-          subject: 'Messaggio dal Banco di Solidarietà',
+          subject: rendered.subject,
           body: message,
         });
         if (ok) sent += 1;
