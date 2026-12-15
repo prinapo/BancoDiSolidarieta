@@ -1,6 +1,6 @@
 {
   "name": "bancodisolidarieta",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "private": true,
   "type": "module",
   "description": "BancoDiSolidarieta — gestione assistiti, volontari, distribuzioni e prenotazioni",

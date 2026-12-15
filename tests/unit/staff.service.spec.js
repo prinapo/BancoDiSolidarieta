@@ -5,7 +5,6 @@ vi.mock('src/services/api', () => ({
     get: vi.fn(() => Promise.resolve({ data: { data: [] } })),
     post: vi.fn(() => Promise.resolve({ data: {} })),
     patch: vi.fn(() => Promise.resolve({ data: {} })),
-    put: vi.fn(() => Promise.resolve({ data: {} })),
     delete: vi.fn(() => Promise.resolve({ data: {} }))
   }
 }))
@@ -32,7 +31,6 @@ describe('staff.service endpoint staff', () => {
     api.get.mockClear()
     api.post.mockClear()
     api.patch.mockClear()
-    api.put.mockClear()
     api.delete.mockClear()
   })
 
@@ -89,7 +87,7 @@ describe('staff.service endpoint staff', () => {
 
     const payload = { settings: { admin_email: 'info@example.org' }, templates: {} }
     await saveSettings(payload)
-    expect(api.put).toHaveBeenCalledWith('/banco-api/staff/settings', payload)
+    expect(api.patch).toHaveBeenCalledWith('/banco-api/staff/settings', payload)
 
     await sendTestEmail({ to: 'info@example.org', include_ical: true })
     expect(api.post).toHaveBeenCalledWith('/banco-api/staff/email/test', {

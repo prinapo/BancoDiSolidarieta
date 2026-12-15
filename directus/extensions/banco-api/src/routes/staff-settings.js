@@ -145,8 +145,8 @@ export default function registerStaffSettingsRoutes(router, context, route) {
     }),
   );
 
-  // ------------------------------------------ PUT /staff/settings
-  router.put(
+  // ------------------------------------------ PATCH /staff/settings
+  router.patch(
     '/staff/settings',
     route(async (req, res) => {
       if (!requireLevel(req, res, 'admin')) return;
