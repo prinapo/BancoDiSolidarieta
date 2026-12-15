@@ -305,7 +305,11 @@ assegnazioni volontario ↔ famiglia mancanti. Accetta anche il vecchio
 ```
 
 Senza una famiglia associata il check-in è rifiutato con `409` sia per
-`consegnato` sia per `non_venuto`.
+`consegnato` sia per `non_venuto`. Con più famiglie sulla prenotazione,
+`assistito_id` registra il check-in solo per quella famiglia; senza
+`assistito_id` vengono registrate tutte. Lo stato della prenotazione rimane
+`attiva` finché qualche famiglia è senza esito, poi diventa `ritirata` (almeno
+una consegnata) o `non_ritirata`.
 
 La distribuzione espone `walkin: true` per le prenotazioni tecniche create con
 una consegna senza prenotazione.
@@ -325,8 +329,11 @@ una consegna senza prenotazione.
 ### `POST /api/banco-api/staff/checkin/undo`
 
 ```json
-{ "booking_id": "uuid" }
+{ "booking_id": "uuid", "assistito_id": "uuid" }
 ```
+
+`assistito_id` è opzionale: se presente annulla solo la consegna di quella
+famiglia e ricalcola lo stato della prenotazione.
 
 Per una prenotazione normale elimina la consegna e riporta la prenotazione ad
 `attiva` (o `da_associare`). Per una consegna senza prenotazione elimina anche

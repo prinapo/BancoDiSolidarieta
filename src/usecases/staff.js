@@ -73,9 +73,9 @@ export async function registerWalkin({ assistitoId, date, ritiratoDa, delegato, 
   })
 }
 
-export async function undoCheckin(bookingId) {
+export async function undoCheckin(bookingId, assistitoId = null) {
   if (!bookingId) throw new Error('Prenotazione non valida.')
-  await staffService.sendCheckinUndo({ bookingId })
+  await staffService.sendCheckinUndo({ bookingId, assistitoId })
 }
 
 export async function loadAssistiti() {

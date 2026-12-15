@@ -88,59 +88,59 @@
       </div>
 
       <EmptyState
-        v-else-if="!filteredBookings.length"
+        v-else-if="!filteredRows.length"
         :title="emptyTitle"
         :description="emptyDescription"
         icon="event_busy"
       />
 
       <div v-else class="column q-gutter-sm">
-        <q-card v-for="booking in filteredBookings" :key="booking.id" class="banco-card booking-card">
+        <q-card v-for="row in filteredRows" :key="row.key" class="banco-card booking-card">
           <q-card-section class="booking-row">
             <div class="booking-main">
               <div class="booking-title">
                 <span class="booking-time text-h6 text-primary text-weight-bold">
-                  {{ booking.time || '—' }}
+                  {{ row.booking.time || '—' }}
                 </span>
                 <span class="booking-family text-subtitle1 text-weight-bold text-ink">
-                  {{ booking.assistito?.referente || 'Famiglia da associare' }}
+                  {{ row.famiglia?.referente || 'Famiglia da associare' }}
                 </span>
               </div>
               <div class="booking-meta row items-center q-gutter-xs q-mt-xs">
-                <StatusBadge :status="booking.stato" />
-                <q-badge v-if="!booking.assistito?.id" color="warning" label="da associare" />
+                <StatusBadge :status="row.outcome || row.booking.stato" />
+                <q-badge v-if="!row.hasFamily" color="warning" label="da associare" />
                 <span
-                  v-if="booking.volontario?.nome || booking.volontario?.email"
+                  v-if="row.booking.volontario?.nome || row.booking.volontario?.email"
                   class="text-caption text-muted"
                 >
-                  Volontario: {{ booking.volontario?.nomeCompleto || booking.volontario?.nome || booking.volontario?.email }}
+                  Volontario: {{ row.booking.volontario?.nomeCompleto || row.booking.volontario?.nome || row.booking.volontario?.email }}
                 </span>
                 <q-space />
                 <q-btn flat dense round size="sm" icon="more_vert" aria-label="Altre azioni">
                   <q-menu>
                     <q-list>
                       <q-item
-                        v-if="isPending(booking) && bookingHasFamily(booking)"
+                        v-if="canModifyFamilies(row.booking)"
                         clickable
                         v-close-popup
-                        @click="openAssociate(booking)"
+                        @click="openAssociate(row.booking)"
                       >
                         <q-item-section avatar>
                           <q-icon name="edit_note" size="18px" />
                         </q-item-section>
                         <q-item-section>Modifica famiglie</q-item-section>
                       </q-item>
-                      <q-item clickable v-close-popup @click="openMessage(booking)">
+                      <q-item clickable v-close-popup @click="openMessage(row.booking)">
                         <q-item-section avatar>
                           <q-icon name="mail" size="18px" />
                         </q-item-section>
                         <q-item-section>Invia messaggio</q-item-section>
                       </q-item>
                       <q-item
-                        v-if="canCancelBooking(booking)"
+                        v-if="canCancelBooking(row.booking)"
                         clickable
                         v-close-popup
-                        @click="openCancelBooking(booking)"
+                        @click="openCancelBooking(row.booking)"
                       >
                         <q-item-section avatar>
                           <q-icon name="cancel" size="18px" />
@@ -151,24 +151,14 @@
                   </q-menu>
                 </q-btn>
               </div>
-              <div v-if="bookingFamilies(booking).length > 1" class="booking-families q-mt-xs">
-                <span class="text-caption text-muted">Famiglie:</span>
-                <q-badge
-                  v-for="famiglia in bookingFamilies(booking)"
-                  :key="famiglia.id"
-                  class="bg-primary-soft text-primary-strong"
-                >
-                  {{ famiglia.referente || 'Famiglia' }}
-                </q-badge>
-              </div>
-              <div v-if="booking.ritiratoDa" class="text-caption text-muted q-mt-xs">
-                Ritirato da: {{ booking.ritiratoDa }}
-                <q-badge v-if="booking.delegato" color="warning" label="delegato" class="q-ml-xs" />
+              <div v-if="row.consegna?.ritirato_da" class="text-caption text-muted q-mt-xs">
+                Ritirato da: {{ row.consegna.ritirato_da }}
+                <q-badge v-if="row.consegna.delegato" color="warning" label="delegato" class="q-ml-xs" />
               </div>
             </div>
 
-            <div v-if="isPending(booking)" class="booking-actions">
-              <template v-if="bookingHasFamily(booking)">
+            <div v-if="isRowPending(row)" class="booking-actions">
+              <template v-if="row.hasFamily">
                 <q-btn
                   dense
                   no-caps
@@ -178,7 +168,7 @@
                   size="sm"
                   class="action-button"
                   :disable="Boolean(store.checkinLoadingId)"
-                  @click="openConfirm(booking, 'consegnato')"
+                  @click="openConfirm(row, 'consegnato')"
                 />
                 <q-btn
                   dense
@@ -189,7 +179,7 @@
                   size="sm"
                   class="action-button"
                   :disable="Boolean(store.checkinLoadingId)"
-                  @click="openConfirm(booking, 'non_venuto')"
+                  @click="openConfirm(row, 'non_venuto')"
                 />
               </template>
               <template v-else>
@@ -202,7 +192,7 @@
                   size="sm"
                   class="action-button"
                   :disable="Boolean(store.checkinLoadingId) || reloadingAssociations"
-                  @click="openAssociate(booking)"
+                  @click="openAssociate(row.booking)"
                 />
                 <q-btn
                   outline
@@ -219,7 +209,7 @@
                 />
               </template>
             </div>
-            <div v-else-if="booking.outcome === 'consegnato'" class="booking-actions">
+            <div v-else-if="row.outcome === 'consegnato'" class="booking-actions">
               <q-btn
                 outline
                 dense
@@ -229,9 +219,9 @@
                 label="Annulla"
                 size="sm"
                 class="action-button"
-                :loading="store.checkinLoadingId === booking.id"
+                :loading="store.checkinLoadingId === row.booking.id"
                 :disable="Boolean(store.checkinLoadingId)"
-                @click="confirmUndo(booking)"
+                @click="confirmUndo(row)"
               />
             </div>
           </q-card-section>
@@ -258,29 +248,17 @@
             {{ selectedAction === 'consegnato' ? 'Conferma consegna' : 'Conferma mancata presenza' }}
           </div>
           <div class="text-body2 text-muted q-mt-xs">
-            {{ selectedBooking?.assistito?.codice || 'Assistito' }}
-            <span v-if="selectedBooking?.assistito?.referente">
-              · {{ selectedBooking.assistito.referente }}
-            </span>
+            {{ selectedFamiglia?.referente || 'Famiglia' }}
+            <span v-if="selectedFamiglia?.codice"> · {{ selectedFamiglia.codice }}</span>
             <span v-if="selectedBooking?.time"> · ore {{ selectedBooking.time }}</span>
           </div>
         </q-card-section>
 
         <q-card-section v-if="selectedAction === 'consegnato'" class="q-pt-none">
-          <div v-if="selectedBooking?.famiglie?.length > 1" class="q-mb-md">
-            <div class="text-caption text-muted q-mb-xs">Famiglie da consegnare</div>
-            <div
-              v-for="famiglia in selectedBooking.famiglie"
-              :key="famiglia.id"
-              class="text-body2 text-ink"
-            >
-              {{ famiglia.referente || 'Famiglia' }}
-              <span v-if="famiglia.codice" class="text-caption text-muted"> · {{ famiglia.codice }}</span>
-            </div>
-          </div>
-          <div v-else class="text-body2 text-ink q-mb-md">
-            Famiglia: <strong>{{ selectedBooking.assistito.codice }}</strong>
-            <span v-if="selectedBooking.assistito.referente"> · {{ selectedBooking.assistito.referente }}</span>
+          <div class="text-body2 text-ink q-mb-md">
+            Famiglia:
+            <strong>{{ selectedFamiglia?.referente || 'Famiglia' }}</strong>
+            <span v-if="selectedFamiglia?.codice"> · {{ selectedFamiglia.codice }}</span>
           </div>
 
           <q-input
@@ -447,6 +425,7 @@ import MessageDialog from 'src/components/Staff/MessageDialog.vue'
 import DateField from 'src/components/Common/DateField.vue'
 import { useStaffStore } from 'src/stores/staff'
 import { todayISO } from 'src/utils/format'
+import { distributionCountsFromRows, distributionRows } from 'src/utils/staff'
 
 const DISTRIBUTION_DATE_KEY = 'banco_distribution_date'
 const route = useRoute()
@@ -479,6 +458,7 @@ const onlyPending = ref(false)
 const dateFieldLabel = computed(() => (date.value === todayISO() ? 'Oggi' : 'Data'))
 const confirmOpen = ref(false)
 const selectedBooking = ref(null)
+const selectedFamiglia = ref(null)
 const selectedAction = ref('consegnato')
 const motivo = ref('')
 const ritiratoDa = ref('')
@@ -498,12 +478,13 @@ const walkinDelegato = ref(false)
 const walkinNote = ref('')
 const walkinSaving = ref(false)
 
-const counts = computed(() => store.distributionCounts)
+const allRows = computed(() => distributionRows(store.distribution.bookings || []))
+const counts = computed(() => distributionCountsFromRows(allRows.value))
 
 const walkinOptions = computed(() => {
   const bookedIds = new Set(
     (store.distribution.bookings || [])
-      .map((booking) => booking.assistito?.id)
+      .flatMap((booking) => bookingFamilies(booking).map((famiglia) => famiglia.id))
       .filter(Boolean)
   )
   return (store.assistiti || [])
@@ -520,20 +501,23 @@ function bookingFamilies(booking) {
   return booking?.assistito?.id ? [booking.assistito] : []
 }
 
-const filteredBookings = computed(() => {
-  const bookings = store.distribution.bookings || []
+const filteredRows = computed(() => {
+  const rows = allRows.value
   const term = search.value.trim().toLowerCase()
-  return bookings.filter((booking) => {
-    if (onlyPending.value && !isPending(booking)) return false
+  return rows.filter((row) => {
+    if (onlyPending.value && !isRowPending(row)) return false
     if (!term) return true
     return [
-      booking.time,
-      booking.assistito?.codice,
-      booking.assistito?.referente,
-      booking.volontario?.email,
-      booking.volontario?.nome,
-      booking.volontario?.cognome,
-      booking.statusInfo?.label
+      row.booking.time,
+      row.famiglia?.codice,
+      row.famiglia?.referente,
+      row.booking.assistito?.codice,
+      row.booking.assistito?.referente,
+      row.booking.volontario?.email,
+      row.booking.volontario?.nome,
+      row.booking.volontario?.cognome,
+      row.statusInfo?.label,
+      row.booking.statusInfo?.label
     ].some((value) => String(value || '').toLowerCase().includes(term))
   })
 })
@@ -576,18 +560,24 @@ async function reloadAssociations() {
   }
 }
 
-function isPending(booking) {
-  return !['consegnato', 'non_venuto', 'annullata', 'annullato'].includes(booking.outcome)
+function isRowPending(row) {
+  return !row?.outcome
 }
 
+function canModifyFamilies(booking) {
+  if (!bookingHasFamily(booking)) return false
+  if (!['attiva', 'da_associare'].includes(booking.stato)) return false
+  return !bookingFamilies(booking).some((famiglia) => famiglia.consegna)
+}
 
-function confirmUndo(booking) {
-  const target = booking.assistito?.referente || 'questa famiglia'
+function confirmUndo(row) {
+  const booking = row.booking
+  const target = row.famiglia?.referente || 'questa famiglia'
   Dialog.create({
     title: booking.walkin ? 'Annullare la consegna?' : 'Annullare il check-in?',
     message: booking.walkin
       ? `La consegna di ${target} verrà annullata e la famiglia tornerà non prenotata.`
-      : `La consegna di ${target} verrà annullata e la prenotazione tornerà in attesa.`,
+      : `La consegna di ${target} verrà annullata e la famiglia tornerà in attesa.`,
     cancel: true,
     persistent: true,
     ok: {
@@ -596,7 +586,7 @@ function confirmUndo(booking) {
       unelevated: true
     }
   }).onOk(async () => {
-    const success = await store.undoCheckin(booking.id)
+    const success = await store.undoCheckin(booking.id, row.famiglia?.id || null)
     if (!success) {
       Notify.create({
         type: 'negative',
@@ -612,7 +602,8 @@ function confirmUndo(booking) {
 }
 
 function canCancelBooking(booking) {
-  return ['attiva', 'da_associare'].includes(booking.stato)
+  if (!['attiva', 'da_associare'].includes(booking.stato)) return false
+  return !bookingFamilies(booking).some((famiglia) => famiglia.consegna)
 }
 
 const messageSubtitle = computed(() => {
@@ -682,9 +673,11 @@ async function confirmWalkin() {
   Notify.create({ type: 'positive', message: 'Consegna senza prenotazione registrata.' })
 }
 
-function openConfirm(booking, action) {
+function openConfirm(row, action) {
+  if (!row?.famiglia?.id) return
   store.clearCheckinError()
-  selectedBooking.value = booking
+  selectedBooking.value = row.booking
+  selectedFamiglia.value = row.famiglia
   selectedAction.value = action
   motivo.value = ''
   ritiratoDa.value = ''
@@ -696,24 +689,18 @@ function closeConfirm() {
   if (store.checkinLoadingId) return
   confirmOpen.value = false
   selectedBooking.value = null
+  selectedFamiglia.value = null
   store.clearCheckinError()
 }
 
 async function confirmCheckin() {
-  if (!selectedBooking.value) return
-  if (!bookingHasFamily(selectedBooking.value)) {
-    Notify.create({
-      type: 'warning',
-      message: 'Associa una famiglia alla prenotazione prima di registrare l’esito.'
-    })
-    return
-  }
+  if (!selectedBooking.value || !selectedFamiglia.value?.id) return
 
   const success = await store.checkin({
     bookingId: selectedBooking.value.id,
     esito: selectedAction.value,
     motivo: motivo.value.trim() || null,
-    assistitoId: null,
+    assistitoId: selectedFamiglia.value.id,
     ritiratoDa: ritiratoDa.value.trim() || null,
     delegato: delegato.value
   })
@@ -727,6 +714,7 @@ async function confirmCheckin() {
   })
   confirmOpen.value = false
   selectedBooking.value = null
+  selectedFamiglia.value = null
 }
 
 watch(date, (value) => {

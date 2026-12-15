@@ -8,6 +8,8 @@ import {
   normalizeAssistiti,
   normalizeAssistitoHistory,
   normalizeAssignments,
+  distributionCountsFromRows,
+  distributionRows,
   normalizeBooking,
   normalizeCalendar,
   normalizeDistribution,
@@ -51,6 +53,79 @@ describe('normalizzazione dati staff', () => {
     })
     expect(data.bookings[0].famiglie).toHaveLength(2)
     expect(data.bookings[0].famiglie[1].referente).toBe('Bianchi')
+  })
+
+  it('crea una riga per famiglia con esito indipendente e contatori per famiglia', () => {
+    const data = normalizeDistribution({
+      date: '2026-12-15',
+      bookings: [
+        {
+          id: 'b1',
+          ora_inizio: '19:21',
+          stato: 'attiva',
+          volontario: { id: 'v1', nome: 'Stefano', cognome: 'Vayno' },
+          assistito: { id: 'a1', codice: '96651', nome_referente: 'Baldin Sabina' },
+          famiglie: [
+            {
+              id: 'a1',
+              codice: '96651',
+              nome_referente: 'Baldin Sabina',
+              consegna: { id: 'c1', esito: 'consegnato', ritirato_da: 'Stefano' }
+            },
+            {
+              id: 'a2',
+              codice: '250530',
+              nome_referente: 'Petrillo Maria',
+              consegna: null
+            }
+          ]
+        }
+      ]
+    })
+    const rows = distributionRows(data.bookings)
+    expect(rows).toHaveLength(2)
+    expect(rows[0].famiglia.referente).toBe('Baldin Sabina')
+    expect(rows[0].outcome).toBe('consegnato')
+    expect(rows[0].consegna.ritirato_da).toBe('Stefano')
+    expect(rows[1].famiglia.referente).toBe('Petrillo Maria')
+    expect(rows[1].outcome).toBe('')
+    expect(distributionCountsFromRows(rows)).toEqual({
+      total: 2,
+      consegnati: 1,
+      nonVenuti: 0
+    })
+  })
+
+  it('conta non venuti e righe senza famiglia', () => {
+    const rows = distributionRows([
+      {
+        id: 'b2',
+        stato: 'da_associare',
+        assistito: null,
+        famiglie: [],
+        statusInfo: statusInfo('booking', 'da_associare')
+      },
+      {
+        id: 'b3',
+        stato: 'attiva',
+        assistito: { id: 'a3', codice: '1', nome_referente: 'Famiglia Uno' },
+        famiglie: [
+          {
+            id: 'a3',
+            codice: '1',
+            nome_referente: 'Famiglia Uno',
+            consegna: { id: 'c2', esito: 'non_venuto' }
+          }
+        ]
+      }
+    ])
+    expect(rows).toHaveLength(2)
+    expect(rows[0].hasFamily).toBe(false)
+    expect(distributionCountsFromRows(rows)).toEqual({
+      total: 2,
+      consegnati: 0,
+      nonVenuti: 1
+    })
   })
 
   it('compone nome e cognome del volontario nella distribuzione', () => {

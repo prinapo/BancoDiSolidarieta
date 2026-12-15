@@ -30,6 +30,17 @@ import {
   renderNotification,
 } from '../notifications.js';
 
+function computeBookingState(familyIds, deliveries, fallback = 'attiva') {
+  if (!familyIds.length) return fallback === 'da_associare' ? 'da_associare' : 'attiva';
+  const byFamily = new Map();
+  for (const item of deliveries || []) {
+    if (item?.assistito && item?.esito) byFamily.set(item.assistito, item.esito);
+  }
+  const results = familyIds.map((id) => byFamily.get(id)).filter(Boolean);
+  if (results.length < familyIds.length) return 'attiva';
+  return results.some((esito) => esito === 'consegnato') ? 'ritirata' : 'non_ritirata';
+}
+
 export default function registerStaffBookingRoutes(router, context, route) {
   // ------------------------------------------ GET /staff/overview
   router.get(
@@ -112,6 +123,16 @@ export default function registerStaffBookingRoutes(router, context, route) {
         assistito
           ? { id: assistito.id, codice: assistito.codice, nome_referente: assistito.nome_referente }
           : null;
+      const serializeConsegna = (item) =>
+        item
+          ? {
+              id: item.id,
+              esito: item.esito,
+              motivo: item.motivo,
+              ritirato_da: item.ritirato_da || null,
+              delegato: Boolean(item.delegato),
+            }
+          : null;
       const consegneByBooking = new Map();
       for (const item of consegne) {
         if (!item.prenotazione) continue;
@@ -126,10 +147,20 @@ export default function registerStaffBookingRoutes(router, context, route) {
           .map((booking) => {
             const assistito = assistitiById.get(booking.assistito);
             const volunteer = volontariById.get(booking.volontario);
-            const famiglie = bookingFamilyIds(booking)
-              .map((id) => familyOf(assistitiById.get(id)))
-              .filter(Boolean);
             const bookingDeliveries = consegneByBooking.get(booking.id) || [];
+            const deliveriesByFamily = new Map(
+              bookingDeliveries.map((item) => [item.assistito, item]),
+            );
+            const famiglie = bookingFamilyIds(booking)
+              .map((id) => {
+                const family = familyOf(assistitiById.get(id));
+                if (!family) return null;
+                return {
+                  ...family,
+                  consegna: serializeConsegna(deliveriesByFamily.get(id) || null),
+                };
+              })
+              .filter(Boolean);
             const consegna = bookingDeliveries[0] || null;
             return {
               id: booking.id,
@@ -146,14 +177,7 @@ export default function registerStaffBookingRoutes(router, context, route) {
                     nome_completo: volunteerFullName(volunteer),
                   }
                 : null,
-              consegna: consegna
-                ? {
-                    esito: consegna.esito,
-                    motivo: consegna.motivo,
-                    ritirato_da: consegna.ritirato_da || null,
-                    delegato: Boolean(consegna.delegato),
-                  }
-                : null,
+              consegna: serializeConsegna(consegna),
               stato: booking.stato,
               canale: booking.canale || null,
               // Consegna registrata dallo staff senza prenotazione preventiva.
@@ -194,8 +218,20 @@ export default function registerStaffBookingRoutes(router, context, route) {
       }
 
       const familyIds = bookingFamilyIds(booking);
+      if (!familyIds.length) {
+        return sendError(
+          res,
+          409,
+          'Associa una famiglia alla prenotazione prima di registrare l’esito.',
+        );
+      }
+
+      let targetIds = familyIds;
       if (assistitoId) {
         if (!isUuid(assistitoId)) return sendError(res, 400, 'assistito_id non valido.');
+        if (!familyIds.includes(assistitoId)) {
+          return sendError(res, 409, 'La famiglia non appartiene a questa prenotazione.');
+        }
         const assistiti = makeService(context, schema, 'assistiti');
         let assistito;
         try {
@@ -206,14 +242,7 @@ export default function registerStaffBookingRoutes(router, context, route) {
         if (assistito.stato !== 'attivo') {
           return sendError(res, 409, 'La famiglia non è attiva.');
         }
-        if (!familyIds.length) familyIds.push(assistito.id);
-      }
-      if (!familyIds.length) {
-        return sendError(
-          res,
-          409,
-          'Associa una famiglia alla prenotazione prima di registrare l’esito.',
-        );
+        targetIds = [assistitoId];
       }
 
       const consegne = makeService(context, schema, 'consegne');
@@ -221,11 +250,12 @@ export default function registerStaffBookingRoutes(router, context, route) {
         filter: { prenotazione: { _eq: bookingId } },
         fields: ['*'],
       });
-      if (existing.length >= familyIds.length) {
+      const existingForTarget = existing.filter((item) => targetIds.includes(item.assistito));
+      if (existingForTarget.length >= targetIds.length) {
         return res.json({
           message: 'Check-in già registrato.',
-          consegna: existing[0],
-          consegne: existing,
+          consegna: existingForTarget[0],
+          consegne: existingForTarget,
           booking: { id: booking.id, stato: booking.stato },
         });
       }
@@ -242,8 +272,8 @@ export default function registerStaffBookingRoutes(router, context, route) {
       }
 
       const created = [];
-      for (const familyId of familyIds) {
-        if (existing.some((item) => item.assistito === familyId)) continue;
+      for (const familyId of targetIds) {
+        if (existingForTarget.some((item) => item.assistito === familyId)) continue;
         created.push(
           await consegne.readOne(
             await consegne.createOne({
@@ -260,7 +290,9 @@ export default function registerStaffBookingRoutes(router, context, route) {
           ),
         );
       }
-      const newState = esito === 'consegnato' ? 'ritirata' : 'non_ritirata';
+
+      const allDeliveries = [...existing, ...created];
+      const newState = computeBookingState(familyIds, allDeliveries, 'attiva');
       await bookings.updateOne(booking.id, {
         stato: newState,
         ...(booking.assistito ? {} : { assistito: familyIds[0] || null }),
@@ -268,8 +300,8 @@ export default function registerStaffBookingRoutes(router, context, route) {
 
       res.status(201).json({
         message: esito === 'consegnato' ? 'Consegna registrata.' : 'Assenza registrata.',
-        consegna: created[0] || existing[0],
-        consegne: [...existing, ...created],
+        consegna: created[0] || existingForTarget[0],
+        consegne: allDeliveries,
         booking: { id: booking.id, stato: newState },
       });
     }),
@@ -397,7 +429,9 @@ export default function registerStaffBookingRoutes(router, context, route) {
       const userId = access.user;
       const schema = await context.getSchema();
       const bookingId = String(req.body?.booking_id ?? '').trim();
+      const assistitoId = String(req.body?.assistito_id ?? '').trim();
       if (!isUuid(bookingId)) return sendError(res, 400, 'booking_id non valido.');
+      if (assistitoId && !isUuid(assistitoId)) return sendError(res, 400, 'assistito_id non valido.');
 
       const bookings = makeService(context, schema, 'prenotazioni');
       let booking;
@@ -412,7 +446,10 @@ export default function registerStaffBookingRoutes(router, context, route) {
         filter: { prenotazione: { _eq: bookingId } },
         fields: ['*'],
       });
-      const deliveries = rows.filter((item) => item.esito === 'consegnato');
+      const deliveries = rows.filter(
+        (item) =>
+          item.esito === 'consegnato' && (!assistitoId || item.assistito === assistitoId),
+      );
       if (!deliveries.length) {
         return sendError(res, 409, 'Nessuna consegna da annullare.');
       }
@@ -434,10 +471,17 @@ export default function registerStaffBookingRoutes(router, context, route) {
         });
       }
 
+      const deletedIds = new Set(deliveries.map((item) => item.id));
       for (const item of deliveries) {
         await consegne.deleteOne(item.id);
       }
-      const previousState = booking.assistito ? 'attiva' : 'da_associare';
+      const remaining = rows.filter((item) => !deletedIds.has(item.id));
+      const familyIds = bookingFamilyIds(booking);
+      const previousState = computeBookingState(
+        familyIds,
+        remaining,
+        booking.assistito ? 'attiva' : 'da_associare',
+      );
       await bookings.updateOne(booking.id, {
         stato: previousState,
         note: `${booking.note ? `${booking.note}\n` : ''}Check-in annullato dallo staff.`,

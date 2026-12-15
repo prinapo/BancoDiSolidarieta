@@ -347,22 +347,46 @@ export function normalizeAssistito(item) {
   }
 }
 
+function normalizeFamilyBookingItem(family, bookingConsegna, mainId, fallbackStatus) {
+  const ref = normalizeAssistitoRef(family)
+  if (!ref) return null
+  const consegna = family?.consegna || (ref.id && ref.id === mainId ? bookingConsegna : null)
+  const esito = consegna?.esito || ''
+  const info = statusInfo('booking', esito || fallbackStatus)
+  return {
+    ...ref,
+    consegna: consegna || null,
+    outcome: esito || 'attesa',
+    statusInfo: info
+  }
+}
+
 export function normalizeBooking(item) {
   if (!item) return null
   const rawStatus = text(
+    item.stato,
     item.esito,
     item.consegna?.esito,
-    item.stato,
     item.status
   )
   const info = statusInfo('booking', rawStatus)
+  const assistito = normalizeAssistitoRef(item.assistito)
+  const bookingConsegna = item.consegna || null
+  const mainId = assistito?.id || (typeof item.assistito === 'string' ? item.assistito : null)
+  let famiglie = (Array.isArray(item.famiglie) ? item.famiglie : [])
+    .map((family) => normalizeFamilyBookingItem(family, bookingConsegna, mainId, rawStatus))
+    .filter(Boolean)
+  if (!famiglie.length && assistito) {
+    const fallback = normalizeFamilyBookingItem(assistito, bookingConsegna, mainId, rawStatus)
+    if (fallback) famiglie = [fallback]
+  }
   return {
     id: item.id || item.prenotazione_id || null,
     time: formatTime(
       item.time || item.ora || item.slot_inizio || item.slot?.time || item.turno?.ora_inizio
     ),
-    assistito: normalizeAssistitoRef(item.assistito),
-    famiglie: (item.famiglie || []).map(normalizeAssistitoRef).filter(Boolean),
+    assistito,
+    famiglie,
     volontario: normalizeVolontario(item.volontario || item.volunteer || item.email_volontario),
     stato: rawStatus,
     statusInfo: info,
@@ -376,6 +400,52 @@ export function normalizeBooking(item) {
     ritiratoDa: text(item.consegna?.ritirato_da, item.ritirato_da),
     delegato: Boolean(item.consegna?.delegato ?? item.delegato),
     note: text(item.note, item.motivo, item.consegna?.motivo)
+  }
+}
+
+export function distributionRows(bookings = []) {
+  const rows = []
+  for (const booking of bookings || []) {
+    if (!booking) continue
+    const families = Array.isArray(booking.famiglie) && booking.famiglie.length
+      ? booking.famiglie
+      : booking.assistito?.id
+        ? [booking.assistito]
+        : []
+    if (!families.length) {
+      rows.push({
+        key: `${booking.id}:none`,
+        booking,
+        famiglia: null,
+        consegna: booking.consegna || null,
+        outcome: booking.consegna?.esito || '',
+        statusInfo: booking.statusInfo,
+        hasFamily: false
+      })
+      continue
+    }
+    for (const famiglia of families) {
+      const consegna = famiglia.consegna || null
+      const outcome = consegna?.esito || ''
+      rows.push({
+        key: `${booking.id}:${famiglia.id}`,
+        booking,
+        famiglia,
+        consegna,
+        outcome,
+        statusInfo: outcome ? statusInfo('booking', outcome) : booking.statusInfo,
+        hasFamily: true
+      })
+    }
+  }
+  return rows
+}
+
+export function distributionCountsFromRows(rows = []) {
+  return {
+    total: rows.length,
+    consegnati: rows.filter((row) => row.outcome === 'consegnato').length,
+    nonVenuti: rows.filter((row) => row.outcome === 'non_venuto').length
   }
 }
 

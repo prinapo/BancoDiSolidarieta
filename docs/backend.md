@@ -233,9 +233,10 @@ L'admin può modificare l'anagrafica di un assistito con
 `PATCH /banco-api/staff/assistiti/:id`; il codice e il flag `ufficiale` restano
 non modificabili dall'app.
 
-Il check-in crea una `consegna`, aggiorna la prenotazione a `ritirata` o
-`non_ritirata` e, se ripetuto, restituisce la consegna già esistente senza
-duplicati.
+Il check-in crea una `consegna` per famiglia (una riga per famiglia in
+Distribuzione), aggiorna la prenotazione a `ritirata`/`non_ritirata` quando
+tutte le famiglie hanno un esito e, se ripetuto, restituisce la consegna già
+esistente senza duplicati.
 
 La consegna senza prenotazione (`POST /staff/walkin`) crea una prenotazione
 tecnica con `canale = staff`, `email_inserita = walk-in` e stato `ritirata`.

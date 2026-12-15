@@ -144,11 +144,11 @@ export const useStaffStore = defineStore('staff', {
       }
     },
 
-    async undoCheckin(bookingId) {
+    async undoCheckin(bookingId, assistitoId = null) {
       this.checkinLoadingId = bookingId
       this.checkinError = null
       try {
-        await undoCheckinUseCase(bookingId)
+        await undoCheckinUseCase(bookingId, assistitoId)
         await this.loadDistribution(this.distributionDate)
         return true
       } catch (error) {
