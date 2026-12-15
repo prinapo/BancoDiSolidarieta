@@ -50,8 +50,11 @@ export function createWalkin(payload) {
   return post(`${STAFF_BASE}/walkin`, payload)
 }
 
-export function sendCheckinUndo({ bookingId }) {
-  return post(`${STAFF_BASE}/checkin/undo`, { booking_id: bookingId })
+export function sendCheckinUndo({ bookingId, assistitoId = null }) {
+  return post(`${STAFF_BASE}/checkin/undo`, {
+    booking_id: bookingId,
+    assistito_id: assistitoId || null
+  })
 }
 
 export function associateBookingFamily(bookingId, assistitoIds) {

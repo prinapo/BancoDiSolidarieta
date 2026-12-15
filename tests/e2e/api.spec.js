@@ -274,6 +274,38 @@ test.describe('API banco-api', () => {
       expect(updated.booking.assistito.id).toBe(assistito.id)
       expect(updated.assignments).toHaveLength(2)
       expect(updated.assignments.every((item) => item.id)).toBe(true)
+
+      // Check-in indipendente della sola prima famiglia.
+      const firstCheckin = await request.post(`${API}/banco-api/staff/checkin`, {
+        headers: auth,
+        data: { booking_id: bookingId, esito: 'consegnato', assistito_id: assistito.id }
+      })
+      expect(firstCheckin.status()).toBe(201)
+      expect((await firstCheckin.json()).booking.stato).toBe('attiva')
+
+      const afterFirst = await request.get(
+        `${API}/banco-api/staff/distribution?date=${target.date}`,
+        { headers: auth }
+      )
+      const rows = (await afterFirst.json()).bookings.find((item) => item.id === bookingId)
+      expect(rows.famiglie.find((item) => item.id === assistito.id).consegna?.esito).toBe(
+        'consegnato'
+      )
+      expect(rows.famiglie.find((item) => item.id === secondAssistito.id).consegna).toBeNull()
+
+      // Undo della sola prima famiglia.
+      const undo = await request.post(`${API}/banco-api/staff/checkin/undo`, {
+        headers: auth,
+        data: { booking_id: bookingId, assistito_id: assistito.id }
+      })
+      expect(undo.status()).toBe(200)
+      const afterUndo = await request.get(
+        `${API}/banco-api/staff/distribution?date=${target.date}`,
+        { headers: auth }
+      )
+      const undone = (await afterUndo.json()).bookings.find((item) => item.id === bookingId)
+      expect(undone.famiglie.find((item) => item.id === assistito.id).consegna).toBeNull()
+      expect(undone.stato).toBe('attiva')
     } finally {
       // Cleanup: annulla la prenotazione, l'assegnazione creata e il volontario.
       await request.post(`${API}/banco-api/staff/bookings/${bookingId}/cancel`, {
