@@ -54,10 +54,11 @@ export async function registerCheckin({ bookingId, esito, motivo, assistitoId, r
   await staffService.sendCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato })
 }
 
-export async function associateBookingFamily({ bookingId, assistitoId }) {
+export async function associateBookingFamily({ bookingId, assistitoIds }) {
   if (!bookingId) throw new Error('Prenotazione non valida.')
-  if (!assistitoId) throw new Error('Seleziona la famiglia.')
-  await staffService.associateBookingFamily(bookingId, assistitoId)
+  const ids = Array.isArray(assistitoIds) ? assistitoIds.filter(Boolean) : []
+  if (!ids.length) throw new Error('Seleziona almeno una famiglia.')
+  await staffService.associateBookingFamily(bookingId, ids)
 }
 
 export async function registerWalkin({ assistitoId, date, ritiratoDa, delegato, note }) {

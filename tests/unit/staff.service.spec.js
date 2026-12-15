@@ -82,11 +82,11 @@ describe('staff.service endpoint staff', () => {
     expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions/eccezione-1')
   })
 
-  it('associa una famiglia a una prenotazione', async () => {
-    await associateBookingFamily('booking-1', 'assistito-1')
+  it('associa una o più famiglie a una prenotazione', async () => {
+    await associateBookingFamily('booking-1', ['assistito-1', 'assistito-2'])
     expect(api.post).toHaveBeenCalledWith(
       '/banco-api/staff/bookings/booking-1/associate',
-      { assistito_id: 'assistito-1' }
+      { assistito_ids: ['assistito-1', 'assistito-2'] }
     )
   })
 

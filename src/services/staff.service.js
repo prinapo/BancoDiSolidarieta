@@ -54,9 +54,10 @@ export function sendCheckinUndo({ bookingId }) {
   return post(`${STAFF_BASE}/checkin/undo`, { booking_id: bookingId })
 }
 
-export function associateBookingFamily(bookingId, assistitoId) {
+export function associateBookingFamily(bookingId, assistitoIds) {
+  const ids = Array.isArray(assistitoIds) ? assistitoIds : [assistitoIds]
   return post(`${STAFF_BASE}/bookings/${encodeURIComponent(bookingId)}/associate`, {
-    assistito_id: assistitoId
+    assistito_ids: ids
   })
 }
 
