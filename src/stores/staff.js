@@ -14,6 +14,7 @@ import {
   loadDistribution as loadDistributionUseCase,
   loadOverview as loadOverviewUseCase,
   loadStats as loadStatsUseCase,
+  associateBookingFamily as associateBookingFamilyUseCase,
   registerCheckin,
   registerWalkin,
   undoCheckin as undoCheckinUseCase,
@@ -74,7 +75,10 @@ export const useStaffStore = defineStore('staff', {
     statsError: null,
 
     checkinLoadingId: null,
-    checkinError: null
+    checkinError: null,
+
+    associatingBooking: false,
+    associationError: null
   }),
   getters: {
     distributionCounts: (state) => {
@@ -157,6 +161,31 @@ export const useStaffStore = defineStore('staff', {
 
     clearCheckinError() {
       this.checkinError = null
+    },
+
+    async associateBookingFamily({ bookingId, assistitoId }) {
+      this.associatingBooking = true
+      this.associationError = null
+      try {
+        await associateBookingFamilyUseCase({ bookingId, assistitoId })
+        await Promise.all([
+          this.loadDistribution(this.distributionDate),
+          this.loadAssistiti()
+        ])
+        return true
+      } catch (error) {
+        this.associationError = apiErrorMessage(
+          error,
+          'Impossibile associare la famiglia alla prenotazione.'
+        )
+        return false
+      } finally {
+        this.associatingBooking = false
+      }
+    },
+
+    clearAssociationError() {
+      this.associationError = null
     },
 
     async loadAssistiti() {

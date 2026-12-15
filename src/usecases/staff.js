@@ -54,6 +54,12 @@ export async function registerCheckin({ bookingId, esito, motivo, assistitoId, r
   await staffService.sendCheckin({ bookingId, esito, motivo, assistitoId, ritiratoDa, delegato })
 }
 
+export async function associateBookingFamily({ bookingId, assistitoId }) {
+  if (!bookingId) throw new Error('Prenotazione non valida.')
+  if (!assistitoId) throw new Error('Seleziona la famiglia.')
+  await staffService.associateBookingFamily(bookingId, assistitoId)
+}
+
 export async function registerWalkin({ assistitoId, date, ritiratoDa, delegato, note }) {
   if (!assistitoId) throw new Error('Seleziona la famiglia.')
   if (!date) throw new Error('Data non valida.')

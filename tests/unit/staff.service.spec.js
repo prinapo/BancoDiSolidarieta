@@ -11,6 +11,7 @@ vi.mock('src/services/api', () => ({
 
 import api from 'src/services/api'
 import {
+  associateBookingFamily,
   createApertura,
   createEccezione,
   deleteEccezione,
@@ -79,6 +80,14 @@ describe('staff.service endpoint staff', () => {
 
     await deleteEccezione('eccezione-1')
     expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions/eccezione-1')
+  })
+
+  it('associa una famiglia a una prenotazione', async () => {
+    await associateBookingFamily('booking-1', 'assistito-1')
+    expect(api.post).toHaveBeenCalledWith(
+      '/banco-api/staff/bookings/booking-1/associate',
+      { assistito_id: 'assistito-1' }
+    )
   })
 
   it('legge e salva le impostazioni e invia l’email di prova', async () => {

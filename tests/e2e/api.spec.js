@@ -202,6 +202,99 @@ test.describe('API banco-api', () => {
     pendingCleanup = null
   })
 
+  test('prenotazione da associare: check-in bloccato e associazione famiglia', async ({
+    request
+  }) => {
+    const token = await loginStaff(request)
+    const auth = { Authorization: `Bearer ${token}` }
+
+    const slotsResponse = await request.get(`${API}/banco-api/public/slots`)
+    expect(slotsResponse.status()).toBe(200)
+    const slots = await slotsResponse.json()
+    const target = firstAvailableSlot(slots)
+    expect(target, 'nessuno slot disponibile per il test').not.toBeNull()
+
+    const email = uniqueEmail('associate')
+    const createResponse = await request.post(`${API}/banco-api/public/bookings`, {
+      data: { email, date: target.date, time: target.time }
+    })
+    expect([200, 201]).toContain(createResponse.status())
+    const created = await createResponse.json()
+    const bookingId = created.booking.id
+    expect(created.booking.stato).toBe('da_associare')
+
+    const volunteerResponse = await request.get(`${API}/banco-api/staff/volunteers`, {
+      headers: auth,
+      params: { search: email }
+    })
+    expect(volunteerResponse.status()).toBe(200)
+    const volunteers = (await volunteerResponse.json()).volunteers || []
+    const volunteer = volunteers.find((item) => item.email === email)
+
+    const assistitiResponse = await request.get(`${API}/banco-api/staff/assistiti`, {
+      headers: auth
+    })
+    expect(assistitiResponse.status()).toBe(200)
+    const assistiti = ((await assistitiResponse.json()).assistiti || []).filter(
+      (item) => item.stato === 'attivo'
+    )
+    test.skip(!assistiti.length, 'Nessuna famiglia attiva per il test.')
+    const assistito = assistiti[0]
+
+    try {
+      // Senza famiglia il check-in è rifiutato per entrambi gli esiti.
+      for (const esito of ['consegnato', 'non_venuto']) {
+        const blocked = await request.post(`${API}/banco-api/staff/checkin`, {
+          headers: auth,
+          data: { booking_id: bookingId, esito }
+        })
+        expect(blocked.status()).toBe(409)
+      }
+
+      const associateResponse = await request.post(
+        `${API}/banco-api/staff/bookings/${bookingId}/associate`,
+        { headers: auth, data: { assistito_id: assistito.id } }
+      )
+      expect(associateResponse.status()).toBe(200)
+      const associated = await associateResponse.json()
+      expect(associated.booking.assistito.id).toBe(assistito.id)
+      expect(associated.booking.stato).toBe('attiva')
+      expect(associated.booking.famiglie).toHaveLength(1)
+      expect(associated.assignment?.id).toBeTruthy()
+      expect(associated.assignment.created).toBe(true)
+
+      // Una seconda associazione sulla stessa prenotazione è rifiutata.
+      const again = await request.post(
+        `${API}/banco-api/staff/bookings/${bookingId}/associate`,
+        { headers: auth, data: { assistito_id: assistito.id } }
+      )
+      expect(again.status()).toBe(409)
+    } finally {
+      // Cleanup: annulla la prenotazione, l'assegnazione creata e il volontario.
+      await request.post(`${API}/banco-api/staff/bookings/${bookingId}/cancel`, {
+        headers: auth,
+        data: {}
+      })
+      const assignmentsResponse = await request.get(`${API}/banco-api/staff/assignments`, {
+        headers: auth,
+        params: { search: email }
+      })
+      const assignments = (await assignmentsResponse.json()).assignments || []
+      for (const assignment of assignments) {
+        if (assignment.volontario?.email === email) {
+          await request.delete(`${API}/banco-api/staff/assignments/${assignment.id}`, {
+            headers: auth
+          })
+        }
+      }
+      if (volunteer) {
+        await request.delete(`${API}/banco-api/staff/volunteers/${volunteer.id}`, {
+          headers: auth
+        })
+      }
+    }
+  })
+
   test('eventi: iscrizione pubblica e lista partecipanti staff', async ({ request }) => {
     const eventsResponse = await request.get(`${API}/banco-api/public/events`)
     expect(eventsResponse.status()).toBe(200)

@@ -208,8 +208,12 @@ export default function registerStaffBookingRoutes(router, context, route) {
         }
         if (!familyIds.length) familyIds.push(assistito.id);
       }
-      if (esito === 'consegnato' && !familyIds.length) {
-        return sendError(res, 400, 'Seleziona la famiglia prima di segnare il pacco consegnato.');
+      if (!familyIds.length) {
+        return sendError(
+          res,
+          409,
+          'Associa una famiglia alla prenotazione prima di registrare l’esito.',
+        );
       }
 
       const consegne = makeService(context, schema, 'consegne');
@@ -267,6 +271,98 @@ export default function registerStaffBookingRoutes(router, context, route) {
         consegna: created[0] || existing[0],
         consegne: [...existing, ...created],
         booking: { id: booking.id, stato: newState },
+      });
+    }),
+  );
+
+  // ---------------------------------- POST /staff/bookings/:id/associate
+  router.post(
+    '/staff/bookings/:id/associate',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'manager')) return;
+      const schema = await context.getSchema();
+      const bookingId = String(req.params?.id || '').trim();
+      const assistitoId = String(req.body?.assistito_id || '').trim();
+      if (!isUuid(bookingId)) return sendError(res, 400, 'booking_id non valido.');
+      if (!isUuid(assistitoId)) return sendError(res, 400, 'assistito_id non valido.');
+
+      const bookings = makeService(context, schema, 'prenotazioni');
+      let booking;
+      try {
+        booking = await bookings.readOne(bookingId);
+      } catch {
+        return sendError(res, 404, 'Prenotazione non trovata.');
+      }
+      if (!['attiva', 'da_associare'].includes(booking.stato)) {
+        return sendError(res, 409, 'La prenotazione non è più modificabile.');
+      }
+      if (bookingFamilyIds(booking).length) {
+        return sendError(res, 409, 'La prenotazione ha già una famiglia associata.');
+      }
+
+      const assistiti = makeService(context, schema, 'assistiti');
+      let assistito;
+      try {
+        assistito = await assistiti.readOne(assistitoId);
+      } catch {
+        return sendError(res, 404, 'Famiglia non trovata.');
+      }
+      if (assistito.stato !== 'attivo') {
+        return sendError(res, 409, 'La famiglia non è attiva.');
+      }
+
+      let assignmentId = null;
+      let assignmentCreated = false;
+      await context.database.transaction(async (trx) => {
+        const txBookings = makeService(context, schema, 'prenotazioni', trx);
+        await txBookings.updateOne(booking.id, {
+          assistito: assistitoId,
+          famiglie: [assistitoId],
+          stato: 'attiva',
+        });
+
+        if (booking.volontario) {
+          const txAssignments = makeService(context, schema, 'assegnazioni', trx);
+          const existing = await txAssignments.readByQuery({
+            filter: {
+              volontario: { _eq: booking.volontario },
+              assistito: { _eq: assistitoId },
+            },
+            fields: ['id'],
+            limit: 1,
+          });
+          if (existing.length) {
+            assignmentId = existing[0].id;
+          } else {
+            assignmentId = await txAssignments.createOne({
+              volontario: booking.volontario,
+              assistito: assistitoId,
+              ruolo: null,
+            });
+            assignmentCreated = true;
+          }
+        }
+      });
+
+      res.json({
+        message: 'Famiglia associata alla prenotazione.',
+        booking: {
+          id: booking.id,
+          assistito: {
+            id: assistito.id,
+            codice: assistito.codice,
+            nome_referente: assistito.nome_referente,
+          },
+          famiglie: [
+            {
+              id: assistito.id,
+              codice: assistito.codice,
+              nome_referente: assistito.nome_referente,
+            },
+          ],
+          stato: 'attiva',
+        },
+        assignment: assignmentId ? { id: assignmentId, created: assignmentCreated } : null,
       });
     }),
   );

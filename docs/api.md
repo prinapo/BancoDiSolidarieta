@@ -196,6 +196,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/checkin` | manager |
 | POST | `/banco-api/staff/checkin/undo` | manager |
 | POST | `/banco-api/staff/walkin` | manager |
+| POST | `/banco-api/staff/bookings/:id/associate` | manager |
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
 | GET | `/banco-api/staff/assistiti` | manager |
@@ -274,6 +275,20 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 }
 ```
 
+### `POST /api/banco-api/staff/bookings/:id/associate`
+
+```json
+{ "assistito_id": "uuid" }
+```
+
+Associa una famiglia a una prenotazione senza famiglia (`da_associare`):
+imposta `assistito` e `famiglie`, porta lo stato ad `attiva` e crea
+l'assegnazione volontario ↔ famiglia se non esiste già.
+
+- `200 { message, booking, assignment }`;
+- `409` se la prenotazione ha già una famiglia, non è modificabile o la
+  famiglia non è attiva.
+
 ### `POST /api/banco-api/staff/checkin`
 
 ```json
@@ -286,6 +301,9 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
   "delegato": true
 }
 ```
+
+Senza una famiglia associata il check-in è rifiutato con `409` sia per
+`consegnato` sia per `non_venuto`.
 
 La distribuzione espone `walkin: true` per le prenotazioni tecniche create con
 una consegna senza prenotazione.
