@@ -14,10 +14,6 @@ function patch(url, payload) {
   return api.patch(url, payload).then((response) => response.data)
 }
 
-function put(url, payload) {
-  return api.put(url, payload).then((response) => response.data)
-}
-
 function del(url) {
   return api.delete(url).then((response) => response.data)
 }
@@ -188,7 +184,7 @@ export function getSettings() {
 }
 
 export function saveSettings(payload) {
-  return put(`${STAFF_BASE}/settings`, payload)
+  return patch(`${STAFF_BASE}/settings`, payload)
 }
 
 export function sendTestEmail(payload) {

@@ -221,7 +221,7 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/users/:id/temp-password` | admin |
 | PATCH | `/banco-api/staff/users/:id/level` | admin |
 | GET | `/banco-api/staff/settings` | admin |
-| PUT | `/banco-api/staff/settings` | admin |
+| PATCH | `/banco-api/staff/settings` | admin |
 | POST | `/banco-api/staff/email/test` | admin |
 | * | `/banco-api/staff/events*` | admin |
 | GET | `/banco-api/dev/sync/status` | admin (solo dev) |
@@ -496,7 +496,7 @@ Restituisce valori correnti, template email e metadati per la pagina Impostazion
 }
 ```
 
-### `PUT /api/banco-api/staff/settings` (admin)
+### `PATCH /api/banco-api/staff/settings` (admin)
 
 Body: `{ "settings": { … }, "templates": { "<chiave>": { "subject": "…", "body": "…" } } }`.
 Valida email, numeri, slug e segnaposto ammessi (`{{nome_banco}}`, `{{famiglie}}`, …).
