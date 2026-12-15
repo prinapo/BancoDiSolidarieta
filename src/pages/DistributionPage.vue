@@ -119,6 +119,17 @@
                 <q-btn flat dense round size="sm" icon="more_vert" aria-label="Altre azioni">
                   <q-menu>
                     <q-list>
+                      <q-item
+                        v-if="isPending(booking) && bookingHasFamily(booking)"
+                        clickable
+                        v-close-popup
+                        @click="openAssociate(booking)"
+                      >
+                        <q-item-section avatar>
+                          <q-icon name="edit_note" size="18px" />
+                        </q-item-section>
+                        <q-item-section>Modifica famiglie</q-item-section>
+                      </q-item>
                       <q-item clickable v-close-popup @click="openMessage(booking)">
                         <q-item-section avatar>
                           <q-icon name="mail" size="18px" />
@@ -140,10 +151,10 @@
                   </q-menu>
                 </q-btn>
               </div>
-              <div v-if="groupFamilies(booking).length" class="booking-families q-mt-xs">
-                <span class="text-caption text-muted">Gruppo:</span>
+              <div v-if="bookingFamilies(booking).length > 1" class="booking-families q-mt-xs">
+                <span class="text-caption text-muted">Famiglie:</span>
                 <q-badge
-                  v-for="famiglia in groupFamilies(booking)"
+                  v-for="famiglia in bookingFamilies(booking)"
                   :key="famiglia.id"
                   class="bg-primary-soft text-primary-strong"
                 >
@@ -503,10 +514,10 @@ const walkinOptions = computed(() => {
     }))
 })
 
-function groupFamilies(booking) {
-  return (booking.famiglie || []).filter(
-    (famiglia) => famiglia.id !== booking.assistito?.id
-  )
+function bookingFamilies(booking) {
+  const list = (booking?.famiglie || []).filter((famiglia) => famiglia?.id)
+  if (list.length) return list
+  return booking?.assistito?.id ? [booking.assistito] : []
 }
 
 const filteredBookings = computed(() => {
@@ -550,6 +561,8 @@ function openAssociate(booking) {
     ritorno: `/distribuzione?date=${date.value}`
   }
   if (booking.volontario?.id) query.volontario = booking.volontario.id
+  const ids = [...new Set(bookingFamilies(booking).map((famiglia) => famiglia.id).filter(Boolean))]
+  if (ids.length) query.famiglie = ids.join(',')
   router.push({ path: '/assegnazioni', query })
 }
 

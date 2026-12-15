@@ -278,16 +278,18 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 ### `POST /api/banco-api/staff/bookings/:id/associate`
 
 ```json
-{ "assistito_id": "uuid" }
+{ "assistito_ids": ["uuid", "uuid"] }
 ```
 
-Associa una famiglia a una prenotazione senza famiglia (`da_associare`):
-imposta `assistito` e `famiglie`, porta lo stato ad `attiva` e crea
-l'assegnazione volontario ↔ famiglia se non esiste già.
+Associa una o più famiglie a una prenotazione modificabile (`attiva` o
+`da_associare`, senza consegne registrate): imposta `assistito` (prima
+famiglia) e `famiglie` (tutte), porta lo stato ad `attiva` e crea le
+assegnazioni volontario ↔ famiglia mancanti. Accetta anche il vecchio
+`assistito_id` singolo.
 
-- `200 { message, booking, assignment }`;
-- `409` se la prenotazione ha già una famiglia, non è modificabile o la
-  famiglia non è attiva.
+- `200 { message, booking, assignment, assignments }`;
+- `409` se la prenotazione non è modificabile, ha già consegne o una famiglia
+  non è attiva.
 
 ### `POST /api/banco-api/staff/checkin`
 

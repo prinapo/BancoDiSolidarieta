@@ -238,8 +238,8 @@ test.describe('API banco-api', () => {
     const assistiti = ((await assistitiResponse.json()).assistiti || []).filter(
       (item) => item.stato === 'attivo'
     )
-    test.skip(!assistiti.length, 'Nessuna famiglia attiva per il test.')
-    const assistito = assistiti[0]
+    test.skip(assistiti.length < 2, 'Servono almeno due famiglie attive per il test.')
+    const [assistito, secondAssistito] = assistiti
 
     try {
       // Senza famiglia il check-in è rifiutato per entrambi gli esiti.
@@ -253,7 +253,7 @@ test.describe('API banco-api', () => {
 
       const associateResponse = await request.post(
         `${API}/banco-api/staff/bookings/${bookingId}/associate`,
-        { headers: auth, data: { assistito_id: assistito.id } }
+        { headers: auth, data: { assistito_ids: [assistito.id] } }
       )
       expect(associateResponse.status()).toBe(200)
       const associated = await associateResponse.json()
@@ -263,12 +263,17 @@ test.describe('API banco-api', () => {
       expect(associated.assignment?.id).toBeTruthy()
       expect(associated.assignment.created).toBe(true)
 
-      // Una seconda associazione sulla stessa prenotazione è rifiutata.
-      const again = await request.post(
+      // Modifica famiglie: aggiunge la seconda famiglia alla prenotazione.
+      const updatedResponse = await request.post(
         `${API}/banco-api/staff/bookings/${bookingId}/associate`,
-        { headers: auth, data: { assistito_id: assistito.id } }
+        { headers: auth, data: { assistito_ids: [assistito.id, secondAssistito.id] } }
       )
-      expect(again.status()).toBe(409)
+      expect(updatedResponse.status()).toBe(200)
+      const updated = await updatedResponse.json()
+      expect(updated.booking.famiglie).toHaveLength(2)
+      expect(updated.booking.assistito.id).toBe(assistito.id)
+      expect(updated.assignments).toHaveLength(2)
+      expect(updated.assignments.every((item) => item.id)).toBe(true)
     } finally {
       // Cleanup: annulla la prenotazione, l'assegnazione creata e il volontario.
       await request.post(`${API}/banco-api/staff/bookings/${bookingId}/cancel`, {

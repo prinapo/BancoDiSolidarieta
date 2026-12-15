@@ -31,7 +31,7 @@
           <span v-if="preselectedVolunteerLabel"> · {{ preselectedVolunteerLabel }}</span>
         </div>
         <div class="text-caption">
-          Scegli la famiglia e conferma: tornerai alla distribuzione con i dati aggiornati.
+          Scegli una o più famiglie e conferma: tornerai alla distribuzione con i dati aggiornati.
         </div>
       </q-banner>
 
@@ -43,6 +43,30 @@
           <div class="row q-col-gutter-md">
             <div class="col-12 col-md-6">
               <q-select
+                v-if="isBookingMode"
+                v-model="bookingFamilyIds"
+                :options="bookingFamilyOptions"
+                label="Famiglie"
+                outlined
+                dense
+                multiple
+                use-input
+                use-chips
+                emit-value
+                map-options
+                input-debounce="0"
+                option-label="label"
+                option-value="value"
+                :loading="staffStore.assistitiLoading"
+                :disable="isSavingAssignment"
+                @filter="filterFamilies"
+              >
+                <template #prepend>
+                  <q-icon name="groups" aria-hidden="true" />
+                </template>
+              </q-select>
+              <q-select
+                v-else
                 v-model="form.assistitoId"
                 :options="familyOptions"
                 label="Famiglia"
@@ -115,7 +139,7 @@
               no-caps
               color="primary"
               :icon="isBookingMode ? 'link' : 'add_link'"
-              :label="isBookingMode ? 'Associa famiglia' : 'Aggiungi collegamento'"
+              :label="isBookingMode ? 'Associa famiglie' : 'Aggiungi collegamento'"
               :loading="isSavingAssignment"
               :disable="!canSubmit || isSavingAssignment"
             />
@@ -269,16 +293,18 @@ const isSavingAssignment = computed(
 )
 
 const form = ref({ assistitoId: '', volontarioId: '' })
+const bookingFamilyIds = ref([])
 const familyFilter = ref('')
 const volunteerFilter = ref('')
 const search = ref('')
 const removeOpen = ref(false)
 const removeTarget = ref(null)
 
-const familyOptions = computed(() => {
+function buildFamilyOptions({ onlyActive = false } = {}) {
   const term = familyFilter.value.trim().toLowerCase()
   return staffStore.assistiti
     .filter((assistito) => {
+      if (onlyActive && assistito.stato && assistito.stato !== 'attivo') return false
       if (!term) return true
       return [assistito.referente, assistito.codice, assistito.telefono].some((value) =>
         String(value || '').toLowerCase().includes(term)
@@ -290,7 +316,10 @@ const familyOptions = computed(() => {
         .join(' · '),
       value: assistito.id
     }))
-})
+}
+
+const familyOptions = computed(() => buildFamilyOptions())
+const bookingFamilyOptions = computed(() => buildFamilyOptions({ onlyActive: true }))
 
 const volunteerOptions = computed(() => {
   const term = volunteerFilter.value.trim().toLowerCase()
@@ -315,7 +344,9 @@ const preselectedVolunteerLabel = computed(() => {
 })
 
 const canSubmit = computed(() =>
-  Boolean(form.value.assistitoId && (isBookingMode.value || form.value.volontarioId))
+  isBookingMode.value
+    ? bookingFamilyIds.value.length > 0
+    : Boolean(form.value.assistitoId && form.value.volontarioId)
 )
 
 const filteredAssignments = computed(() => {
@@ -352,13 +383,13 @@ async function refresh() {
 async function submitAssignment() {
   if (isBookingMode.value) {
     staffStore.clearAssociationError()
-    if (!form.value.assistitoId) return
+    if (!bookingFamilyIds.value.length) return
     const ok = await staffStore.associateBookingFamily({
       bookingId: bookingId.value,
-      assistitoId: form.value.assistitoId
+      assistitoIds: bookingFamilyIds.value
     })
     if (!ok) return
-    Notify.create({ type: 'positive', message: 'Famiglia associata alla prenotazione.' })
+    Notify.create({ type: 'positive', message: 'Famiglie associate alla prenotazione.' })
     await router.push(returnPath.value)
     return
   }
@@ -388,12 +419,32 @@ async function confirmRemove() {
 
 onMounted(async () => {
   await refresh()
-  if (preselectedVolunteerId.value) {
-    const exists = adminStore.volunteers.some(
-      (volunteer) => volunteer.id === preselectedVolunteerId.value
-    )
-    if (exists) form.value.volontarioId = preselectedVolunteerId.value
+  if (!isBookingMode.value) return
+
+  if (
+    preselectedVolunteerId.value &&
+    adminStore.volunteers.some((volunteer) => volunteer.id === preselectedVolunteerId.value)
+  ) {
+    form.value.volontarioId = preselectedVolunteerId.value
   }
+
+  const validIds = new Set(staffStore.assistiti.map((assistito) => assistito.id))
+  const fromQuery = String(route.query.famiglie || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => validIds.has(id))
+  let initial = fromQuery
+  if (!initial.length && preselectedVolunteerId.value) {
+    initial = (adminStore.assignments || [])
+      .filter(
+        (assignment) =>
+          assignment.volontario?.id === preselectedVolunteerId.value &&
+          assignment.assistito?.id &&
+          validIds.has(assignment.assistito.id)
+      )
+      .map((assignment) => assignment.assistito.id)
+  }
+  bookingFamilyIds.value = [...new Set(initial)]
 })
 </script>
 

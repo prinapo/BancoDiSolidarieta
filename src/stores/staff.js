@@ -163,11 +163,11 @@ export const useStaffStore = defineStore('staff', {
       this.checkinError = null
     },
 
-    async associateBookingFamily({ bookingId, assistitoId }) {
+    async associateBookingFamily({ bookingId, assistitoIds }) {
       this.associatingBooking = true
       this.associationError = null
       try {
-        await associateBookingFamilyUseCase({ bookingId, assistitoId })
+        await associateBookingFamilyUseCase({ bookingId, assistitoIds })
         await Promise.all([
           this.loadDistribution(this.distributionDate),
           this.loadAssistiti()

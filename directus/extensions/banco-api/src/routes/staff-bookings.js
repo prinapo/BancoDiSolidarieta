@@ -282,9 +282,20 @@ export default function registerStaffBookingRoutes(router, context, route) {
       if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const bookingId = String(req.params?.id || '').trim();
-      const assistitoId = String(req.body?.assistito_id || '').trim();
       if (!isUuid(bookingId)) return sendError(res, 400, 'booking_id non valido.');
-      if (!isUuid(assistitoId)) return sendError(res, 400, 'assistito_id non valido.');
+
+      const rawIds = Array.isArray(req.body?.assistito_ids)
+        ? req.body.assistito_ids
+        : [req.body?.assistito_id];
+      const assistitoIds = [
+        ...new Set(rawIds.map((value) => String(value || '').trim()).filter(Boolean)),
+      ];
+      if (!assistitoIds.length) {
+        return sendError(res, 400, 'Seleziona almeno una famiglia.');
+      }
+      if (assistitoIds.some((id) => !isUuid(id))) {
+        return sendError(res, 400, 'assistito_id non valido.');
+      }
 
       const bookings = makeService(context, schema, 'prenotazioni');
       let booking;
@@ -296,73 +307,83 @@ export default function registerStaffBookingRoutes(router, context, route) {
       if (!['attiva', 'da_associare'].includes(booking.stato)) {
         return sendError(res, 409, 'La prenotazione non è più modificabile.');
       }
-      if (bookingFamilyIds(booking).length) {
-        return sendError(res, 409, 'La prenotazione ha già una famiglia associata.');
+
+      const existingDeliveries = await makeService(context, schema, 'consegne').readByQuery({
+        filter: { prenotazione: { _eq: bookingId } },
+        fields: ['id'],
+        limit: 1,
+      });
+      if (existingDeliveries.length) {
+        return sendError(res, 409, 'La prenotazione ha già consegne registrate.');
       }
 
-      const assistiti = makeService(context, schema, 'assistiti');
-      let assistito;
-      try {
-        assistito = await assistiti.readOne(assistitoId);
-      } catch {
-        return sendError(res, 404, 'Famiglia non trovata.');
-      }
-      if (assistito.stato !== 'attivo') {
-        return sendError(res, 409, 'La famiglia non è attiva.');
+      const assistitiService = makeService(context, schema, 'assistiti');
+      const assistiti = [];
+      for (const id of assistitoIds) {
+        let assistito;
+        try {
+          assistito = await assistitiService.readOne(id);
+        } catch {
+          return sendError(res, 404, 'Famiglia non trovata.');
+        }
+        if (assistito.stato !== 'attivo') {
+          return sendError(res, 409, `La famiglia ${assistito.nome_referente || ''} non è attiva.`.trim());
+        }
+        assistiti.push(assistito);
       }
 
-      let assignmentId = null;
-      let assignmentCreated = false;
+      const assignments = [];
       await context.database.transaction(async (trx) => {
         const txBookings = makeService(context, schema, 'prenotazioni', trx);
         await txBookings.updateOne(booking.id, {
-          assistito: assistitoId,
-          famiglie: [assistitoId],
+          assistito: assistitoIds[0],
+          famiglie: assistitoIds,
           stato: 'attiva',
         });
 
         if (booking.volontario) {
           const txAssignments = makeService(context, schema, 'assegnazioni', trx);
-          const existing = await txAssignments.readByQuery({
-            filter: {
-              volontario: { _eq: booking.volontario },
-              assistito: { _eq: assistitoId },
-            },
-            fields: ['id'],
-            limit: 1,
-          });
-          if (existing.length) {
-            assignmentId = existing[0].id;
-          } else {
-            assignmentId = await txAssignments.createOne({
-              volontario: booking.volontario,
-              assistito: assistitoId,
-              ruolo: null,
+          for (const assistito of assistiti) {
+            const existing = await txAssignments.readByQuery({
+              filter: {
+                volontario: { _eq: booking.volontario },
+                assistito: { _eq: assistito.id },
+              },
+              fields: ['id'],
+              limit: 1,
             });
-            assignmentCreated = true;
+            if (existing.length) {
+              assignments.push({ id: existing[0].id, created: false, assistito_id: assistito.id });
+            } else {
+              const id = await txAssignments.createOne({
+                volontario: booking.volontario,
+                assistito: assistito.id,
+                ruolo: null,
+              });
+              assignments.push({ id, created: true, assistito_id: assistito.id });
+            }
           }
         }
       });
 
       res.json({
-        message: 'Famiglia associata alla prenotazione.',
+        message: 'Famiglie associate alla prenotazione.',
         booking: {
           id: booking.id,
           assistito: {
-            id: assistito.id,
-            codice: assistito.codice,
-            nome_referente: assistito.nome_referente,
+            id: assistiti[0].id,
+            codice: assistiti[0].codice,
+            nome_referente: assistiti[0].nome_referente,
           },
-          famiglie: [
-            {
-              id: assistito.id,
-              codice: assistito.codice,
-              nome_referente: assistito.nome_referente,
-            },
-          ],
+          famiglie: assistiti.map((item) => ({
+            id: item.id,
+            codice: item.codice,
+            nome_referente: item.nome_referente,
+          })),
           stato: 'attiva',
         },
-        assignment: assignmentId ? { id: assignmentId, created: assignmentCreated } : null,
+        assignment: assignments[0] || null,
+        assignments,
       });
     }),
   );
