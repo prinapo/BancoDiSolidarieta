@@ -30,6 +30,27 @@ import {
   renderNotification,
 } from '../notifications.js';
 
+function cycleDatesFor(date, openDates) {
+  if (!openDates.length) return [date];
+  const groups = [];
+  let current = [];
+  for (const item of openDates) {
+    if (!current.length || diffDays(item, current[current.length - 1]) <= 1) {
+      current.push(item);
+    } else {
+      groups.push(current);
+      current = [item];
+    }
+  }
+  if (current.length) groups.push(current);
+
+  const exact = groups.find((group) => group.includes(date));
+  if (exact) return exact;
+
+  const distance = (group) => Math.min(...group.map((item) => Math.abs(diffDays(item, date))));
+  return [...groups].sort((a, b) => distance(a) - distance(b))[0] || [date];
+}
+
 function computeBookingState(familyIds, deliveries, fallback = 'attiva') {
   if (!familyIds.length) return fallback === 'da_associare' ? 'da_associare' : 'attiva';
   const byFamily = new Map();
@@ -108,7 +129,7 @@ export default function registerStaffBookingRoutes(router, context, route) {
       const date = String(req.query.date || todayRome()).trim();
       if (!isValidDate(date)) return sendError(res, 400, 'Data non valida (formato YYYY-MM-DD).');
 
-      const [bookings, assistiti, volontari, consegne] = await Promise.all([
+      const [bookings, assistiti, volontari, consegne, calendarData] = await Promise.all([
         readAll(context, schema, 'prenotazioni', {
           filter: { data: { _eq: date } },
           sort: ['ora_inizio'],
@@ -116,7 +137,37 @@ export default function registerStaffBookingRoutes(router, context, route) {
         readAll(context, schema, 'assistiti'),
         readAll(context, schema, 'volontari'),
         readAll(context, schema, 'consegne'),
+        loadCalendarData(context, schema),
       ]);
+
+      const activeCalendars = calendarData.calendars.filter((calendar) => calendar.attivo !== false);
+      const occurrences = buildOccurrences(
+        activeCalendars,
+        calendarData.exceptions,
+        addDays(date, -10),
+        addDays(date, 10),
+      );
+      const openDates = [...new Set(occurrences.map((occurrence) => occurrence.date))].sort();
+      const cycleDates = cycleDatesFor(date, openDates);
+      const cycleSet = new Set(cycleDates);
+      const activeIds = new Set(
+        assistiti.filter((assistito) => assistito.stato === 'attivo').map((assistito) => assistito.id),
+      );
+      const deliveredIds = new Set();
+      const nonRitiraIds = new Set();
+      for (const item of consegne) {
+        if (!item.assistito || !cycleSet.has(item.data)) continue;
+        if (item.esito === 'consegnato') deliveredIds.add(item.assistito);
+        else if (item.esito === 'non_venuto') nonRitiraIds.add(item.assistito);
+      }
+      const deliveredActive = [...deliveredIds].filter((id) => activeIds.has(id)).length;
+      const nonRitiraActive = [...nonRitiraIds].filter(
+        (id) => activeIds.has(id) && !deliveredIds.has(id),
+      ).length;
+      const senzaNotizie = Math.max(
+        0,
+        activeIds.size - deliveredActive - nonRitiraActive,
+      );
       const assistitiById = new Map(assistiti.map((assistito) => [assistito.id, assistito]));
       const volontariById = new Map(volontari.map((volunteer) => [volunteer.id, volunteer]));
       const familyOf = (assistito) =>
@@ -142,6 +193,13 @@ export default function registerStaffBookingRoutes(router, context, route) {
 
       res.json({
         date,
+        cycle: { dates: cycleDates },
+        global: {
+          assistiti_attivi: activeIds.size,
+          ritirati_ciclo: deliveredActive,
+          non_ritira_ciclo: nonRitiraActive,
+          senza_notizie: senzaNotizie,
+        },
         bookings: bookings
           .filter((booking) => booking.stato !== 'annullata')
           .map((booking) => {

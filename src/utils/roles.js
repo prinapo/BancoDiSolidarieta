@@ -36,76 +36,92 @@ export const ROUTE_LEVELS = Object.freeze({
   security: 'volontario'
 })
 
+export const MENU_GROUP_LABELS = Object.freeze({
+  operativita: 'Operatività',
+  amministrazione: 'Amministrazione',
+  sicurezza: 'Sicurezza'
+})
+
 export const MENU_ITEMS = Object.freeze([
   {
     name: 'dashboard',
     to: '/dashboard',
     label: 'Dashboard',
     icon: 'dashboard',
-    level: 'admin'
+    level: 'admin',
+    group: 'operativita'
   },
   {
     name: 'distribution',
     to: '/distribuzione',
     label: 'Distribuzione',
     icon: 'inventory_2',
-    level: 'manager'
+    level: 'manager',
+    group: 'operativita'
   },
   {
     name: 'prenotazioni',
     to: '/prenota',
     label: 'Prenotazioni',
     icon: 'event_available',
-    level: 'manager'
+    level: 'manager',
+    group: 'operativita'
   },
   {
     name: 'assistiti',
     to: '/assistiti',
     label: 'Assistiti',
     icon: 'groups',
-    level: 'manager'
-  },
-  {
-    name: 'calendar',
-    to: '/calendario',
-    label: 'Calendario',
-    icon: 'calendar_month',
-    level: 'admin'
-  },
-  {
-    name: 'stats',
-    to: '/statistiche',
-    label: 'Statistiche',
-    icon: 'insights',
-    level: 'admin'
+    level: 'manager',
+    group: 'operativita'
   },
   {
     name: 'volunteers',
     to: '/volontari',
     label: 'Volontari',
     icon: 'volunteer_activism',
-    level: 'manager'
+    level: 'manager',
+    group: 'operativita'
   },
   {
     name: 'assignments',
     to: '/assegnazioni',
     label: 'Assegnazioni',
     icon: 'link',
-    level: 'manager'
+    level: 'manager',
+    group: 'operativita'
+  },
+  {
+    name: 'calendar',
+    to: '/calendario',
+    label: 'Calendario',
+    icon: 'calendar_month',
+    level: 'admin',
+    group: 'amministrazione'
+  },
+  {
+    name: 'stats',
+    to: '/statistiche',
+    label: 'Statistiche',
+    icon: 'insights',
+    level: 'admin',
+    group: 'amministrazione'
   },
   {
     name: 'users',
     to: '/utenti',
     label: 'Utenti',
     icon: 'manage_accounts',
-    level: 'admin'
+    level: 'admin',
+    group: 'amministrazione'
   },
   {
     name: 'settings',
     to: '/impostazioni',
     label: 'Impostazioni',
     icon: 'settings',
-    level: 'admin'
+    level: 'admin',
+    group: 'amministrazione'
   },
   {
     name: 'sync',
@@ -113,6 +129,7 @@ export const MENU_ITEMS = Object.freeze([
     label: 'Sync',
     icon: 'sync',
     level: 'admin',
+    group: 'amministrazione',
     devOnly: true
   },
   {
@@ -120,7 +137,8 @@ export const MENU_ITEMS = Object.freeze([
     to: '/sicurezza',
     label: 'Sicurezza',
     icon: 'shield',
-    level: 'volontario'
+    level: 'volontario',
+    group: 'sicurezza'
   }
 ])
 
