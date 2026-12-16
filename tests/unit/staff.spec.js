@@ -10,6 +10,7 @@ import {
   normalizeAssignments,
   distributionCountsFromRows,
   distributionRows,
+  groupDistributionRowsByTime,
   normalizeBooking,
   normalizeCalendar,
   normalizeDistribution,
@@ -93,6 +94,54 @@ describe('normalizzazione dati staff', () => {
       total: 2,
       consegnati: 1,
       nonVenuti: 0
+    })
+  })
+
+  it('raggruppa le righe per orario', () => {
+    const rows = distributionRows([
+      {
+        id: 'b1',
+        time: '19:21',
+        stato: 'attiva',
+        famiglie: [
+          { id: 'a1', codice: '1', nome_referente: 'Famiglia Uno' },
+          { id: 'a2', codice: '2', nome_referente: 'Famiglia Due' }
+        ]
+      },
+      {
+        id: 'b2',
+        time: '20:00',
+        stato: 'attiva',
+        assistito: { id: 'a3', codice: '3', nome_referente: 'Famiglia Tre' },
+        famiglie: []
+      }
+    ])
+    const groups = groupDistributionRowsByTime(rows)
+    expect(groups).toHaveLength(2)
+    expect(groups[0].time).toBe('19:21')
+    expect(groups[0].rows).toHaveLength(2)
+    expect(groups[1].time).toBe('20:00')
+    expect(groups[1].rows).toHaveLength(1)
+  })
+
+  it('normalizza ciclo e statistiche globali della distribuzione', () => {
+    const data = normalizeDistribution({
+      date: '2026-12-16',
+      cycle: { dates: ['2026-12-16', '2026-12-17'] },
+      global: {
+        assistiti_attivi: 50,
+        ritirati_ciclo: 40,
+        non_ritira_ciclo: 5,
+        senza_notizie: 5
+      },
+      bookings: []
+    })
+    expect(data.cycleDates).toEqual(['2026-12-16', '2026-12-17'])
+    expect(data.global).toEqual({
+      assistitiAttivi: 50,
+      ritiratiCiclo: 40,
+      nonRitiraCiclo: 5,
+      senzaNotizie: 5
     })
   })
 

@@ -226,11 +226,11 @@ const BOOKING_STATUS = {
   confermata: { label: 'Confermata', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
   consegnato: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
   consegnata: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  ritirata: { label: 'Ritirato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  ritirato: { label: 'Ritirato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  non_venuto: { label: 'Non venuto', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
-  non_ritirata: { label: 'Non ritirato', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
-  non_ritirato: { label: 'Non ritirato', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
+  ritirata: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
+  ritirato: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
+  non_venuto: { label: 'Non ritira', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
+  non_ritirata: { label: 'Non ritira', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
+  non_ritirato: { label: 'Non ritira', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
   annullata: { label: 'Annullata', classes: 'bg-surface-alt text-muted', color: 'grey', outcome: 'annullata' },
   annullato: { label: 'Annullato', classes: 'bg-surface-alt text-muted', color: 'grey', outcome: 'annullato' }
 }
@@ -449,6 +449,20 @@ export function distributionCountsFromRows(rows = []) {
   }
 }
 
+export function groupDistributionRowsByTime(rows = []) {
+  const groups = []
+  for (const row of rows || []) {
+    const time = row?.booking?.time || ''
+    const last = groups[groups.length - 1]
+    if (last && last.time === time) {
+      last.rows.push(row)
+    } else {
+      groups.push({ key: `${time || 'senza-orario'}-${groups.length}`, time, rows: [row] })
+    }
+  }
+  return groups
+}
+
 export function normalizeOverview(payload) {
   const raw = unwrap(payload) || {}
   const next = raw.prossimo_turno || raw.next_shift || raw.prossimoTurno || null
@@ -477,8 +491,37 @@ export function normalizeOverview(payload) {
 export function normalizeDistribution(payload) {
   const raw = unwrap(payload) || {}
   const list = collectionFrom(raw, ['bookings', 'prenotazioni', 'items', 'results'])
+  const rawGlobal = raw.global || raw.globale || {}
+  const cycleDates = Array.isArray(raw.cycle?.dates)
+    ? raw.cycle.dates.filter(Boolean)
+    : Array.isArray(raw.cycle)
+      ? raw.cycle.filter(Boolean)
+      : []
   return {
     date: typeof raw.date === 'string' ? raw.date : null,
+    cycleDates,
+    global: {
+      assistitiAttivi: toNumber(
+        rawGlobal.assistiti_attivi,
+        rawGlobal.assistitiAttivi,
+        0
+      ),
+      ritiratiCiclo: toNumber(
+        rawGlobal.ritirati_ciclo,
+        rawGlobal.ritiratiCiclo,
+        0
+      ),
+      nonRitiraCiclo: toNumber(
+        rawGlobal.non_ritira_ciclo,
+        rawGlobal.nonRitiraCiclo,
+        0
+      ),
+      senzaNotizie: toNumber(
+        rawGlobal.senza_notizie,
+        rawGlobal.senzaNotizie,
+        0
+      )
+    },
     bookings: list.map(normalizeBooking).filter(Boolean)
   }
 }

@@ -262,18 +262,39 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 
 ```json
 {
-  "date": "2026-12-09",
+  "date": "2026-12-16",
+  "cycle": { "dates": ["2026-12-15", "2026-12-16"] },
+  "global": {
+    "assistiti_attivi": 50,
+    "ritirati_ciclo": 40,
+    "non_ritira_ciclo": 5,
+    "senza_notizie": 5
+  },
   "bookings": [
     {
       "id": "uuid",
       "time": "09:00",
-      "assistito": { "id": "uuid", "codice": "FAM-001", "nome_referente": "Famiglia Rossi" },
+      "assistito": { "id": "uuid", "codice": "96651", "nome_referente": "Baldin Sabina" },
+      "famiglie": [
+        {
+          "id": "uuid",
+          "codice": "96651",
+          "nome_referente": "Baldin Sabina",
+          "consegna": { "id": "uuid", "esito": "consegnato", "ritirato_da": "Stefano" }
+        }
+      ],
       "volontario": { "email": "mario@example.org" },
       "stato": "attiva"
     }
   ]
 }
 ```
+
+`cycle.dates` sono i giorni di apertura consecutivi della stessa consegna
+intorno alla data richiesta. `global.senza_notizie` = assistiti attivi −
+assistiti con consegna `consegnato` nel ciclo − assistiti con consegna
+`non_venuto` nel ciclo (esclusi i consegnati). Ogni famiglia in `famiglie` ha
+la propria `consegna`.
 
 ### `POST /api/banco-api/staff/bookings/:id/associate`
 

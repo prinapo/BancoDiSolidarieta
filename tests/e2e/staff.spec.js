@@ -96,9 +96,9 @@ test.describe('Area staff', () => {
 
     if (bookedDay) {
       await expect(page.locator('.booking-card').first()).toBeVisible()
+      await expect(page.locator('.time-group__time').first()).toContainText(/\d{2}:\d{2}/)
       const firstBooking = page.locator('.booking-card').first()
-      await expect(firstBooking).toContainText(/Famiglia/)
-      await expect(firstBooking).toContainText(/\d{2}:\d{2}/)
+      await expect(firstBooking.locator('.booking-family')).not.toBeEmpty()
       await expect(firstBooking).not.toContainText(/FAM-\d{3}/)
 
       await page.getByLabel('Solo da consegnare').check()
@@ -248,7 +248,10 @@ test.describe('Area staff', () => {
       toItalianDate(targetDay.date)
     )
 
-    const card = page.locator('.booking-card').filter({ hasText: 'In attesa' }).first()
+    const card = page
+      .locator('.booking-card')
+      .filter({ hasNotText: /Consegnato|Non ritira/ })
+      .first()
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: 'Altre azioni' }).click()
     await expect(page.getByText('Invia messaggio')).toBeVisible()
