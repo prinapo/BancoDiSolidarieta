@@ -29,11 +29,11 @@
             @update:model-value="setOnlyPending"
           />
           <q-toggle
-            :model-value="withoutBooking"
+            :model-value="showWithoutBooking"
             color="primary"
-            label="Senza prenotazione"
+            label="Includi senza prenotazione"
             class="distribution-toggle"
-            @update:model-value="setWithoutBooking"
+            @update:model-value="setShowWithoutBooking"
           />
         </div>
       </div>
@@ -569,7 +569,7 @@ const store = useStaffStore()
 const date = ref(readDistributionDate())
 const search = ref('')
 const onlyPending = ref(false)
-const withoutBooking = ref(false)
+const showWithoutBooking = ref(false)
 const globalScope = ref('all')
 const dayFilter = ref('all')
 const dateFieldLabel = computed(() => (date.value === todayISO() ? 'Oggi' : 'Data'))
@@ -648,13 +648,14 @@ const filteredRows = computed(() => {
     }
     if (onlyPending.value) {
       if (!row.hasBooking || row.outcome) return false
-    } else if (withoutBooking.value) {
-      if (row.type !== 'assistito' || row.hasBooking) return false
     } else if (dayFilter.value === 'prenotati' && !row.hasBooking) {
       return false
     } else if (dayFilter.value === 'consegnato' && row.outcome !== 'consegnato') {
       return false
     } else if (dayFilter.value === 'non_venuto' && row.outcome !== 'non_venuto') {
+      return false
+    }
+    if (!showWithoutBooking.value && row.type === 'assistito' && !row.hasBooking) {
       return false
     }
     if (!term) return true
@@ -681,17 +682,17 @@ const groupedRows = computed(() => groupDistributionRowsByTime(filteredRows.valu
 function setGlobalScope(value) {
   dayFilter.value = 'all'
   onlyPending.value = false
-  withoutBooking.value = false
   if (value === 'all') {
     globalScope.value = 'all'
+    showWithoutBooking.value = false
     return
   }
   globalScope.value = globalScope.value === value ? 'all' : value
+  showWithoutBooking.value = globalScope.value !== 'all'
 }
 
 function setDayFilter(value) {
   onlyPending.value = false
-  withoutBooking.value = false
   if (value === 'all') {
     dayFilter.value = 'all'
     return
@@ -702,17 +703,13 @@ function setDayFilter(value) {
 function setOnlyPending(value) {
   onlyPending.value = Boolean(value)
   if (onlyPending.value) {
-    withoutBooking.value = false
+    showWithoutBooking.value = false
     dayFilter.value = 'all'
   }
 }
 
-function setWithoutBooking(value) {
-  withoutBooking.value = Boolean(value)
-  if (withoutBooking.value) {
-    onlyPending.value = false
-    dayFilter.value = 'all'
-  }
+function setShowWithoutBooking(value) {
+  showWithoutBooking.value = Boolean(value)
 }
 
 function volontariLabel(row) {
@@ -727,18 +724,21 @@ function volontariLabel(row) {
 const emptyTitle = computed(() => {
   if (search.value) return 'Nessun risultato'
   if (onlyPending.value) return 'Nessuna prenotazione da consegnare'
-  if (withoutBooking.value) return 'Nessuna famiglia senza prenotazione'
   if (globalScope.value === 'mancanti') return 'Nessun mancante'
   if (globalScope.value === 'ritirati') return 'Nessun ritirato nella consegna'
+  if (dayFilter.value !== 'all') return 'Nessuna prenotazione'
+  if (!showWithoutBooking.value) return 'Nessuna prenotazione'
   return 'Nessun assistito'
 })
 
 const emptyDescription = computed(() => {
   if (search.value) return 'Prova con un altro codice, referente o volontario.'
   if (onlyPending.value) return 'Tutte le prenotazioni del giorno risultano già gestite.'
-  if (withoutBooking.value) return 'Tutte le famiglie attive hanno una prenotazione per questa data.'
   if (dayFilter.value !== 'all' || globalScope.value !== 'all') {
     return 'Nessuna famiglia corrisponde ai filtri selezionati.'
+  }
+  if (!showWithoutBooking.value) {
+    return 'Per questa data non risultano prenotazioni. Attiva “Includi senza prenotazione” per vedere tutte le famiglie attive.'
   }
   return 'Non risultano assistiti attivi.'
 })
