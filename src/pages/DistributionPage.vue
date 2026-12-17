@@ -597,15 +597,18 @@ const walkinSaving = ref(false)
 
 const allRows = computed(() => distributionAssistitiRows(store.distribution))
 const counts = computed(() => distributionCountsFromRows(allRows.value))
-const globalStats = computed(
-  () =>
-    store.distribution.global || {
-      assistitiAttivi: 0,
-      ritiratiCiclo: 0,
-      nonRitiraCiclo: 0,
-      senzaNotizie: 0
-    }
-)
+const globalStats = computed(() => {
+  if (store.distribution.hasGlobal && store.distribution.global) {
+    return store.distribution.global
+  }
+  const rows = allRows.value
+  return {
+    assistitiAttivi: rows.filter((row) => row.hasFamily).length,
+    ritiratiCiclo: rows.filter((row) => row.ciclo?.esito === 'consegnato').length,
+    nonRitiraCiclo: rows.filter((row) => row.ciclo?.esito === 'non_venuto').length,
+    senzaNotizie: rows.filter((row) => row.hasFamily && row.ciclo?.mancante).length
+  }
+})
 
 const walkinOptions = computed(() => {
   const bookedIds = new Set(
