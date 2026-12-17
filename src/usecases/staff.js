@@ -91,6 +91,19 @@ export async function saveAssistito(id, form) {
   return normalizeAssistito(response.assistito || response)
 }
 
+export async function createAssistito(form) {
+  const payload = buildAssistitoPayload(form)
+  const error = validateAssistitoPayload(payload, { requireCode: true })
+  if (error) throw new Error(error)
+  const response = await staffService.createAssistito(payload)
+  return normalizeAssistito(response.assistito || response)
+}
+
+export async function deleteAssistito(id) {
+  if (!id) throw new Error('Assistito non valido.')
+  await staffService.deleteAssistito(id)
+}
+
 export async function loadAssistitoHistory(assistitoId) {
   if (!assistitoId) throw new Error('Assistito non valido.')
   return normalizeAssistitoHistory(await staffService.getAssistitoHistory(assistitoId))

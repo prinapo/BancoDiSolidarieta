@@ -7,10 +7,12 @@
     <q-card class="edit-card">
       <q-card-section class="row items-start no-wrap q-pb-sm">
         <div class="col">
-          <div class="text-h6 text-primary">Modifica assistito</div>
+          <div class="text-h6 text-primary">
+            {{ isCreate ? 'Nuova famiglia' : 'Modifica assistito' }}
+          </div>
           <div class="text-caption text-muted q-mt-xs">
-            <span v-if="assistito?.codice">Codice {{ assistito.codice }} · </span>
-            Aggiorna anagrafica, contatti e dati ufficiali.
+            <span v-if="!isCreate && assistito?.codice">Codice {{ assistito.codice }} · </span>
+            {{ isCreate ? 'Inserisci i dati della nuova famiglia.' : 'Aggiorna anagrafica, contatti e dati ufficiali.' }}
           </div>
         </div>
         <q-btn
@@ -29,6 +31,18 @@
       <q-card-section class="edit-body">
         <q-form @submit.prevent="submit">
           <div class="section-title">Anagrafica</div>
+          <q-input
+            v-model="form.codice"
+            label="Codice"
+            outlined
+            dense
+            required
+            maxlength="50"
+            :disable="saving || !isCreate"
+            :error="Boolean(localError) && isCreate && !form.codice.trim()"
+            hint="Codice interno univoco della famiglia"
+            class="q-mb-md"
+          />
           <q-input
             v-model="form.nome_referente"
             label="Nome referente o famiglia"
@@ -152,7 +166,7 @@
               no-caps
               color="primary"
               icon="save"
-              label="Salva modifiche"
+              :label="isCreate ? 'Crea famiglia' : 'Salva modifiche'"
               :loading="saving"
             />
           </div>
@@ -163,7 +177,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import DateField from 'src/components/Common/DateField.vue'
 import {
   assistitoToForm,
@@ -179,6 +193,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'save'])
+
+const isCreate = computed(() => !props.assistito?.id)
 
 const tipoOptions = [
   { label: 'Famiglia', value: 'famiglia' },
@@ -214,7 +230,7 @@ function close() {
 function submit() {
   localError.value = ''
   const payload = buildAssistitoPayload(form.value)
-  const message = validateAssistitoPayload(payload)
+  const message = validateAssistitoPayload(payload, { requireCode: isCreate.value })
   if (message) {
     localError.value = message
     return

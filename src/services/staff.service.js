@@ -79,8 +79,16 @@ export function getAssistiti() {
   return get(`${STAFF_BASE}/assistiti`)
 }
 
+export function createAssistito(payload) {
+  return post(`${STAFF_BASE}/assistiti`, payload)
+}
+
 export function updateAssistito(id, payload) {
   return patch(`${STAFF_BASE}/assistiti/${encodeURIComponent(id)}`, payload)
+}
+
+export function deleteAssistito(id) {
+  return del(`${STAFF_BASE}/assistiti/${encodeURIComponent(id)}`)
 }
 
 export function getAssistitoHistory(assistitoId) {

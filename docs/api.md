@@ -200,7 +200,9 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
 | GET | `/banco-api/staff/assistiti` | manager |
+| POST | `/banco-api/staff/assistiti` | manager |
 | PATCH | `/banco-api/staff/assistiti/:id` | manager |
+| DELETE | `/banco-api/staff/assistiti/:id` | admin |
 | GET | `/banco-api/staff/assistiti/:id/history` | manager |
 | GET | `/banco-api/staff/calendar` | admin |
 | POST | `/banco-api/staff/calendar/aperture` | admin |
@@ -210,9 +212,9 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
 | DELETE | `/banco-api/staff/calendar/exceptions/:id` | admin |
 | GET | `/banco-api/staff/stats` | admin |
 | GET | `/banco-api/staff/volunteers?search=` | manager |
-| POST | `/banco-api/staff/volunteers` | admin |
+| POST | `/banco-api/staff/volunteers` | manager |
 | PATCH | `/banco-api/staff/volunteers/:id` | manager |
-| POST | `/banco-api/staff/volunteers/:id/unlink-account` | admin |
+| POST | `/banco-api/staff/volunteers/:id/unlink-account` | manager |
 | DELETE | `/banco-api/staff/volunteers/:id` | admin |
 | GET | `/banco-api/staff/assignments?search=` | manager |
 | POST | `/banco-api/staff/assignments` | manager |
@@ -362,11 +364,15 @@ la prenotazione tecnica: la famiglia torna non prenotata.
 
 ### `GET /api/banco-api/staff/assistiti`
 
-- `admin`: tutti i campi (inclusi `indirizzo`, `telefono`, `note`, dati ufficiali e `ufficiale`);
-- `manager`: solo `id`, `codice`, `nome_referente`, `tipo`, `stato`,
-  `ultimo_ritiro`, `giorni_da_ultimo_ritiro`, `da_ricontattare`.
+Manager e admin ricevono l'anagrafica completa (inclusi `indirizzo`, `telefono`,
+`note`, dati ufficiali e `ufficiale`) più `ultimo_ritiro`,
+`giorni_da_ultimo_ritiro` e `da_ricontattare`.
 
-### `PATCH /api/banco-api/staff/assistiti/:id` (admin)
+### `POST /api/banco-api/staff/assistiti` (manager/admin)
+
+Crea una famiglia/assistito. `codice` obbligatorio e univoco; `409` su codice o codice fiscale duplicato. Restituisce `201 { assistito }`.
+
+### `PATCH /api/banco-api/staff/assistiti/:id` (manager/admin)
 
 Aggiorna l'anagrafica dell'assistito. Campi ammessi:
 
@@ -378,7 +384,7 @@ Risponde `409` se il codice fiscale è già usato da un altro assistito.
 
 ### `GET /api/banco-api/staff/assistiti/:id/history`
 
-Solo admin. Storico per la pagina Assistiti:
+Manager e admin. Storico per la pagina Assistiti:
 
 ```json
 {
@@ -423,7 +429,7 @@ Contatori per dashboard (solo admin).
 - `admin` e `manager`: anagrafica completa (`id`, `nome`, `cognome`, `email`,
   `telefono`, `stato`, `note`, `user_id`, `user`).
 
-### `POST /api/banco-api/staff/volunteers` (admin)
+### `POST /api/banco-api/staff/volunteers` (manager/admin)
 
 ```json
 { "nome": "Mario Rossi", "email": "mario@example.org", "telefono": "333...", "stato": "attivo", "note": null }
@@ -435,7 +441,7 @@ Contatori per dashboard (solo admin).
 `PATCH /staff/volunteers/:id` accetta un sottoinsieme degli stessi campi e
 restituisce `{ volunteer }`.
 
-### `POST /api/banco-api/staff/volunteers/:id/unlink-account` (admin)
+### `POST /api/banco-api/staff/volunteers/:id/unlink-account` (manager/admin)
 
 Elimina l’utente Directus collegato e azzera `user_id`: il volontario resta in
 anagrafica. `409` se non c’è un account collegato o se l’account è un
@@ -444,6 +450,10 @@ amministratore.
 ```json
 { "message": "Account scollegato. Il volontario resta in anagrafica.", "volunteer": { "…": "…" } }
 ```
+
+### `DELETE /api/banco-api/staff/assistiti/:id` (admin)
+
+Elimina una famiglia solo se non ha prenotazioni o consegne collegate (`409`).
 
 ### `DELETE /api/banco-api/staff/volunteers/:id` (admin)
 
@@ -454,7 +464,7 @@ restano senza volontario.
 ### `GET/POST/DELETE /api/banco-api/staff/assignments`
 
 ```json
-GET  → { "assignments": [{ "id": "uuid", "volontario": { "id": "uuid", "nome": "Mario", "email": "..." }, "assistito": { "id": "uuid", "codice": "FAM-001", "nome_referente": "Famiglia Rossi" } }] }
+GET ?volontario_id=uuid&assistito_id=uuid → { "assignments": [{ "id": "uuid", "volontario": { "id": "uuid", "nome": "Mario", "email": "..." }, "assistito": { "id": "uuid", "codice": "FAM-001", "nome_referente": "Famiglia Rossi" } }] }
 POST → { "volontario_id": "uuid", "assistito_id": "uuid" } → 201; 409 se la coppia esiste già
 DELETE /staff/assignments/:id → 200 { "message": "Assegnazione eliminata." }
 ```

@@ -13,7 +13,9 @@ import api from 'src/services/api'
 import {
   associateBookingFamily,
   createApertura,
+  createAssistito,
   createEccezione,
+  deleteAssistito,
   deleteEccezione,
   deleteVolunteer,
   getAssistitoHistory,
@@ -80,6 +82,14 @@ describe('staff.service endpoint staff', () => {
 
     await deleteEccezione('eccezione-1')
     expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/calendar/exceptions/eccezione-1')
+  })
+
+  it('crea ed elimina una famiglia', async () => {
+    const payload = { codice: '250999', nome_referente: 'Nuova Famiglia' }
+    await createAssistito(payload)
+    expect(api.post).toHaveBeenCalledWith('/banco-api/staff/assistiti', payload)
+    await deleteAssistito('assistito-1')
+    expect(api.delete).toHaveBeenCalledWith('/banco-api/staff/assistiti/assistito-1')
   })
 
   it('associa una o più famiglie a una prenotazione', async () => {

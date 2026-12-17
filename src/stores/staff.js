@@ -9,6 +9,8 @@ import {
   loadAssistitoHistory as loadAssistitoHistoryUseCase,
   loadAssistiti as loadAssistitiUseCase,
   saveAssistito as saveAssistitoUseCase,
+  createAssistito as createAssistitoUseCase,
+  deleteAssistito as deleteAssistitoUseCase,
   loadCalendar as loadCalendarUseCase,
   loadEvents as loadEventsUseCase,
   loadDistribution as loadDistributionUseCase,
@@ -236,6 +238,39 @@ export const useStaffStore = defineStore('staff', {
         return true
       } catch (error) {
         this.assistitoError = apiErrorMessage(error, 'Impossibile salvare l’assistito.')
+        return false
+      } finally {
+        this.savingAssistito = false
+      }
+    },
+
+    async createAssistito(form) {
+      this.savingAssistito = true
+      this.assistitoError = null
+      try {
+        const created = await createAssistitoUseCase(form)
+        await this.loadAssistiti()
+        return created
+      } catch (error) {
+        this.assistitoError = apiErrorMessage(error, 'Impossibile creare l’assistito.')
+        return null
+      } finally {
+        this.savingAssistito = false
+      }
+    },
+
+    async deleteAssistito(id) {
+      this.savingAssistito = true
+      this.assistitoError = null
+      try {
+        await deleteAssistitoUseCase(id)
+        if (this.detail.assistito?.id === id) {
+          this.detail = emptyDetail()
+        }
+        await this.loadAssistiti()
+        return true
+      } catch (error) {
+        this.assistitoError = apiErrorMessage(error, 'Impossibile eliminare l’assistito.')
         return false
       } finally {
         this.savingAssistito = false

@@ -65,6 +65,24 @@ describe('payload modifica assistito', () => {
     })
   })
 
+  it('include il codice e lo richiede solo in creazione', () => {
+    const payload = buildAssistitoPayload({
+      codice: ' 250999 ',
+      nome_referente: 'Nuova Famiglia',
+      tipo: 'famiglia',
+      stato: 'attivo'
+    })
+    expect(payload.codice).toBe('250999')
+    expect(validateAssistitoPayload(payload)).toBe('')
+    expect(validateAssistitoPayload(payload, { requireCode: true })).toBe('')
+    expect(
+      validateAssistitoPayload(
+        buildAssistitoPayload({ nome_referente: 'Senza Codice', tipo: 'famiglia', stato: 'attivo' }),
+        { requireCode: true }
+      )
+    ).toMatch(/codice/i)
+  })
+
   it('valida nome, stato e data', () => {
     expect(validateAssistitoPayload(buildAssistitoPayload({ nome_referente: '' }))).toMatch(
       /nome/i
