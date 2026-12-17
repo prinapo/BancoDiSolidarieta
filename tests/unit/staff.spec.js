@@ -8,6 +8,7 @@ import {
   normalizeAssistiti,
   normalizeAssistitoHistory,
   normalizeAssignments,
+  distributionAssistitiRows,
   distributionCountsFromRows,
   distributionRows,
   groupDistributionRowsByTime,
@@ -122,6 +123,70 @@ describe('normalizzazione dati staff', () => {
     expect(groups[0].rows).toHaveLength(2)
     expect(groups[1].time).toBe('20:00')
     expect(groups[1].rows).toHaveLength(1)
+  })
+
+  it('costruisce righe assistiti con volontari, duplicati e senza prenotazione', () => {
+    const distribution = normalizeDistribution({
+      date: '2026-12-17',
+      global: { assistiti_attivi: 3, ritirati_ciclo: 1, senza_notizie: 2 },
+      assistiti: [
+        {
+          id: 'a1',
+          codice: '96651',
+          nome_referente: 'Baldin Sabina',
+          volontari: [{ id: 'v1', nome: 'Stefano Vayno', email: 'stefano@example.org' }],
+          prenotazione: {
+            id: 'b1',
+            ora_inizio: '19:21',
+            stato: 'attiva',
+            volontario: { id: 'v1', nome: 'Stefano Vayno' }
+          },
+          duplicati: [
+            { id: 'b2', ora_inizio: '19:40', stato: 'attiva', volontario: { nome: 'Mario Rossi' } }
+          ],
+          ciclo: { esito: 'consegnato', mancante: false }
+        },
+        {
+          id: 'a2',
+          codice: '250530',
+          nome_referente: 'Petrillo Maria',
+          volontari: [],
+          prenotazione: null,
+          ciclo: { esito: null, mancante: true }
+        }
+      ],
+      bookings: [
+        {
+          id: 'b1',
+          ora_inizio: '19:21',
+          stato: 'attiva',
+          assistito: { id: 'a1', codice: '96651', nome_referente: 'Baldin Sabina' }
+        },
+        {
+          id: 'b3',
+          ora_inizio: '20:00',
+          stato: 'da_associare',
+          assistito: null
+        }
+      ]
+    })
+    const rows = distributionAssistitiRows(distribution)
+    expect(rows).toHaveLength(3)
+    const booked = rows.find((row) => row.assistito?.id === 'a1')
+    expect(booked.volontari[0].nome).toBe('Stefano Vayno')
+    expect(booked.duplicati[0].time).toBe('19:40')
+    expect(booked.ciclo.esito).toBe('consegnato')
+    expect(booked.fullBooking.id).toBe('b1')
+    const missing = rows.find((row) => row.assistito?.id === 'a2')
+    expect(missing.hasBooking).toBe(false)
+    expect(missing.booking).toBeNull()
+    const unassociated = rows.find((row) => row.type === 'unassociated')
+    expect(unassociated.hasFamily).toBe(false)
+    expect(distributionCountsFromRows(rows)).toEqual({
+      total: 2,
+      consegnati: 0,
+      nonVenuti: 0
+    })
   })
 
   it('normalizza ciclo e statistiche globali della distribuzione', () => {

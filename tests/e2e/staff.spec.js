@@ -65,11 +65,16 @@ test.describe('Area staff', () => {
     await page.goto('/distribuzione')
     await expect(page.locator('.distribution-date input')).toHaveValue(/\d{2}\/\d{2}\/\d{4}/)
 
+    await expect(page.getByText('Assistiti', { exact: true })).toBeVisible()
+    await expect(page.getByText('Ritirati Consegna')).toBeVisible()
+    await expect(page.getByText('Mancanti', { exact: true })).toBeVisible()
     await expect(page.getByText('Prenotati')).toBeVisible()
     await expect(page.getByText('Consegnati')).toBeVisible()
-    await expect(page.getByText('Non venuti')).toBeVisible()
-    await expect(page.locator('.count-row')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Aggiorna prenotazioni' })).toBeVisible()
+    await expect(page.getByText('Non ritira')).toBeVisible()
+    await expect(page.locator('.summary-row').first()).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Ricarica prenotazioni e associazioni' })
+    ).toBeVisible()
     await expect(
       page.getByText('Prenotazioni del giorno e check-in del ritiro.')
     ).toHaveCount(0)
@@ -103,9 +108,20 @@ test.describe('Area staff', () => {
 
       await page.getByLabel('Solo da consegnare').check()
       await expect(
-        page.locator('.booking-card').filter({ hasText: 'Consegnato' })
+        page.locator('.booking-card').filter({ has: page.locator('.q-badge', { hasText: 'Consegnato' }) })
       ).toHaveCount(0)
       await page.getByLabel('Solo da consegnare').uncheck()
+
+      await page.getByRole('button', { name: /Mancanti/ }).click()
+      await expect(page.getByRole('button', { name: /Mancanti/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await page.getByRole('button', { name: /Assistiti/ }).click()
+      await expect(page.getByRole('button', { name: /Mancanti/ })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
     }
 
     // Il giorno selezionato resta dopo un reload.

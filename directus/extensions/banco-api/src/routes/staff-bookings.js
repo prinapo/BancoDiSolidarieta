@@ -129,7 +129,7 @@ export default function registerStaffBookingRoutes(router, context, route) {
       const date = String(req.query.date || todayRome()).trim();
       if (!isValidDate(date)) return sendError(res, 400, 'Data non valida (formato YYYY-MM-DD).');
 
-      const [bookings, assistiti, volontari, consegne, calendarData] = await Promise.all([
+      const [bookings, assistiti, volontari, consegne, assignments, calendarData] = await Promise.all([
         readAll(context, schema, 'prenotazioni', {
           filter: { data: { _eq: date } },
           sort: ['ora_inizio'],
@@ -137,6 +137,7 @@ export default function registerStaffBookingRoutes(router, context, route) {
         readAll(context, schema, 'assistiti'),
         readAll(context, schema, 'volontari'),
         readAll(context, schema, 'consegne'),
+        readAll(context, schema, 'assegnazioni'),
         loadCalendarData(context, schema),
       ]);
 
@@ -150,9 +151,6 @@ export default function registerStaffBookingRoutes(router, context, route) {
       const openDates = [...new Set(occurrences.map((occurrence) => occurrence.date))].sort();
       const cycleDates = cycleDatesFor(date, openDates);
       const cycleSet = new Set(cycleDates);
-      const activeIds = new Set(
-        assistiti.filter((assistito) => assistito.stato === 'attivo').map((assistito) => assistito.id),
-      );
       const deliveredIds = new Set();
       const nonRitiraIds = new Set();
       for (const item of consegne) {
@@ -160,14 +158,6 @@ export default function registerStaffBookingRoutes(router, context, route) {
         if (item.esito === 'consegnato') deliveredIds.add(item.assistito);
         else if (item.esito === 'non_venuto') nonRitiraIds.add(item.assistito);
       }
-      const deliveredActive = [...deliveredIds].filter((id) => activeIds.has(id)).length;
-      const nonRitiraActive = [...nonRitiraIds].filter(
-        (id) => activeIds.has(id) && !deliveredIds.has(id),
-      ).length;
-      const senzaNotizie = Math.max(
-        0,
-        activeIds.size - deliveredActive - nonRitiraActive,
-      );
       const assistitiById = new Map(assistiti.map((assistito) => [assistito.id, assistito]));
       const volontariById = new Map(volontari.map((volunteer) => [volunteer.id, volunteer]));
       const familyOf = (assistito) =>
@@ -191,15 +181,121 @@ export default function registerStaffBookingRoutes(router, context, route) {
         consegneByBooking.get(item.prenotazione).push(item);
       }
 
+      const deliveriesByBookingFamily = new Map();
+      for (const item of consegne) {
+        if (!item.prenotazione || !item.assistito) continue;
+        deliveriesByBookingFamily.set(`${item.prenotazione}:${item.assistito}`, item);
+      }
+      const assignmentsByAssistito = new Map();
+      for (const assignment of assignments) {
+        if (!assignment.assistito || !assignment.volontario) continue;
+        if (!assignmentsByAssistito.has(assignment.assistito)) {
+          assignmentsByAssistito.set(assignment.assistito, []);
+        }
+        assignmentsByAssistito.get(assignment.assistito).push(assignment.volontario);
+      }
+      const volunteerSummary = (volunteer) =>
+        volunteer
+          ? {
+              id: volunteer.id,
+              nome: volunteerFullName(volunteer),
+              email: volunteer.email || null,
+            }
+          : null;
+      const bookingsByFamily = new Map();
+      for (const booking of bookings) {
+        if (booking.stato === 'annullata') continue;
+        for (const familyId of bookingFamilyIds(booking)) {
+          if (!bookingsByFamily.has(familyId)) bookingsByFamily.set(familyId, []);
+          bookingsByFamily.get(familyId).push(booking);
+        }
+      }
+      for (const list of bookingsByFamily.values()) {
+        list.sort((a, b) => {
+          const createdA = a.date_created ? new Date(a.date_created).getTime() : 0;
+          const createdB = b.date_created ? new Date(b.date_created).getTime() : 0;
+          if (createdA !== createdB) return createdA - createdB;
+          return normalizeTime(a.ora_inizio).localeCompare(normalizeTime(b.ora_inizio));
+        });
+      }
+
+      const assistitiRows = assistiti
+        .filter((assistito) => assistito.stato === 'attivo')
+        .map((assistito) => {
+          const familyBookings = bookingsByFamily.get(assistito.id) || [];
+          const primary = familyBookings[0] || null;
+          const duplicates = familyBookings.slice(1);
+          const assignedVolunteers = assignmentsByAssistito.get(assistito.id) || [];
+          const volunteerMap = new Map();
+          for (const volunteerId of assignedVolunteers) {
+            const volunteer = volontariById.get(volunteerId);
+            if (volunteer) volunteerMap.set(volunteer.id, volunteerSummary(volunteer));
+          }
+          if (primary?.volontario) {
+            const volunteer = volontariById.get(primary.volontario);
+            if (volunteer && !volunteerMap.has(volunteer.id)) {
+              volunteerMap.set(volunteer.id, volunteerSummary(volunteer));
+            }
+          }
+          const delivery =
+            (primary && deliveriesByBookingFamily.get(`${primary.id}:${assistito.id}`)) || null;
+          const cycleDelivered = deliveredIds.has(assistito.id);
+          const cycleNonRitira = !cycleDelivered && nonRitiraIds.has(assistito.id);
+          return {
+            id: assistito.id,
+            codice: assistito.codice,
+            nome_referente: assistito.nome_referente,
+            volontari: [...volunteerMap.values()],
+            prenotazione: primary
+              ? {
+                  id: primary.id,
+                  ora_inizio: normalizeTime(primary.ora_inizio),
+                  ora_fine: normalizeTime(primary.ora_fine),
+                  stato: primary.stato,
+                  canale: primary.canale || null,
+                  volontario: primary.volontario
+                    ? volunteerSummary(volontariById.get(primary.volontario))
+                    : null,
+                }
+              : null,
+            duplicati: duplicates.map((booking) => ({
+              id: booking.id,
+              ora_inizio: normalizeTime(booking.ora_inizio),
+              ora_fine: normalizeTime(booking.ora_fine),
+              stato: booking.stato,
+              volontario: booking.volontario
+                ? volunteerSummary(volontariById.get(booking.volontario))
+                : null,
+            })),
+            consegna: serializeConsegna(delivery),
+            ciclo: {
+              esito: cycleDelivered ? 'consegnato' : cycleNonRitira ? 'non_venuto' : null,
+              mancante: !cycleDelivered && !cycleNonRitira,
+            },
+          };
+        })
+        .sort((a, b) => {
+          const timeA = a.prenotazione?.ora_inizio || '99:99';
+          const timeB = b.prenotazione?.ora_inizio || '99:99';
+          if (timeA !== timeB) return timeA.localeCompare(timeB);
+          return String(a.nome_referente || '').localeCompare(
+            String(b.nome_referente || ''),
+            'it',
+          );
+        });
+
+      const globalCounts = {
+        assistiti_attivi: assistitiRows.length,
+        ritirati_ciclo: assistitiRows.filter((row) => row.ciclo.esito === 'consegnato').length,
+        non_ritira_ciclo: assistitiRows.filter((row) => row.ciclo.esito === 'non_venuto').length,
+        senza_notizie: assistitiRows.filter((row) => row.ciclo.mancante).length,
+      };
+
       res.json({
         date,
         cycle: { dates: cycleDates },
-        global: {
-          assistiti_attivi: activeIds.size,
-          ritirati_ciclo: deliveredActive,
-          non_ritira_ciclo: nonRitiraActive,
-          senza_notizie: senzaNotizie,
-        },
+        global: globalCounts,
+        assistiti: assistitiRows,
         bookings: bookings
           .filter((booking) => booking.stato !== 'annullata')
           .map((booking) => {
@@ -355,6 +451,26 @@ export default function registerStaffBookingRoutes(router, context, route) {
         stato: newState,
         ...(booking.assistito ? {} : { assistito: familyIds[0] || null }),
       });
+
+      // Se altri volontari avevano prenotato la stessa famiglia nello stesso
+      // giorno, evita prenotazioni attive duplicate dopo l'esito registrato.
+      if (targetIds.length) {
+        const sameDayBookings = await readAll(context, schema, 'prenotazioni', {
+          filter: { data: { _eq: booking.data } },
+        });
+        for (const other of sameDayBookings) {
+          if (other.id === booking.id) continue;
+          if (!['attiva', 'da_associare'].includes(other.stato)) continue;
+          const otherFamilies = bookingFamilyIds(other);
+          if (!otherFamilies.length) continue;
+          if (!otherFamilies.some((id) => targetIds.includes(id))) continue;
+          if (otherFamilies.some((id) => !targetIds.includes(id))) continue;
+          await bookings.updateOne(other.id, {
+            stato: 'annullata',
+            note: `${other.note ? `${other.note}\n` : ''}Annullata per esito registrato sulla prenotazione ${booking.id}.`,
+          });
+        }
+      }
 
       res.status(201).json({
         message: esito === 'consegnato' ? 'Consegna registrata.' : 'Assenza registrata.',

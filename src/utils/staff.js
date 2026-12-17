@@ -420,6 +420,7 @@ export function distributionRows(bookings = []) {
         consegna: booking.consegna || null,
         outcome: booking.consegna?.esito || '',
         statusInfo: booking.statusInfo,
+        hasBooking: true,
         hasFamily: false
       })
       continue
@@ -434,6 +435,7 @@ export function distributionRows(bookings = []) {
         consegna,
         outcome,
         statusInfo: outcome ? statusInfo('booking', outcome) : booking.statusInfo,
+        hasBooking: true,
         hasFamily: true
       })
     }
@@ -443,16 +445,102 @@ export function distributionRows(bookings = []) {
 
 export function distributionCountsFromRows(rows = []) {
   return {
-    total: rows.length,
+    total: rows.filter((row) => row.hasBooking !== false).length,
     consegnati: rows.filter((row) => row.outcome === 'consegnato').length,
     nonVenuti: rows.filter((row) => row.outcome === 'non_venuto').length
   }
 }
 
+export function distributionAssistitiRows(distribution = {}) {
+  const rows = []
+  const bookingById = new Map(
+    (distribution.bookings || [])
+      .filter((booking) => booking?.id)
+      .map((booking) => [booking.id, booking])
+  )
+  for (const assistito of distribution.assistiti || []) {
+    const prenotazione = assistito.prenotazione || null
+    const consegna = assistito.consegna || null
+    const outcome = consegna?.esito || ''
+    rows.push({
+      key: `assistito:${assistito.id}`,
+      type: 'assistito',
+      assistito,
+      famiglia: {
+        id: assistito.id,
+        referente: assistito.referente,
+        codice: assistito.codice
+      },
+      booking: prenotazione
+        ? {
+            id: prenotazione.id,
+            time: prenotazione.time,
+            end: prenotazione.end,
+            stato: prenotazione.stato,
+            volontario: prenotazione.volontario,
+            walkin: prenotazione.canale === 'staff'
+          }
+        : null,
+      fullBooking: prenotazione ? bookingById.get(prenotazione.id) || null : null,
+      duplicati: assistito.duplicati || [],
+      consegna,
+      outcome,
+      statusInfo: outcome ? statusInfo('booking', outcome) : null,
+      ciclo: assistito.ciclo || { esito: '', mancante: false },
+      volontari: assistito.volontari || [],
+      time: prenotazione?.time || '',
+      hasBooking: Boolean(prenotazione),
+      hasFamily: true
+    })
+  }
+  for (const booking of distribution.bookings || []) {
+    const hasFamily = Boolean(booking.assistito?.id || (booking.famiglie || []).length)
+    if (hasFamily) continue
+    const outcome = booking.consegna?.esito || ''
+    rows.push({
+      key: `booking:${booking.id}`,
+      type: 'unassociated',
+      booking,
+      fullBooking: booking,
+      famiglia: null,
+      duplicati: [],
+      consegna: booking.consegna || null,
+      outcome,
+      statusInfo: outcome ? statusInfo('booking', outcome) : booking.statusInfo,
+      ciclo: null,
+      volontari: booking.volontario
+        ? [
+            {
+              id: booking.volontario.id || null,
+              nome:
+                booking.volontario.nomeCompleto ||
+                booking.volontario.nome ||
+                booking.volontario.email ||
+                'Volontario',
+              email: booking.volontario.email || ''
+            }
+          ]
+        : [],
+      time: booking.time || '',
+      hasBooking: true,
+      hasFamily: false
+    })
+  }
+  return rows.sort((a, b) => {
+    const timeA = a.time || '99:99'
+    const timeB = b.time || '99:99'
+    if (timeA !== timeB) return timeA.localeCompare(timeB)
+    return String(a.famiglia?.referente || '').localeCompare(
+      String(b.famiglia?.referente || ''),
+      'it'
+    )
+  })
+}
+
 export function groupDistributionRowsByTime(rows = []) {
   const groups = []
   for (const row of rows || []) {
-    const time = row?.booking?.time || ''
+    const time = row?.time || row?.booking?.time || ''
     const last = groups[groups.length - 1]
     if (last && last.time === time) {
       last.rows.push(row)
@@ -497,9 +585,45 @@ export function normalizeDistribution(payload) {
     : Array.isArray(raw.cycle)
       ? raw.cycle.filter(Boolean)
       : []
+  const assistiti = (Array.isArray(raw.assistiti) ? raw.assistiti : []).map((item) => {
+    const prenotazione = item.prenotazione
+    return {
+      id: item.id,
+      codice: text(item.codice),
+      referente: text(item.nome_referente, item.referente),
+      volontari: (Array.isArray(item.volontari) ? item.volontari : []).map((volunteer) => ({
+        id: volunteer.id || null,
+        nome: text(volunteer.nome, volunteer.email) || 'Volontario',
+        email: text(volunteer.email)
+      })),
+      prenotazione: prenotazione
+        ? {
+            id: prenotazione.id || null,
+            time: formatTime(prenotazione.ora_inizio || prenotazione.time),
+            end: formatTime(prenotazione.ora_fine || prenotazione.end),
+            stato: text(prenotazione.stato),
+            canale: text(prenotazione.canale),
+            volontario: normalizeVolontario(prenotazione.volontario)
+          }
+        : null,
+      duplicati: (Array.isArray(item.duplicati) ? item.duplicati : []).map((dup) => ({
+        id: dup.id || null,
+        time: formatTime(dup.ora_inizio || dup.time),
+        end: formatTime(dup.ora_fine || dup.end),
+        stato: text(dup.stato),
+        volontario: normalizeVolontario(dup.volontario)
+      })),
+      consegna: item.consegna || null,
+      ciclo: {
+        esito: text(item.ciclo?.esito),
+        mancante: Boolean(item.ciclo?.mancante)
+      }
+    }
+  })
   return {
     date: typeof raw.date === 'string' ? raw.date : null,
     cycleDates,
+    assistiti,
     global: {
       assistitiAttivi: toNumber(
         rawGlobal.assistiti_attivi,
