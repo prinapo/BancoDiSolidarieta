@@ -189,6 +189,29 @@ describe('normalizzazione dati staff', () => {
     })
   })
 
+  it('usa le prenotazioni come fallback se il backend non espone gli assistiti', () => {
+    const distribution = normalizeDistribution({
+      date: '2026-12-17',
+      bookings: [
+        {
+          id: 'b1',
+          time: '09:00',
+          stato: 'attiva',
+          assistito: { id: 'a1', codice: 'FAM-001', nome_referente: 'Famiglia Rossi' },
+          famiglie: [{ id: 'a1', codice: 'FAM-001', nome_referente: 'Famiglia Rossi' }]
+        }
+      ]
+    })
+    expect(distribution.hasAssistiti).toBe(false)
+    expect(distribution.hasGlobal).toBe(false)
+    const rows = distributionAssistitiRows(distribution)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].type).toBe('assistito')
+    expect(rows[0].famiglia.referente).toBe('Famiglia Rossi')
+    expect(rows[0].fullBooking.id).toBe('b1')
+    expect(rows[0].ciclo.mancante).toBe(true)
+  })
+
   it('normalizza ciclo e statistiche globali della distribuzione', () => {
     const data = normalizeDistribution({
       date: '2026-12-16',

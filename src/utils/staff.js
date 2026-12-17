@@ -415,11 +415,17 @@ export function distributionRows(bookings = []) {
     if (!families.length) {
       rows.push({
         key: `${booking.id}:none`,
+        type: 'unassociated',
         booking,
+        fullBooking: booking,
         famiglia: null,
         consegna: booking.consegna || null,
         outcome: booking.consegna?.esito || '',
         statusInfo: booking.statusInfo,
+        duplicati: [],
+        volontari: [],
+        ciclo: null,
+        time: booking.time || '',
         hasBooking: true,
         hasFamily: false
       })
@@ -430,11 +436,33 @@ export function distributionRows(bookings = []) {
       const outcome = consegna?.esito || ''
       rows.push({
         key: `${booking.id}:${famiglia.id}`,
+        type: 'assistito',
+        assistito: famiglia,
         booking,
+        fullBooking: booking,
         famiglia,
         consegna,
         outcome,
         statusInfo: outcome ? statusInfo('booking', outcome) : booking.statusInfo,
+        duplicati: [],
+        volontari: booking.volontario
+          ? [
+              {
+                id: booking.volontario.id || null,
+                nome:
+                  booking.volontario.nomeCompleto ||
+                  booking.volontario.nome ||
+                  booking.volontario.email ||
+                  'Volontario',
+                email: booking.volontario.email || ''
+              }
+            ]
+          : [],
+        ciclo: {
+          esito: outcome,
+          mancante: !outcome
+        },
+        time: booking.time || '',
         hasBooking: true,
         hasFamily: true
       })
@@ -452,6 +480,9 @@ export function distributionCountsFromRows(rows = []) {
 }
 
 export function distributionAssistitiRows(distribution = {}) {
+  if (distribution.hasAssistiti === false) {
+    return distributionRows(distribution.bookings || [])
+  }
   const rows = []
   const bookingById = new Map(
     (distribution.bookings || [])
@@ -623,6 +654,8 @@ export function normalizeDistribution(payload) {
   return {
     date: typeof raw.date === 'string' ? raw.date : null,
     cycleDates,
+    hasAssistiti: Array.isArray(raw.assistiti),
+    hasGlobal: Boolean(raw.global || raw.globale),
     assistiti,
     global: {
       assistitiAttivi: toNumber(
