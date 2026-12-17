@@ -272,6 +272,27 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo indicato
     "non_ritira_ciclo": 5,
     "senza_notizie": 5
   },
+  "assistiti": [
+    {
+      "id": "uuid",
+      "codice": "96651",
+      "nome_referente": "Baldin Sabina",
+      "volontari": [{ "id": "uuid", "nome": "Stefano Vayno", "email": "stefano@example.org" }],
+      "prenotazione": {
+        "id": "uuid",
+        "ora_inizio": "19:21",
+        "ora_fine": "19:41",
+        "stato": "attiva",
+        "canale": "link",
+        "volontario": { "id": "uuid", "nome": "Stefano Vayno", "email": "stefano@example.org" }
+      },
+      "duplicati": [
+        { "id": "uuid", "ora_inizio": "20:00", "ora_fine": "20:20", "stato": "attiva", "volontario": null }
+      ],
+      "consegna": { "id": "uuid", "esito": "consegnato", "ritirato_da": "Stefano", "delegato": false },
+      "ciclo": { "esito": "consegnato", "mancante": false }
+    }
+  ],
   "bookings": [
     {
       "id": "uuid",
@@ -297,6 +318,23 @@ intorno alla data richiesta. `global.senza_notizie` = assistiti attivi −
 assistiti con consegna `consegnato` nel ciclo − assistiti con consegna
 `non_venuto` nel ciclo (esclusi i consegnati). Ogni famiglia in `famiglie` ha
 la propria `consegna`.
+
+`assistiti` elenca tutti gli assistiti attivi (base della pagina Distribuzione):
+- `volontari`: volontari collegati da `assegnazioni` più l'eventuale volontario
+  della prenotazione principale;
+- `prenotazione`: prenotazione non annullata più vecchia per la data, con ora,
+  stato e volontario;
+- `duplicati`: altre prenotazioni attive della stessa famiglia nella stessa
+  data, mostrate come nota sulla riga principale;
+- `ciclo.esito` (`consegnato`/`non_venuto`/`null`) e `ciclo.mancante` derivano
+  dalle consegne del ciclo; `consegna` è quella della prenotazione principale.
+
+`bookings` resta per compatibilità e contiene le prenotazioni del giorno, incluse
+quelle senza famiglia (`da_associare`).
+
+Quando un check-in registra un esito (`consegnato`/`non_venuto`) su una
+prenotazione, eventuali altre prenotazioni attive della stessa famiglia nella
+stessa data vengono annullate automaticamente con nota di tracciamento.
 
 ### `POST /api/banco-api/staff/bookings/:id/associate`
 

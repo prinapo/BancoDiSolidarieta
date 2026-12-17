@@ -238,7 +238,8 @@ riservata all'admin.
 
 Il check-in crea una `consegna` per famiglia (una riga per famiglia in
 Distribuzione), aggiorna la prenotazione a `ritirata`/`non_ritirata` quando
-tutte le famiglie hanno un esito e, se ripetuto, restituisce la consegna già
+tutte le famiglie hanno un esito, annulla eventuali prenotazioni attive
+duplicate della stessa famiglia nella stessa data e, se ripetuto, restituisce la consegna già
 esistente senza duplicati.
 
 La consegna senza prenotazione (`POST /staff/walkin`) crea una prenotazione

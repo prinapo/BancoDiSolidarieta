@@ -20,13 +20,22 @@
             <q-tooltip>Ricarica prenotazioni e associazioni</q-tooltip>
           </q-btn>
         </div>
-        <q-toggle
-          :model-value="onlyPending"
-          color="primary"
-          label="Solo da consegnare"
-          class="distribution-toggle"
-          @update:model-value="setOnlyPending"
-        />
+        <div class="row items-center q-gutter-sm distribution-toggles">
+          <q-toggle
+            :model-value="onlyPending"
+            color="primary"
+            label="Solo da consegnare"
+            class="distribution-toggle"
+            @update:model-value="setOnlyPending"
+          />
+          <q-toggle
+            :model-value="withoutBooking"
+            color="primary"
+            label="Senza prenotazione"
+            class="distribution-toggle"
+            @update:model-value="setWithoutBooking"
+          />
+        </div>
       </div>
 
       <q-card class="banco-card q-pa-md q-mb-md">
@@ -43,73 +52,88 @@
           </template>
         </q-input>
 
-        <div class="summary-block summary-block--global q-mt-md">
-          <div class="text-caption text-muted q-mb-xs">Assistiti</div>
-          <div class="summary-values">
-            <span class="summary-stat">
-              <span class="summary-stat__label">Assistiti attivi</span>
-              <strong class="summary-stat__value">{{ globalStats.assistitiAttivi }}</strong>
-            </span>
-            <span class="summary-stat">
-              <span class="summary-stat__label">Ritirati nel ciclo</span>
-              <strong class="summary-stat__value">{{ globalStats.ritiratiCiclo }}</strong>
-            </span>
-            <span class="summary-stat">
-              <span class="summary-stat__label">Assistiti senza notizie</span>
-              <strong class="summary-stat__value">{{ globalStats.senzaNotizie }}</strong>
-            </span>
-          </div>
-          <div v-if="cycleLabel" class="text-caption text-muted q-mt-xs">
-            Ciclo {{ cycleLabel }}
-          </div>
+        <div class="summary-row q-mt-md">
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="count-item count-item--total"
+            :class="{ 'count-item--active': globalScope === 'all' }"
+            :aria-pressed="globalScope === 'all' ? 'true' : 'false'"
+            @click="setGlobalScope('all')"
+          >
+            <span class="count-dot count-dot--total" aria-hidden="true" />
+            <span class="count-label">Assistiti</span>
+            <strong class="count-value">{{ globalStats.assistitiAttivi }}</strong>
+          </q-btn>
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="count-item count-item--done"
+            :class="{ 'count-item--active': globalScope === 'ritirati' }"
+            :aria-pressed="globalScope === 'ritirati' ? 'true' : 'false'"
+            @click="setGlobalScope('ritirati')"
+          >
+            <span class="count-dot count-dot--done" aria-hidden="true" />
+            <span class="count-label">Ritirati Consegna</span>
+            <strong class="count-value">{{ globalStats.ritiratiCiclo }}</strong>
+          </q-btn>
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="count-item count-item--missed"
+            :class="{ 'count-item--active': globalScope === 'mancanti' }"
+            :aria-pressed="globalScope === 'mancanti' ? 'true' : 'false'"
+            @click="setGlobalScope('mancanti')"
+          >
+            <span class="count-dot count-dot--missed" aria-hidden="true" />
+            <span class="count-label">Mancanti</span>
+            <strong class="count-value">{{ globalStats.senzaNotizie }}</strong>
+          </q-btn>
         </div>
 
-        <div class="summary-block q-mt-md">
-          <div class="text-caption text-muted q-mb-xs">Oggi</div>
-          <div class="count-row" aria-live="polite">
-            <q-btn
-              flat
-              dense
-              no-caps
-              class="count-item count-item--total"
-              :class="{ 'count-item--active': statusFilter === 'all' }"
-              :aria-pressed="statusFilter === 'all' ? 'true' : 'false'"
-              @click="setDayFilter('all')"
-            >
-              <span class="count-dot count-dot--total" aria-hidden="true" />
-              <span class="count-label">Prenotati</span>
-              <q-skeleton v-if="store.distributionLoading" type="text" width="20px" />
-              <strong v-else class="count-value">{{ counts.total }}</strong>
-            </q-btn>
-            <q-btn
-              flat
-              dense
-              no-caps
-              class="count-item count-item--done"
-              :class="{ 'count-item--active': statusFilter === 'consegnato' }"
-              :aria-pressed="statusFilter === 'consegnato' ? 'true' : 'false'"
-              @click="setDayFilter('consegnato')"
-            >
-              <span class="count-dot count-dot--done" aria-hidden="true" />
-              <span class="count-label">Consegnati</span>
-              <q-skeleton v-if="store.distributionLoading" type="text" width="20px" />
-              <strong v-else class="count-value">{{ counts.consegnati }}</strong>
-            </q-btn>
-            <q-btn
-              flat
-              dense
-              no-caps
-              class="count-item count-item--missed"
-              :class="{ 'count-item--active': statusFilter === 'non_venuto' }"
-              :aria-pressed="statusFilter === 'non_venuto' ? 'true' : 'false'"
-              @click="setDayFilter('non_venuto')"
-            >
-              <span class="count-dot count-dot--missed" aria-hidden="true" />
-              <span class="count-label">Non ritira</span>
-              <q-skeleton v-if="store.distributionLoading" type="text" width="20px" />
-              <strong v-else class="count-value">{{ counts.nonVenuti }}</strong>
-            </q-btn>
-          </div>
+        <div class="summary-row summary-row--day q-mt-sm">
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="count-item count-item--total"
+            :class="{ 'count-item--active': dayFilter === 'prenotati' }"
+            :aria-pressed="dayFilter === 'prenotati' ? 'true' : 'false'"
+            @click="setDayFilter('prenotati')"
+          >
+            <span class="count-dot count-dot--total" aria-hidden="true" />
+            <span class="count-label">Prenotati</span>
+            <strong class="count-value">{{ counts.total }}</strong>
+          </q-btn>
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="count-item count-item--done"
+            :class="{ 'count-item--active': dayFilter === 'consegnato' }"
+            :aria-pressed="dayFilter === 'consegnato' ? 'true' : 'false'"
+            @click="setDayFilter('consegnato')"
+          >
+            <span class="count-dot count-dot--done" aria-hidden="true" />
+            <span class="count-label">Consegnati</span>
+            <strong class="count-value">{{ counts.consegnati }}</strong>
+          </q-btn>
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="count-item count-item--missed"
+            :class="{ 'count-item--active': dayFilter === 'non_venuto' }"
+            :aria-pressed="dayFilter === 'non_venuto' ? 'true' : 'false'"
+            @click="setDayFilter('non_venuto')"
+          >
+            <span class="count-dot count-dot--missed" aria-hidden="true" />
+            <span class="count-label">Non ritira</span>
+            <strong class="count-value">{{ counts.nonVenuti }}</strong>
+          </q-btn>
         </div>
       </q-card>
 
@@ -147,7 +171,7 @@
         <div v-for="group in groupedRows" :key="group.key" class="time-group q-mb-md">
           <div class="time-group__header row items-center q-mb-xs">
             <span class="time-group__time text-subtitle1 text-weight-bold text-primary">
-              {{ group.time || 'Senza orario' }}
+              {{ group.time || 'Senza prenotazione' }}
             </span>
           </div>
           <div class="column q-gutter-sm">
@@ -158,42 +182,55 @@
                     <span class="booking-family text-subtitle1 text-weight-bold text-ink">
                       {{ row.famiglia?.referente || 'Famiglia da associare' }}
                     </span>
+                    <span v-if="row.famiglia?.codice" class="text-caption text-muted q-ml-xs">
+                      {{ row.famiglia.codice }}
+                    </span>
                   </div>
                   <div class="booking-meta row items-center q-gutter-xs q-mt-xs">
                     <StatusBadge v-if="row.outcome" :status="row.outcome" />
                     <q-badge v-if="!row.hasFamily" color="warning" label="Da associare" />
-                    <span
-                      v-if="row.booking.volontario?.nome || row.booking.volontario?.email"
-                      class="text-caption text-muted"
-                    >
-                      Volontario: {{ row.booking.volontario?.nomeCompleto || row.booking.volontario?.nome || row.booking.volontario?.email }}
+                    <q-badge
+                      v-if="row.type === 'assistito' && row.ciclo?.mancante"
+                      color="warning"
+                      label="Mancante"
+                    />
+                    <span class="text-caption text-muted">
+                      {{ volontariLabel(row) }}
                     </span>
                     <q-space />
-                    <q-btn flat dense round size="sm" icon="more_vert" aria-label="Altre azioni">
+                    <q-btn
+                      v-if="row.fullBooking"
+                      flat
+                      dense
+                      round
+                      size="sm"
+                      icon="more_vert"
+                      aria-label="Altre azioni"
+                    >
                       <q-menu>
                         <q-list>
                           <q-item
-                            v-if="canModifyFamilies(row.booking)"
+                            v-if="canModifyFamilies(row.fullBooking)"
                             clickable
                             v-close-popup
-                            @click="openAssociate(row.booking)"
+                            @click="openAssociate(row.fullBooking)"
                           >
                             <q-item-section avatar>
                               <q-icon name="edit_note" size="18px" />
                             </q-item-section>
                             <q-item-section>Modifica famiglie</q-item-section>
                           </q-item>
-                          <q-item clickable v-close-popup @click="openMessage(row.booking)">
+                          <q-item clickable v-close-popup @click="openMessage(row.fullBooking)">
                             <q-item-section avatar>
                               <q-icon name="mail" size="18px" />
                             </q-item-section>
                             <q-item-section>Invia messaggio</q-item-section>
                           </q-item>
                           <q-item
-                            v-if="canCancelBooking(row.booking)"
+                            v-if="canCancelBooking(row.fullBooking)"
                             clickable
                             v-close-popup
-                            @click="openCancelBooking(row.booking)"
+                            @click="openCancelBooking(row.fullBooking)"
                           >
                             <q-item-section avatar>
                               <q-icon name="cancel" size="18px" />
@@ -204,53 +241,50 @@
                       </q-menu>
                     </q-btn>
                   </div>
+                  <div
+                    v-for="duplicato in row.duplicati || []"
+                    :key="duplicato.id"
+                    class="text-caption text-warning-strong q-mt-xs"
+                  >
+                    Altra prenotazione alle {{ duplicato.time }}<span
+                      v-if="duplicato.volontario?.nome || duplicato.volontario?.email"
+                    >
+                      · {{ duplicato.volontario.nome || duplicato.volontario.email }}</span>
+                  </div>
                   <div v-if="row.consegna?.ritirato_da" class="text-caption text-muted q-mt-xs">
                     Ritirato da: {{ row.consegna.ritirato_da }}
                     <q-badge v-if="row.consegna.delegato" color="warning" label="delegato" class="q-ml-xs" />
                   </div>
                 </div>
 
-                <div v-if="isRowPending(row)" class="booking-actions">
-                  <template v-if="row.hasFamily">
-                    <q-btn
-                      unelevated
-                      dense
-                      no-caps
-                      color="positive"
-                      icon="check_circle"
-                      label="Consegnato"
-                      size="sm"
-                      class="action-button"
-                      :disable="Boolean(store.checkinLoadingId)"
-                      @click="openConfirm(row, 'consegnato')"
-                    />
-                    <q-btn
-                      outline
-                      dense
-                      no-caps
-                      color="negative"
-                      icon="person_off"
-                      label="Non ritira"
-                      size="sm"
-                      class="action-button"
-                      :disable="Boolean(store.checkinLoadingId)"
-                      @click="openConfirm(row, 'non_venuto')"
-                    />
-                  </template>
-                  <template v-else>
-                    <q-btn
-                      unelevated
-                      dense
-                      no-caps
-                      color="primary"
-                      icon="link"
-                      label="Associa"
-                      size="sm"
-                      class="action-button"
-                      :disable="Boolean(store.checkinLoadingId) || reloadingAssociations"
-                      @click="openAssociate(row.booking)"
-                    />
-                  </template>
+                <div
+                  v-if="row.type === 'assistito' && row.booking && isRowPending(row)"
+                  class="booking-actions"
+                >
+                  <q-btn
+                    unelevated
+                    dense
+                    no-caps
+                    color="positive"
+                    icon="check_circle"
+                    label="Consegnato"
+                    size="sm"
+                    class="action-button"
+                    :disable="Boolean(store.checkinLoadingId)"
+                    @click="openConfirm(row, 'consegnato')"
+                  />
+                  <q-btn
+                    outline
+                    dense
+                    no-caps
+                    color="negative"
+                    icon="person_off"
+                    label="Non ritira"
+                    size="sm"
+                    class="action-button"
+                    :disable="Boolean(store.checkinLoadingId)"
+                    @click="openConfirm(row, 'non_venuto')"
+                  />
                 </div>
                 <div v-else-if="row.outcome === 'consegnato'" class="booking-actions">
                   <q-btn
@@ -262,9 +296,40 @@
                     label="Annulla"
                     size="sm"
                     class="action-button"
-                    :loading="store.checkinLoadingId === row.booking.id"
+                    :loading="store.checkinLoadingId === row.booking?.id"
                     :disable="Boolean(store.checkinLoadingId)"
                     @click="confirmUndo(row)"
+                  />
+                </div>
+                <div
+                  v-else-if="row.type === 'assistito' && !row.booking"
+                  class="booking-actions"
+                >
+                  <q-btn
+                    unelevated
+                    dense
+                    no-caps
+                    color="primary"
+                    icon="inventory_2"
+                    label="Registra consegna"
+                    size="sm"
+                    class="action-button"
+                    :disable="Boolean(store.checkinLoadingId) || walkinSaving"
+                    @click="openWalkinForRow(row)"
+                  />
+                </div>
+                <div v-else-if="row.type === 'unassociated'" class="booking-actions">
+                  <q-btn
+                    unelevated
+                    dense
+                    no-caps
+                    color="primary"
+                    icon="link"
+                    label="Associa"
+                    size="sm"
+                    class="action-button"
+                    :disable="Boolean(store.checkinLoadingId) || reloadingAssociations"
+                    @click="openAssociate(row.fullBooking)"
                   />
                 </div>
               </q-card-section>
@@ -469,10 +534,10 @@ import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import MessageDialog from 'src/components/Staff/MessageDialog.vue'
 import DateField from 'src/components/Common/DateField.vue'
 import { useStaffStore } from 'src/stores/staff'
-import { formatDate, todayISO } from 'src/utils/format'
+import { todayISO } from 'src/utils/format'
 import {
+  distributionAssistitiRows,
   distributionCountsFromRows,
-  distributionRows,
   groupDistributionRowsByTime
 } from 'src/utils/staff'
 
@@ -504,7 +569,9 @@ const store = useStaffStore()
 const date = ref(readDistributionDate())
 const search = ref('')
 const onlyPending = ref(false)
-const statusFilter = ref('all')
+const withoutBooking = ref(false)
+const globalScope = ref('all')
+const dayFilter = ref('all')
 const dateFieldLabel = computed(() => (date.value === todayISO() ? 'Oggi' : 'Data'))
 const confirmOpen = ref(false)
 const selectedBooking = ref(null)
@@ -528,7 +595,7 @@ const walkinDelegato = ref(false)
 const walkinNote = ref('')
 const walkinSaving = ref(false)
 
-const allRows = computed(() => distributionRows(store.distribution.bookings || []))
+const allRows = computed(() => distributionAssistitiRows(store.distribution))
 const counts = computed(() => distributionCountsFromRows(allRows.value))
 const globalStats = computed(
   () =>
@@ -539,12 +606,6 @@ const globalStats = computed(
       senzaNotizie: 0
     }
 )
-const cycleLabel = computed(() => {
-  const dates = store.distribution.cycleDates || []
-  if (!dates.length) return ''
-  if (dates.length === 1) return formatDate(dates[0])
-  return `${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}`
-})
 
 const walkinOptions = computed(() => {
   const bookedIds = new Set(
@@ -570,55 +631,113 @@ const filteredRows = computed(() => {
   const rows = allRows.value
   const term = search.value.trim().toLowerCase()
   return rows.filter((row) => {
-    if (onlyPending.value) {
-      if (!isRowPending(row)) return false
-    } else if (statusFilter.value === 'consegnato' && row.outcome !== 'consegnato') {
+    if (
+      globalScope.value === 'ritirati' &&
+      !(row.type === 'assistito' && row.ciclo?.esito === 'consegnato')
+    ) {
       return false
-    } else if (statusFilter.value === 'non_venuto' && row.outcome !== 'non_venuto') {
+    }
+    if (
+      globalScope.value === 'mancanti' &&
+      !(row.type === 'assistito' && row.ciclo?.mancante)
+    ) {
+      return false
+    }
+    if (onlyPending.value) {
+      if (!row.hasBooking || row.outcome) return false
+    } else if (withoutBooking.value) {
+      if (row.type !== 'assistito' || row.hasBooking) return false
+    } else if (dayFilter.value === 'prenotati' && !row.hasBooking) {
+      return false
+    } else if (dayFilter.value === 'consegnato' && row.outcome !== 'consegnato') {
+      return false
+    } else if (dayFilter.value === 'non_venuto' && row.outcome !== 'non_venuto') {
       return false
     }
     if (!term) return true
     return [
-      row.booking.time,
+      row.time,
       row.famiglia?.codice,
       row.famiglia?.referente,
-      row.booking.assistito?.codice,
-      row.booking.assistito?.referente,
-      row.booking.volontario?.email,
-      row.booking.volontario?.nome,
-      row.booking.volontario?.cognome,
+      row.assistito?.codice,
+      row.assistito?.referente,
+      ...(row.volontari || []).flatMap((volunteer) => [volunteer.nome, volunteer.email]),
+      row.booking?.volontario?.email,
+      row.booking?.volontario?.nome,
+      row.booking?.volontario?.cognome,
       row.statusInfo?.label,
-      row.booking.statusInfo?.label
+      row.ciclo?.mancante ? 'mancante' : '',
+      row.ciclo?.esito || '',
+      row.hasBooking ? '' : 'senza prenotazione'
     ].some((value) => String(value || '').toLowerCase().includes(term))
   })
 })
 
 const groupedRows = computed(() => groupDistributionRowsByTime(filteredRows.value))
 
-function setDayFilter(value) {
+function setGlobalScope(value) {
+  dayFilter.value = 'all'
   onlyPending.value = false
+  withoutBooking.value = false
   if (value === 'all') {
-    statusFilter.value = 'all'
+    globalScope.value = 'all'
     return
   }
-  statusFilter.value = statusFilter.value === value ? 'all' : value
+  globalScope.value = globalScope.value === value ? 'all' : value
+}
+
+function setDayFilter(value) {
+  onlyPending.value = false
+  withoutBooking.value = false
+  if (value === 'all') {
+    dayFilter.value = 'all'
+    return
+  }
+  dayFilter.value = dayFilter.value === value ? 'all' : value
 }
 
 function setOnlyPending(value) {
   onlyPending.value = Boolean(value)
-  if (onlyPending.value) statusFilter.value = 'all'
+  if (onlyPending.value) {
+    withoutBooking.value = false
+    dayFilter.value = 'all'
+  }
+}
+
+function setWithoutBooking(value) {
+  withoutBooking.value = Boolean(value)
+  if (withoutBooking.value) {
+    onlyPending.value = false
+    dayFilter.value = 'all'
+  }
+}
+
+function volontariLabel(row) {
+  const names = (row.volontari || []).map((volunteer) => volunteer.nome).filter(Boolean)
+  if (names.length) return `Volontari: ${names.join(', ')}`
+  if (row.booking?.volontario?.nome || row.booking?.volontario?.email) {
+    return `Volontario: ${row.booking.volontario.nome || row.booking.volontario.email}`
+  }
+  return 'Nessun volontario assegnato'
 }
 
 const emptyTitle = computed(() => {
   if (search.value) return 'Nessun risultato'
   if (onlyPending.value) return 'Nessuna prenotazione da consegnare'
-  return 'Nessuna prenotazione'
+  if (withoutBooking.value) return 'Nessuna famiglia senza prenotazione'
+  if (globalScope.value === 'mancanti') return 'Nessun mancante'
+  if (globalScope.value === 'ritirati') return 'Nessun ritirato nella consegna'
+  return 'Nessun assistito'
 })
 
 const emptyDescription = computed(() => {
   if (search.value) return 'Prova con un altro codice, referente o volontario.'
   if (onlyPending.value) return 'Tutte le prenotazioni del giorno risultano già gestite.'
-  return 'Per questa data non risultano prenotazioni.'
+  if (withoutBooking.value) return 'Tutte le famiglie attive hanno una prenotazione per questa data.'
+  if (dayFilter.value !== 'all' || globalScope.value !== 'all') {
+    return 'Nessuna famiglia corrisponde ai filtri selezionati.'
+  }
+  return 'Non risultano assistiti attivi.'
 })
 
 function bookingHasFamily(booking) {
@@ -648,7 +767,7 @@ async function reloadAssociations() {
 }
 
 function isRowPending(row) {
-  return !row?.outcome
+  return Boolean(row?.hasBooking && !row?.outcome)
 }
 
 function canModifyFamilies(booking) {
@@ -730,6 +849,12 @@ async function confirmCancelBooking() {
   if (!success) return
   cancelBookingOpen.value = false
   Notify.create({ type: 'positive', message: 'Prenotazione annullata.' })
+}
+
+function openWalkinForRow(row) {
+  if (!row?.assistito?.id) return
+  openWalkin()
+  walkinAssistitoId.value = row.assistito.id
 }
 
 function openWalkin() {
@@ -897,15 +1022,6 @@ onBeforeUnmount(() => {
   margin-left: auto;
 }
 
-.count-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  font-size: 0.85rem;
-  color: var(--banco-muted);
-}
-
 .count-item {
   display: inline-flex;
   align-items: center;
@@ -955,28 +1071,22 @@ onBeforeUnmount(() => {
 }
 
 
-.summary-values {
+.summary-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 18px;
-}
-
-.summary-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.summary-stat__label {
+  align-items: center;
+  gap: 6px 10px;
   font-size: 0.85rem;
   color: var(--banco-muted);
 }
 
-.summary-stat__value {
-  font-size: 1.05rem;
-  line-height: 1;
-  color: var(--banco-ink);
+.summary-row--day {
+  padding-top: 8px;
+  border-top: 1px solid var(--banco-border);
+}
+
+.distribution-toggles {
+  flex-wrap: wrap;
 }
 
 .count-item {
