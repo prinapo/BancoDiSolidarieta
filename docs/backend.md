@@ -199,16 +199,18 @@ Richiedono `Authorization: Bearer <access_token>` e il livello minimo
 | POST | `/banco-api/staff/bookings/:id/cancel` | manager |
 | POST | `/banco-api/staff/bookings/:id/message` | manager |
 | GET | `/banco-api/staff/assistiti` | manager |
+| POST | `/banco-api/staff/assistiti` | manager |
 | PATCH | `/banco-api/staff/assistiti/:id` | manager |
+| DELETE | `/banco-api/staff/assistiti/:id` | admin |
 | GET | `/banco-api/staff/assistiti/:id/history` | manager |
 | GET | `/banco-api/staff/calendar` | admin |
 | POST/PATCH | `/banco-api/staff/calendar/aperture` | admin |
 | POST/PATCH/DELETE | `/banco-api/staff/calendar/exceptions` | admin |
 | GET | `/banco-api/staff/stats` | admin |
 | GET | `/banco-api/staff/volunteers` | manager |
-| POST | `/banco-api/staff/volunteers` | admin |
+| POST | `/banco-api/staff/volunteers` | manager |
 | PATCH | `/banco-api/staff/volunteers/:id` | manager |
-| POST | `/banco-api/staff/volunteers/:id/unlink-account` | admin |
+| POST | `/banco-api/staff/volunteers/:id/unlink-account` | manager |
 | DELETE | `/banco-api/staff/volunteers/:id` | admin |
 | GET/POST/DELETE | `/banco-api/staff/assignments` | manager |
 | GET/POST | `/banco-api/staff/users` | admin |
@@ -229,9 +231,10 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
   'http://127.0.0.1:8057/banco-api/staff/overview'
 ```
 
-L'admin può modificare l'anagrafica di un assistito con
-`PATCH /banco-api/staff/assistiti/:id`; il codice e il flag `ufficiale` restano
-non modificabili dall'app.
+Manager e admin possono creare una famiglia con `POST /banco-api/staff/assistiti`
+e modificarne l'anagrafica con `PATCH /banco-api/staff/assistiti/:id`; il codice
+e il flag `ufficiale` restano non modificabili in modifica. L'eliminazione è
+riservata all'admin.
 
 Il check-in crea una `consegna` per famiglia (una riga per famiglia in
 Distribuzione), aggiorna la prenotazione a `ritirata`/`non_ritirata` quando

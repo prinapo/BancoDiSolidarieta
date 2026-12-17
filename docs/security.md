@@ -11,7 +11,7 @@ Tre livelli applicativi, calcolati lato server da ruolo e policy Directus:
 | Livello | Ruolo Directus | Accesso |
 |---|---|---|
 | `volontario` | `Volontario` | solo link pubblico, `/staff/me` e passkey |
-| `manager` | `Manager` | distribuzione, prenotazioni, assistiti, volontari, assegnazioni |
+| `manager` | `Manager` | distribuzione, prenotazioni, assistiti, volontari (inclusi creazione e scollegamento account), assegnazioni |
 | `admin` | `Admin`, `Administrator` | tutta l'app: calendario, volontari, utenti, statistiche |
 
 - `volontario < manager < admin`; ogni endpoint staff richiede il livello
@@ -27,10 +27,10 @@ Tre livelli applicativi, calcolati lato server da ruolo e policy Directus:
   concesso a questi ruoli.
 - I volontari restano anagrafiche separate dagli utenti Directus: il
   collegamento è `volontari.user_id`.
-- Lo scollegamento dell’account (`unlink-account`) e l’eliminazione del
-  volontario sono riservati ad `admin`: eliminano l’utente Directus o
-  l’anagrafica, mentre lo stato `sospeso` (on hold) resta modificabile da
-  manager e admin.
+- Lo scollegamento dell’account (`unlink-account`) è consentito anche al
+  `manager`; l’eliminazione di volontari e assistiti resta riservata ad
+  `admin`. Le associazioni volontario ↔ famiglia sono gestibili da manager e
+  admin, da entrambi i lati (scheda volontario e scheda famiglia).
 - La pagina **Impostazioni** e gli endpoint `/staff/settings` sono riservati ad
   `admin`: modificano destinatari, impostazioni pubbliche e contenuti email.
   Host, utente e password SMTP restano solo in `.env.prod`.

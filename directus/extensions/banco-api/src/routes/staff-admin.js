@@ -1,5 +1,6 @@
 import {
   addDays,
+  bookingFamilyIds,
   buildOccurrences,
   dateLabel,
   diffDays,
@@ -96,6 +97,130 @@ export default function registerStaffAdminRoutes(router, context, route) {
           };
         }),
       });
+    }),
+  );
+
+  // ------------------------------------- POST /staff/assistiti
+  router.post(
+    '/staff/assistiti',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'manager')) return;
+      const schema = await context.getSchema();
+      const body = req.body || {};
+
+      const codice = String(body.codice ?? '').trim();
+      if (!codice) return sendError(res, 400, 'Il codice è obbligatorio.');
+      if (codice.length > 50) return sendError(res, 400, 'Codice troppo lungo (max 50).');
+
+      const nome = String(body.nome_referente ?? '').trim();
+      if (!nome) return sendError(res, 400, 'Il nome del referente è obbligatorio.');
+      if (nome.length > 255) return sendError(res, 400, 'Nome referente troppo lungo (max 255).');
+
+      const tipo = String(body.tipo ?? 'famiglia').trim();
+      if (!['famiglia', 'singolo'].includes(tipo)) {
+        return sendError(res, 400, 'Tipo non valido (famiglia, singolo).');
+      }
+      const stato = String(body.stato ?? 'attivo').trim();
+      if (!['attivo', 'sospeso', 'terminato'].includes(stato)) {
+        return sendError(res, 400, 'Stato non valido (attivo, sospeso, terminato).');
+      }
+
+      const indirizzo = body.indirizzo == null ? null : String(body.indirizzo).trim() || null;
+      if (indirizzo && indirizzo.length > 255) {
+        return sendError(res, 400, 'Indirizzo troppo lungo (max 255).');
+      }
+      const telefono = body.telefono == null ? null : String(body.telefono).trim() || null;
+      if (telefono && telefono.length > 50) {
+        return sendError(res, 400, 'Telefono troppo lungo (max 50).');
+      }
+      const note = body.note == null ? null : String(body.note).trim() || null;
+      const cf = body.codice_fiscale == null ? '' : String(body.codice_fiscale).trim().toUpperCase();
+      if (cf && cf.length > 16) {
+        return sendError(res, 400, 'Codice fiscale troppo lungo (max 16).');
+      }
+      const dataNascita = body.data_nascita == null ? '' : String(body.data_nascita).trim();
+      if (dataNascita && !isValidDate(dataNascita)) {
+        return sendError(res, 400, 'Data di nascita non valida.');
+      }
+      const luogoNascita = body.luogo_nascita == null ? null : String(body.luogo_nascita).trim() || null;
+      if (luogoNascita && luogoNascita.length > 100) {
+        return sendError(res, 400, 'Luogo di nascita troppo lungo (max 100).');
+      }
+      const sesso = body.sesso == null ? null : String(body.sesso).trim() || null;
+      if (sesso && sesso.length > 20) return sendError(res, 400, 'Sesso troppo lungo (max 20).');
+
+      const existing = await readAll(context, schema, 'assistiti');
+      const codeKey = codice.toLowerCase();
+      if (existing.some((item) => String(item.codice || '').trim().toLowerCase() === codeKey)) {
+        return sendError(res, 409, 'Esiste già un assistito con questo codice.');
+      }
+      if (cf && existing.some((item) => String(item.codice_fiscale || '').trim().toUpperCase() === cf)) {
+        return sendError(res, 409, 'Esiste già un assistito con questo codice fiscale.');
+      }
+
+      const service = makeService(context, schema, 'assistiti');
+      let createdId;
+      try {
+        createdId = await service.createOne({
+          codice,
+          nome_referente: nome,
+          tipo,
+          stato,
+          indirizzo,
+          telefono,
+          note,
+          codice_fiscale: cf || null,
+          data_nascita: dataNascita || null,
+          luogo_nascita: luogoNascita,
+          sesso,
+          ufficiale: Boolean(body.ufficiale),
+        });
+      } catch (error) {
+        const message = String(error?.message || '');
+        if (error?.code === 'RECORD_NOT_UNIQUE' || /unique|duplicate/i.test(message)) {
+          return sendError(res, 409, 'Esiste già un assistito con questo codice o codice fiscale.');
+        }
+        throw error;
+      }
+
+      const assistito = await service.readOne(createdId);
+      res.status(201).json({ message: 'Assistito creato.', assistito });
+    }),
+  );
+
+  // ------------------------------------ DELETE /staff/assistiti/:id
+  router.delete(
+    '/staff/assistiti/:id',
+    route(async (req, res) => {
+      if (!requireLevel(req, res, 'admin')) return;
+      const schema = await context.getSchema();
+      const id = String(req.params?.id || '').trim();
+      if (!isUuid(id)) return sendError(res, 400, 'assistito_id non valido.');
+
+      const assistiti = makeService(context, schema, 'assistiti');
+      try {
+        await assistiti.readOne(id);
+      } catch {
+        return sendError(res, 404, 'Assistito non trovato.');
+      }
+
+      const [prenotazioni, consegne] = await Promise.all([
+        readAll(context, schema, 'prenotazioni'),
+        readAll(context, schema, 'consegne', { filter: { assistito: { _eq: id } } }),
+      ]);
+      const linkedBooking = prenotazioni.some((booking) =>
+        bookingFamilyIds(booking).includes(id),
+      );
+      if (linkedBooking || consegne.length) {
+        return sendError(
+          res,
+          409,
+          'La famiglia ha prenotazioni o consegne collegate e non può essere eliminata.',
+        );
+      }
+
+      await assistiti.deleteOne(id);
+      res.json({ message: 'Assistito eliminato.' });
     }),
   );
 

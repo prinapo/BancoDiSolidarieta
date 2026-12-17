@@ -10,7 +10,16 @@
             icon="refresh"
             label="Aggiorna"
             :loading="store.assistitiLoading"
-            @click="store.loadAssistiti()"
+            @click="reload"
+          />
+          <q-btn
+            v-if="auth.isManager"
+            unelevated
+            no-caps
+            color="primary"
+            icon="group_add"
+            label="Nuova famiglia"
+            @click="openCreate"
           />
         </template>
       </PageHeader>
@@ -162,7 +171,36 @@
       can-edit
       @edit="openEdit"
       @retry="store.loadAssistitoHistory()"
-    />
+    >
+      <template #relations>
+        <AssignmentsPanel
+          v-if="store.detail.assistito?.id"
+          class="q-mb-md"
+          mode="family"
+          :entity-id="store.detail.assistito.id"
+          :assignments="adminStore.assignments"
+          :options="volunteerOptions"
+          :loading="adminStore.assignmentsLoading || adminStore.volunteersLoading"
+          :saving="adminStore.savingAssignment"
+          :error="adminStore.assignmentError"
+          @add="addVolunteerToFamily"
+          @remove="removeAssignment"
+          @create="createVolunteerForFamily"
+        />
+      </template>
+      <template #actions>
+        <q-btn
+          v-if="auth.isAdmin && store.detail.assistito?.id"
+          flat
+          no-caps
+          color="negative"
+          icon="delete_outline"
+          label="Elimina famiglia"
+          :disable="store.savingAssistito"
+          @click="deleteCurrentAssistito"
+        />
+      </template>
+    </AssistitoDetailDialog>
 
     <AssistitoEditDialog
       v-model="editOpen"
@@ -176,17 +214,24 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { Notify } from 'quasar'
+import { Dialog, Notify } from 'quasar'
+import { useRouter } from 'vue-router'
 import AssistitoDetailDialog from 'src/components/Staff/AssistitoDetailDialog.vue'
 import AssistitoEditDialog from 'src/components/Staff/AssistitoEditDialog.vue'
+import AssignmentsPanel from 'src/components/Staff/AssignmentsPanel.vue'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
+import { useAdminStore } from 'src/stores/admin'
+import { useAuthStore } from 'src/stores/auth'
 import { useStaffStore } from 'src/stores/staff'
 import { filterAssistiti } from 'src/utils/assistiti'
 import { formatDate, telHref } from 'src/utils/format'
 
 const store = useStaffStore()
+const adminStore = useAdminStore()
+const auth = useAuthStore()
+const router = useRouter()
 const search = ref('')
 const onlyActive = ref(true)
 const statusFilter = ref('')
@@ -235,6 +280,20 @@ function openAssistito(assistito) {
   store.openAssistito(assistito)
 }
 
+const volunteerOptions = computed(() =>
+  (adminStore.volunteers || []).map((volunteer) => ({
+    id: volunteer.id,
+    label: volunteer.nome || volunteer.email || 'Volontario',
+    meta: volunteer.email || ''
+  }))
+)
+
+function openCreate() {
+  editTarget.value = null
+  store.clearAssistitoError()
+  editOpen.value = true
+}
+
 function openEdit() {
   editTarget.value = store.detail.assistito
   store.clearAssistitoError()
@@ -242,15 +301,85 @@ function openEdit() {
 }
 
 async function saveAssistito(form) {
-  if (!editTarget.value?.id) return
-  const saved = await store.saveAssistito(editTarget.value.id, form)
-  if (!saved) return
+  store.clearAssistitoError()
+  if (editTarget.value?.id) {
+    const saved = await store.saveAssistito(editTarget.value.id, form)
+    if (!saved) return
+    editOpen.value = false
+    Notify.create({ type: 'positive', message: 'Assistito aggiornato.' })
+    return
+  }
+  const created = await store.createAssistito(form)
+  if (!created) return
   editOpen.value = false
-  Notify.create({ type: 'positive', message: 'Assistito aggiornato.' })
+  Notify.create({ type: 'positive', message: 'Famiglia creata.' })
 }
 
-onMounted(() => {
-  store.loadAssistiti()
+async function addVolunteerToFamily(volunteerId) {
+  if (!store.detail.assistito?.id) return
+  adminStore.clearAssignmentError()
+  const created = await adminStore.addAssignment({
+    volontarioId: volunteerId,
+    assistitoId: store.detail.assistito.id
+  })
+  if (created) Notify.create({ type: 'positive', message: 'Volontario collegato.' })
+}
+
+async function removeAssignment(assignmentId) {
+  adminStore.clearAssignmentError()
+  const removed = await adminStore.removeAssignment(assignmentId)
+  if (removed) Notify.create({ type: 'positive', message: 'Volontario scollegato.' })
+}
+
+function createVolunteerForFamily() {
+  if (!store.detail.assistito?.id) return
+  router.push({
+    path: '/volontari',
+    query: {
+      nuovo: '1',
+      assistito: store.detail.assistito.id,
+      ritorno: '/assistiti'
+    }
+  })
+}
+
+function deleteCurrentAssistito() {
+  const target = store.detail.assistito
+  if (!target?.id) return
+  Dialog.create({
+    title: 'Eliminare la famiglia?',
+    message: `${target.referente || target.codice || 'La famiglia'} verrà eliminata. L’operazione è possibile solo se non ci sono prenotazioni o consegne collegate e non si può annullare.`,
+    cancel: true,
+    persistent: true,
+    ok: { label: 'Elimina', color: 'negative', unelevated: true }
+  }).onOk(async () => {
+    const ok = await store.deleteAssistito(target.id)
+    if (!ok) {
+      Notify.create({
+        type: 'negative',
+        message: store.assistitoError || 'Impossibile eliminare la famiglia.'
+      })
+      return
+    }
+    detailOpen.value = false
+    Notify.create({ type: 'positive', message: 'Famiglia eliminata.' })
+  })
+}
+
+async function reload() {
+  await Promise.all([
+    store.loadAssistiti(),
+    adminStore.loadAssignments(),
+    adminStore.loadVolunteers()
+  ])
+}
+
+onMounted(async () => {
+  await Promise.all([
+    store.loadAssistiti(),
+    adminStore.loadAssignments(),
+    adminStore.loadVolunteers()
+  ])
 })
 </script>
 

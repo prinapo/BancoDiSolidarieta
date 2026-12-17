@@ -36,6 +36,8 @@
           </div>
         </div>
 
+        <slot name="relations" />
+
         <q-banner v-if="error" class="banco-error-banner q-mb-md" rounded>
           <div class="row items-center justify-between no-wrap q-gutter-sm">
             <span>{{ error }}</span>
@@ -130,6 +132,7 @@
 
       <q-separator />
       <q-card-actions align="right">
+        <slot name="actions" />
         <q-btn
           v-if="canEdit"
           outline

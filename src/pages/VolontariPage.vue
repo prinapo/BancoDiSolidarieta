@@ -16,7 +16,7 @@
             @click="store.loadVolunteers()"
           />
           <q-btn
-            v-if="auth.isAdmin"
+            v-if="auth.isManager"
             unelevated
             no-caps
             color="primary"
@@ -83,7 +83,7 @@
         icon="volunteer_activism"
       >
         <q-btn
-          v-if="!search && auth.isAdmin"
+          v-if="!search && auth.isManager"
           unelevated
           no-caps
           color="primary"
@@ -260,7 +260,7 @@
             <div class="row items-center q-gutter-sm q-mt-lg">
               <template v-if="editingId">
                 <q-btn
-                  v-if="editingVolunteer?.user && auth.isAdmin"
+                  v-if="editingVolunteer?.user && auth.isManager"
                   flat
                   no-caps
                   color="warning"
@@ -315,26 +315,58 @@
               Per eliminare il volontario devi prima scollegare l’account.
             </p>
           </q-form>
+
+          <template v-if="editingId">
+            <q-separator class="q-my-md" />
+            <AssignmentsPanel
+              mode="volunteer"
+              :entity-id="editingId"
+              :assignments="store.assignments"
+              :options="familyOptions"
+              :loading="store.assignmentsLoading || staffStore.assistitiLoading"
+              :saving="store.savingAssignment"
+              :error="store.assignmentError"
+              @add="addFamilyToVolunteer"
+              @remove="removeAssignment"
+              @create="openCreateFamily"
+            />
+          </template>
         </q-card-section>
       </q-card>
     </q-dialog>
+
+    <AssistitoEditDialog
+      v-model="familyDialogOpen"
+      :assistito="null"
+      :saving="staffStore.savingAssistito"
+      :error="staffStore.assistitoError"
+      @save="saveNewFamilyAndLink"
+    />
   </q-page>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { Dialog, Notify } from 'quasar'
+import { useRoute, useRouter } from 'vue-router'
+import AssistitoEditDialog from 'src/components/Staff/AssistitoEditDialog.vue'
+import AssignmentsPanel from 'src/components/Staff/AssignmentsPanel.vue'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import { useAdminStore } from 'src/stores/admin'
 import { useAuthStore } from 'src/stores/auth'
+import { useStaffStore } from 'src/stores/staff'
 import { VOLUNTEER_STATES, isValidEmail } from 'src/utils/staff'
 
 const auth = useAuthStore()
 const store = useAdminStore()
+const staffStore = useStaffStore()
+const route = useRoute()
+const router = useRouter()
 const search = ref('')
 const dialogOpen = ref(false)
+const familyDialogOpen = ref(false)
 const editingId = ref(null)
 const editingVolunteer = ref(null)
 const form = ref(defaultForm())
@@ -344,6 +376,14 @@ const stateOptions = [
   { label: 'Da verificare', value: 'da_verificare' },
   { label: 'Sospeso', value: 'sospeso' }
 ]
+
+const familyOptions = computed(() =>
+  (staffStore.assistiti || []).map((assistito) => ({
+    id: assistito.id,
+    label: assistito.referente || assistito.codice || 'Famiglia',
+    meta: assistito.codice ? `Codice ${assistito.codice}` : ''
+  }))
+)
 
 function defaultForm() {
   return {
@@ -463,6 +503,46 @@ async function pauseVolunteer() {
   Notify.create({ type: 'positive', message: 'Volontario messo in pausa.' })
 }
 
+async function addFamilyToVolunteer(familyId) {
+  if (!editingId.value) return
+  store.clearAssignmentError()
+  const created = await store.addAssignment({
+    volontarioId: editingId.value,
+    assistitoId: familyId
+  })
+  if (created) Notify.create({ type: 'positive', message: 'Famiglia collegata.' })
+}
+
+async function removeAssignment(assignmentId) {
+  store.clearAssignmentError()
+  const removed = await store.removeAssignment(assignmentId)
+  if (removed) Notify.create({ type: 'positive', message: 'Famiglia scollegata.' })
+}
+
+function openCreateFamily() {
+  staffStore.clearAssistitoError()
+  familyDialogOpen.value = true
+}
+
+async function saveNewFamilyAndLink(form) {
+  if (!editingId.value) return
+  const created = await staffStore.createAssistito(form)
+  if (!created) return
+  familyDialogOpen.value = false
+  const linked = await store.addAssignment({
+    volontarioId: editingId.value,
+    assistitoId: created.id
+  })
+  if (linked) {
+    Notify.create({ type: 'positive', message: 'Famiglia creata e collegata.' })
+  } else {
+    Notify.create({
+      type: 'warning',
+      message: 'Famiglia creata, ma il collegamento non è riuscito: riprova dalla sezione Famiglie assegnate.'
+    })
+  }
+}
+
 function validate() {
   if (!form.value.nome.trim()) return 'Il nome del volontario è obbligatorio.'
   if (!form.value.cognome.trim()) return 'Il cognome del volontario è obbligatorio.'
@@ -481,17 +561,41 @@ async function submit() {
     store.volunteerError = error
     return
   }
+  const wasEditing = Boolean(editingId.value)
   const saved = await store.saveVolunteer(editingId.value, form.value)
   if (!saved) return
   dialogOpen.value = false
   Notify.create({
     type: 'positive',
-    message: editingId.value ? 'Volontario aggiornato.' : 'Volontario creato.'
+    message: wasEditing ? 'Volontario aggiornato.' : 'Volontario creato.'
   })
+
+  const assistitoId = String(route.query.assistito || '').trim()
+  if (!wasEditing && assistitoId) {
+    const newId = saved?.volunteer?.id || saved?.volunteer_id || null
+    if (newId) {
+      const linked = await store.addAssignment({
+        volontarioId: newId,
+        assistitoId
+      })
+      if (!linked) {
+        Notify.create({
+          type: 'warning',
+          message: 'Volontario creato, ma il collegamento alla famiglia non è riuscito.'
+        })
+      }
+    }
+    await router.push(route.query.ritorno === '/assistiti' ? '/assistiti' : '/volontari')
+  }
 }
 
-onMounted(() => {
-  store.loadVolunteers()
+onMounted(async () => {
+  await Promise.all([
+    store.loadVolunteers(),
+    store.loadAssignments(),
+    staffStore.loadAssistiti()
+  ])
+  if (route.query.nuovo === '1') openCreate()
 })
 </script>
 

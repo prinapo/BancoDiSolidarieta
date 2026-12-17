@@ -289,7 +289,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
   router.post(
     '/staff/volunteers',
     route(async (req, res) => {
-      if (!requireLevel(req, res, 'admin')) return;
+      if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const body = req.body || {};
       const nome = String(body.nome || '').trim();
@@ -394,7 +394,7 @@ export default function registerStaffPeopleRoutes(router, context, route) {
   router.post(
     '/staff/volunteers/:id/unlink-account',
     route(async (req, res) => {
-      if (!requireLevel(req, res, 'admin')) return;
+      if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const id = String(req.params?.id || '').trim();
       if (!isUuid(id)) return sendError(res, 400, 'volontario_id non valido.');
@@ -491,6 +491,14 @@ export default function registerStaffPeopleRoutes(router, context, route) {
       if (!requireLevel(req, res, 'manager')) return;
       const schema = await context.getSchema();
       const search = normalizeEmail(req.query.search);
+      const volontarioId = String(req.query?.volontario_id || '').trim();
+      const assistitoId = String(req.query?.assistito_id || '').trim();
+      if (volontarioId && !isUuid(volontarioId)) {
+        return sendError(res, 400, 'volontario_id non valido.');
+      }
+      if (assistitoId && !isUuid(assistitoId)) {
+        return sendError(res, 400, 'assistito_id non valido.');
+      }
       const [assignments, volontari, assistiti] = await Promise.all([
         readAll(context, schema, 'assegnazioni'),
         readAll(context, schema, 'volontari'),
@@ -503,6 +511,8 @@ export default function registerStaffPeopleRoutes(router, context, route) {
         .map((assignment) => serializeAssignment(assignment, volontariById, assistitiById))
         .filter((assignment) => assignment.volontario && assignment.assistito)
         .filter((assignment) => {
+          if (volontarioId && assignment.volontario.id !== volontarioId) return false;
+          if (assistitoId && assignment.assistito.id !== assistitoId) return false;
           if (!search) return true;
           return [
             assignment.volontario.nome,
