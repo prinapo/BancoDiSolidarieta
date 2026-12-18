@@ -103,7 +103,7 @@
       <q-banner
         v-if="store.successMessage"
         ref="successBanner"
-        class="bg-primary-soft text-primary q-mb-md"
+        class="bg-primary-soft text-primary-strong q-mb-md"
         rounded
         role="status"
         tabindex="-1"
@@ -464,7 +464,7 @@
         </q-card>
 
         <q-card v-if="selectedDate && !dayOptions.length" class="banco-card q-pa-md q-mb-md">
-          <div class="text-body2 text-muted">Nessun appuntamento in questo giorno.</div>
+          <div class="text-body2 text-muted">{{ emptyDayMessage }}</div>
         </q-card>
       </div>
 
@@ -567,12 +567,16 @@ const selectedDayLabel = computed(() =>
   selectedDay.value ? dayLabel(selectedDay.value) : ''
 )
 
+const hasAvailableSlot = (day) =>
+  (day?.slots || []).some((slot) => isSlotAvailable(slot))
+
 const dayOptions = computed(() => {
   const day = selectedDay.value
   if (!day) return []
 
   const options = []
-  if ((day.slots || []).length) {
+  const isCurrentBookingDay = store.existingBooking?.date === day.date
+  if ((day.slots || []).length && (hasAvailableSlot(day) || isCurrentBookingDay)) {
     options.push({
       key: 'booking',
       type: 'booking',
@@ -595,6 +599,16 @@ const dayOptions = computed(() => {
   }
 
   return options
+})
+
+const emptyDayMessage = computed(() => {
+  const day = selectedDay.value
+  if (!day) return 'Nessun appuntamento in questo giorno.'
+  const slots = day.slots || []
+  if (slots.length && !hasAvailableSlot(day)) {
+    return 'Le prenotazioni per questo giorno non sono ancora aperte. Potrai prenotare più vicino alla data di consegna.'
+  }
+  return 'Nessun appuntamento in questo giorno.'
 })
 
 const activeOption = computed(() => {
