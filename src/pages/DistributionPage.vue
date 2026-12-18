@@ -13,6 +13,7 @@
             round
             dense
             icon="refresh"
+            class="distribution-refresh"
             aria-label="Ricarica prenotazioni e associazioni"
             :loading="store.distributionLoading || reloadingAssociations"
             @click="reloadAssociations"
@@ -24,14 +25,17 @@
           <q-toggle
             :model-value="onlyPending"
             color="primary"
-            label="Solo da consegnare"
+            dense
+            label="Da consegnare"
+            aria-label="Mostra solo le prenotazioni da consegnare"
             class="distribution-toggle"
             @update:model-value="setOnlyPending"
           />
           <q-toggle
             :model-value="showWithoutBooking"
             color="primary"
-            label="Senza prenotazione"
+            dense
+            label="No prenotazione"
             aria-label="Mostra anche le famiglie senza prenotazione"
             class="distribution-toggle"
             @update:model-value="setShowWithoutBooking"
@@ -1151,28 +1155,52 @@ onBeforeUnmount(() => {
   }
 
   .distribution-toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
     margin-bottom: 6px;
-    gap: 2px 6px;
+    gap: 4px;
+  }
+
+  .distribution-date-row {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 0;
   }
 
   .distribution-date {
     width: 168px;
+    min-width: 0;
+  }
+
+  .distribution-refresh {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .distribution-date :deep(.q-field__control) {
+    padding-right: 4px;
   }
 
   .distribution-toggles {
-    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     flex-wrap: nowrap;
-    gap: 6px;
-    justify-content: space-between;
+    width: auto;
+    flex: 0 0 auto;
+    gap: 0;
   }
 
   .distribution-toggle {
-    min-height: 40px;
-    font-size: 0.78rem;
+    min-height: 30px;
+    margin-left: 0;
+    font-size: 0.7rem;
   }
 
   .distribution-toggle :deep(.q-toggle__label) {
-    font-size: 0.78rem;
+    font-size: 0.7rem;
+    line-height: 1.1;
   }
 
   .distribution-summary-card {
