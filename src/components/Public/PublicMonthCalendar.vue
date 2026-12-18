@@ -1,14 +1,14 @@
 <template>
-  <q-card class="banco-card q-pa-md q-mb-md">
+  <q-card class="banco-card public-calendar-card q-mb-md">
     <div class="row items-center justify-between q-mb-sm">
       <div>
         <h2 class="text-h6 text-primary q-my-none">Calendario</h2>
       </div>
-      <div class="row items-center q-gutter-xs">
-        <q-btn flat dense round icon="chevron_left" aria-label="Mese precedente" @click="moveMonth(-1)" />
+      <div class="row items-center q-gutter-xs calendar-nav">
+        <q-btn flat dense round icon="chevron_left" aria-label="Mese precedente" class="calendar-nav-btn" @click="moveMonth(-1)" />
         <div class="month-label text-weight-medium">{{ monthLabel }}</div>
-        <q-btn flat dense round icon="chevron_right" aria-label="Mese successivo" @click="moveMonth(1)" />
-        <q-btn flat dense no-caps color="primary" label="Oggi" @click="goToday" />
+        <q-btn flat dense round icon="chevron_right" aria-label="Mese successivo" class="calendar-nav-btn" @click="moveMonth(1)" />
+        <q-btn flat dense no-caps color="primary" label="Oggi" class="calendar-nav-btn" @click="goToday" />
       </div>
     </div>
 
@@ -147,6 +147,19 @@ function dayAriaLabel(cell) {
   text-align: center;
 }
 
+.public-calendar-card {
+  padding: 16px;
+}
+
+.calendar-nav-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.calendar-nav-btn :deep(.q-btn__content) {
+  min-width: 44px;
+}
+
 .calendar-weekdays,
 .calendar-grid {
   display: grid;
@@ -162,6 +175,7 @@ function dayAriaLabel(cell) {
 }
 
 .public-calendar-day {
+  min-width: 44px;
   min-height: 58px;
   border: 1px solid var(--banco-border);
   border-radius: 12px;
@@ -176,11 +190,16 @@ function dayAriaLabel(cell) {
 }
 
 .public-calendar-day--outside {
-  opacity: 0.4;
+  background: var(--banco-surface-alt);
+}
+
+.public-calendar-day--outside .calendar-day__number,
+.public-calendar-day--past .calendar-day__number {
+  color: var(--banco-muted);
+  font-weight: 600;
 }
 
 .public-calendar-day--past {
-  opacity: 0.4;
   cursor: default;
   background: var(--banco-surface-alt);
 }
@@ -190,12 +209,32 @@ function dayAriaLabel(cell) {
 }
 
 .public-calendar-day--today {
-  outline: 2px solid var(--banco-primary);
-  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px var(--banco-accent);
+}
+
+.public-calendar-day--today .calendar-day__number {
+  color: var(--banco-accent);
+  font-weight: 800;
 }
 
 .public-calendar-day--selected {
-  box-shadow: var(--banco-focus-ring);
+  background: var(--banco-primary);
+  border-color: var(--banco-primary);
+  box-shadow: none;
+}
+
+.public-calendar-day--selected .calendar-day__number {
+  color: var(--banco-on-primary);
+  font-weight: 800;
+}
+
+.public-calendar-day--selected .calendar-dot--delivery {
+  background: var(--banco-on-primary);
+}
+
+.public-calendar-day--selected .calendar-dot--event {
+  background: var(--banco-on-primary);
+  opacity: 0.7;
 }
 
 .calendar-day__number {
@@ -220,10 +259,12 @@ function dayAriaLabel(cell) {
 
 .calendar-dot--delivery {
   background: var(--banco-primary);
+  border-radius: 2px;
 }
 
 .calendar-dot--event {
   background: var(--banco-accent);
+  border-radius: 50%;
 }
 
 .calendar-legend {
@@ -238,13 +279,18 @@ function dayAriaLabel(cell) {
 }
 
 @media (max-width: 599px) {
+  .public-calendar-card {
+    padding: 10px;
+  }
+
+  .calendar-weekdays,
   .calendar-grid {
-    gap: 3px;
+    gap: 2px;
   }
 
   .public-calendar-day {
     min-height: 48px;
-    padding: 4px;
+    padding: 4px 2px;
     border-radius: 8px;
   }
 
