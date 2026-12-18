@@ -94,8 +94,8 @@ function slotAriaLabel(slot) {
 <style scoped>
 .booking-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
 }
 
 .slot-skeleton {
@@ -178,17 +178,18 @@ function slotAriaLabel(slot) {
 
 @media (max-width: 599px) {
   .booking-grid {
-    gap: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 6px;
   }
 
   .slot-button {
-    min-height: 48px;
-    border-radius: 8px;
+    min-height: 52px;
+    border-radius: 10px;
     padding: 0;
   }
 
   .slot-time {
-    font-size: 0.72rem;
+    font-size: 0.9rem;
   }
 }
 </style>

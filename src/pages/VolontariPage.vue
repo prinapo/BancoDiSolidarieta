@@ -7,14 +7,16 @@
       >
         <template #actions>
           <q-btn
-            outline
-            no-caps
-            color="primary"
+            flat
+            round
+            dense
             icon="refresh"
-            label="Aggiorna"
+            aria-label="Aggiorna volontari"
             :loading="store.volunteersLoading"
             @click="store.loadVolunteers()"
-          />
+          >
+            <q-tooltip>Aggiorna</q-tooltip>
+          </q-btn>
           <q-btn
             v-if="auth.isManager"
             unelevated
@@ -95,79 +97,75 @@
       </EmptyState>
 
       <div v-else class="column q-gutter-sm">
-        <q-card
+        <EntityCard
           v-for="volunteer in filteredVolunteers"
           :key="volunteer.id"
-          class="banco-card volunteer-card"
-          tabindex="0"
-          role="button"
+          class="volunteer-card"
+          clickable
+          icon="volunteer_activism"
+          :title="volunteer.nome || 'Nome non disponibile'"
           :aria-label="`Modifica ${volunteer.nome || 'volontario'}`"
-          @click="openEdit(volunteer)"
-          @keydown.enter="openEdit(volunteer)"
-          @keydown.space.prevent="openEdit(volunteer)"
+          @activate="openEdit(volunteer)"
         >
-          <q-card-section class="row no-wrap q-gutter-md items-start">
-            <div class="volunteer-avatar flex flex-center" aria-hidden="true">
-              <q-icon name="volunteer_activism" size="24px" />
-            </div>
+          <template #badge>
+            <StatusBadge :status="volunteer.stato" kind="volontario" />
+          </template>
 
-            <div class="col" style="min-width: 0">
-              <div class="row items-center q-gutter-sm">
-                <span class="text-subtitle1 text-weight-bold text-ink">
-                  {{ volunteer.nome || 'Nome non disponibile' }}
-                </span>
-                <StatusBadge :status="volunteer.stato" kind="volontario" />
-              </div>
+          <div class="entity-row">
+            <q-icon name="mail" size="16px" class="entity-row__icon text-muted" aria-hidden="true" />
+            <span v-if="volunteer.email" class="text-body2 text-ink break-text">{{ volunteer.email }}</span>
+            <span v-else class="text-body2 text-muted">Nessuna email</span>
+          </div>
 
-              <div class="text-body2 text-ink q-mt-xs break-text">
-                <q-icon name="mail" size="16px" class="q-mr-xs" aria-hidden="true" />
-                <span v-if="volunteer.email">{{ volunteer.email }}</span>
-                <span v-else class="text-muted">Nessuna email</span>
-              </div>
+          <div v-if="volunteer.telefono" class="entity-row">
+            <q-icon name="call" size="16px" class="entity-row__icon text-muted" aria-hidden="true" />
+            <span class="text-body2 text-ink">{{ volunteer.telefono }}</span>
+          </div>
 
-              <div v-if="volunteer.telefono" class="text-body2 text-ink q-mt-xs">
-                <q-icon name="call" size="16px" class="q-mr-xs" aria-hidden="true" />
-                {{ volunteer.telefono }}
-              </div>
+          <div class="entity-row">
+            <q-icon
+              :name="volunteer.user ? 'verified_user' : 'person_off'"
+              size="16px"
+              class="entity-row__icon"
+              :class="volunteer.user ? 'text-primary' : 'text-muted'"
+              aria-hidden="true"
+            />
+            <span
+              class="text-caption"
+              :class="volunteer.user ? 'text-primary' : 'text-muted'"
+            >
+              <template v-if="volunteer.user">
+                Account collegato: {{ volunteer.user.email || 'sì' }}
+              </template>
+              <template v-else>Nessun account collegato</template>
+            </span>
+          </div>
 
-              <div class="text-caption q-mt-xs" :class="volunteer.user ? 'text-primary' : 'text-muted'">
-                <q-icon
-                  :name="volunteer.user ? 'verified_user' : 'person_off'"
-                  size="15px"
-                  class="q-mr-xs"
-                  aria-hidden="true"
-                />
-                <span v-if="volunteer.user">
-                  Account collegato: {{ volunteer.user.email || 'sì' }}
-                </span>
-                <span v-else>Nessun account collegato</span>
-              </div>
-
-              <div v-if="volunteer.note" class="text-body2 text-muted q-mt-xs text-pre-wrap">
-                {{ volunteer.note }}
-              </div>
-            </div>
-
-            <q-icon name="edit" class="text-muted self-center" aria-hidden="true" />
-          </q-card-section>
-        </q-card>
+          <div v-if="volunteer.note" class="entity-row">
+            <span class="text-body2 text-muted text-pre-wrap break-text">{{ volunteer.note }}</span>
+          </div>
+        </EntityCard>
       </div>
     </div>
 
-    <q-dialog v-model="dialogOpen" persistent>
-      <q-card class="volunteer-dialog">
-        <q-card-section>
-          <div class="text-h6 text-primary">
-            {{ editingId ? 'Modifica volontario' : 'Nuovo volontario' }}
-          </div>
-          <div class="text-caption text-muted q-mt-xs">
-            Nome e cognome sono separati. L’email è utile per collegare le prenotazioni
-            ma può essere lasciata vuota.
+    <q-dialog v-model="dialogOpen" persistent :maximized="isMobile">
+      <q-card class="entity-dialog-card">
+        <q-card-section class="row items-start no-wrap q-pb-sm">
+          <div class="col">
+            <div class="text-h6 text-primary">
+              {{ editingId ? 'Modifica volontario' : 'Nuovo volontario' }}
+            </div>
+            <div class="text-caption text-muted q-mt-xs">
+              Nome e cognome sono separati. L’email è utile per collegare le prenotazioni
+              ma può essere lasciata vuota.
+            </div>
           </div>
         </q-card-section>
 
-        <q-card-section class="q-pt-none dialog-body">
-          <q-form @submit.prevent="submit">
+        <q-separator />
+
+        <q-card-section class="dialog-scroll">
+          <q-form id="volunteer-form" @submit.prevent="submit">
             <div class="row q-col-gutter-md">
               <div class="col-12 col-sm-6">
                 <q-input
@@ -176,7 +174,6 @@
                   outlined
                   dense
                   required
-                  autofocus
                   :disable="store.savingVolunteer"
                 />
               </div>
@@ -253,15 +250,13 @@
               <span v-else>Nessun account collegato a questo volontario.</span>
             </q-banner>
 
-            <q-banner v-if="store.volunteerError" class="banco-error-banner q-mt-md" rounded>
-              {{ store.volunteerError }}
-            </q-banner>
-
-            <div class="row items-center q-gutter-sm q-mt-lg">
-              <template v-if="editingId">
+            <template v-if="editingId">
+              <q-separator class="q-my-md" />
+              <div class="section-title">Stato e azioni</div>
+              <div class="row q-gutter-sm">
                 <q-btn
                   v-if="editingVolunteer?.user && auth.isManager"
-                  flat
+                  outline
                   no-caps
                   color="warning"
                   icon="link_off"
@@ -271,7 +266,7 @@
                 />
                 <q-btn
                   v-if="auth.isAdmin"
-                  flat
+                  outline
                   no-caps
                   color="negative"
                   icon="delete_outline"
@@ -281,7 +276,7 @@
                 />
                 <q-btn
                   v-if="form.stato !== 'sospeso'"
-                  flat
+                  outline
                   no-caps
                   color="primary"
                   icon="pause_circle"
@@ -289,31 +284,18 @@
                   :disable="store.savingVolunteer"
                   @click="pauseVolunteer"
                 />
-              </template>
-              <q-space />
-              <q-btn
-                flat
-                no-caps
-                label="Annulla"
-                :disable="store.savingVolunteer"
-                @click="closeDialog"
-              />
-              <q-btn
-                type="submit"
-                unelevated
-                no-caps
-                color="primary"
-                icon="save"
-                :label="editingId ? 'Salva modifiche' : 'Crea volontario'"
-                :loading="store.savingVolunteer"
-              />
-            </div>
-            <p
-              v-if="editingVolunteer?.user && auth.isAdmin"
-              class="text-caption text-muted q-mt-sm q-mb-none"
-            >
-              Per eliminare il volontario devi prima scollegare l’account.
-            </p>
+              </div>
+              <p
+                v-if="editingVolunteer?.user && auth.isAdmin"
+                class="text-caption text-muted q-mt-sm q-mb-none"
+              >
+                Per eliminare il volontario devi prima scollegare l’account.
+              </p>
+            </template>
+
+            <q-banner v-if="store.volunteerError" class="banco-error-banner q-mt-md" rounded>
+              {{ store.volunteerError }}
+            </q-banner>
           </q-form>
 
           <template v-if="editingId">
@@ -332,6 +314,26 @@
             />
           </template>
         </q-card-section>
+
+        <q-card-actions class="dialog-footer">
+          <q-btn
+            flat
+            no-caps
+            label="Annulla"
+            :disable="store.savingVolunteer"
+            @click="closeDialog"
+          />
+          <q-space />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            icon="save"
+            :label="editingId ? 'Salva modifiche' : 'Crea volontario'"
+            :loading="store.savingVolunteer"
+            @click="submit"
+          />
+        </q-card-actions>
       </q-card>
     </q-dialog>
 
@@ -347,9 +349,10 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { Dialog, Notify } from 'quasar'
+import { Dialog, Notify, useQuasar } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import AssistitoEditDialog from 'src/components/Staff/AssistitoEditDialog.vue'
+import EntityCard from 'src/components/Common/EntityCard.vue'
 import AssignmentsPanel from 'src/components/Staff/AssignmentsPanel.vue'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
@@ -359,6 +362,8 @@ import { useAuthStore } from 'src/stores/auth'
 import { useStaffStore } from 'src/stores/staff'
 import { VOLUNTEER_STATES, isValidEmail } from 'src/utils/staff'
 
+const $q = useQuasar()
+const isMobile = computed(() => $q.screen.lt.sm)
 const auth = useAuthStore()
 const store = useAdminStore()
 const staffStore = useStaffStore()
@@ -600,41 +605,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.volunteer-card {
-  cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-
-.volunteer-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 32px var(--banco-shadow-lg);
-}
-
-.volunteer-card:focus-visible {
-  outline: 3px solid var(--banco-primary);
-  outline-offset: 3px;
-}
-
-.volunteer-avatar {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 14px;
-  background: var(--banco-primary-soft);
-  color: var(--banco-primary);
-}
-
-.volunteer-dialog {
-  width: min(560px, 94vw);
-  border-radius: 18px;
-}
-
-.dialog-body {
-  max-height: 72vh;
-  overflow-y: auto;
-}
-
 .break-text {
   overflow-wrap: anywhere;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--banco-primary);
+  margin-bottom: 10px;
 }
 </style>

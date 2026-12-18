@@ -175,119 +175,124 @@
             </span>
           </div>
           <div class="column q-gutter-sm">
-            <q-card v-for="row in group.rows" :key="row.key" class="banco-card booking-card">
-              <q-card-section class="booking-row">
-                <div class="booking-main">
-                  <div class="booking-title">
-                    <span class="booking-family text-subtitle1 text-weight-bold text-ink">
-                      {{ row.famiglia?.referente || 'Famiglia da associare' }}
-                    </span>
-                    <span v-if="row.famiglia?.codice" class="text-caption text-muted q-ml-xs">
-                      {{ row.famiglia.codice }}
-                    </span>
-                  </div>
-                  <div class="booking-meta row items-center q-gutter-xs q-mt-xs">
-                    <StatusBadge v-if="row.outcome" :status="row.outcome" />
-                    <q-badge v-if="!row.hasFamily" color="warning" label="Da associare" />
-                    <q-badge
-                      v-if="row.type === 'assistito' && row.ciclo?.mancante"
-                      color="warning"
-                      label="Mancante"
-                    />
-                    <span class="text-caption text-muted">
-                      {{ volontariLabel(row) }}
-                    </span>
-                    <q-space />
-                    <q-btn
-                      v-if="row.fullBooking"
-                      flat
-                      dense
-                      round
-                      size="sm"
-                      icon="more_vert"
-                      aria-label="Altre azioni"
-                    >
-                      <q-menu>
-                        <q-list>
-                          <q-item
-                            v-if="canModifyFamilies(row.fullBooking)"
-                            clickable
-                            v-close-popup
-                            @click="openAssociate(row.fullBooking)"
-                          >
-                            <q-item-section avatar>
-                              <q-icon name="edit_note" size="18px" />
-                            </q-item-section>
-                            <q-item-section>Modifica famiglie</q-item-section>
-                          </q-item>
-                          <q-item clickable v-close-popup @click="openMessage(row.fullBooking)">
-                            <q-item-section avatar>
-                              <q-icon name="mail" size="18px" />
-                            </q-item-section>
-                            <q-item-section>Invia messaggio</q-item-section>
-                          </q-item>
-                          <q-item
-                            v-if="canCancelBooking(row.fullBooking)"
-                            clickable
-                            v-close-popup
-                            @click="openCancelBooking(row.fullBooking)"
-                          >
-                            <q-item-section avatar>
-                              <q-icon name="cancel" size="18px" />
-                            </q-item-section>
-                            <q-item-section>Annulla prenotazione</q-item-section>
-                          </q-item>
-                        </q-list>
-                      </q-menu>
-                    </q-btn>
-                  </div>
-                  <div
-                    v-for="duplicato in row.duplicati || []"
-                    :key="duplicato.id"
-                    class="text-caption text-warning-strong q-mt-xs"
-                  >
-                    Altra prenotazione alle {{ duplicato.time }}<span
-                      v-if="duplicato.volontario?.nome || duplicato.volontario?.email"
-                    >
-                      · {{ duplicato.volontario.nome || duplicato.volontario.email }}</span>
-                  </div>
-                  <div v-if="row.consegna?.ritirato_da" class="text-caption text-muted q-mt-xs">
-                    Ritirato da: {{ row.consegna.ritirato_da }}
-                    <q-badge v-if="row.consegna.delegato" color="warning" label="delegato" class="q-ml-xs" />
-                  </div>
-                </div>
+            <EntityCard
+              v-for="row in group.rows"
+              :key="row.key"
+              class="booking-card"
+              dense
+              side-align="start"
+            >
+              <template #title>
+                <span class="booking-family entity-card__title">
+                  {{ row.famiglia?.referente || 'Famiglia da associare' }}
+                </span>
+                <span v-if="row.famiglia?.codice" class="text-caption text-muted">
+                  {{ row.famiglia.codice }}
+                </span>
+              </template>
 
-                <div
-                  v-if="row.type === 'assistito' && row.booking && isRowPending(row)"
-                  class="booking-actions"
+              <template #badge>
+                <StatusBadge v-if="row.outcome" :status="row.outcome" />
+                <q-badge v-if="!row.hasFamily" color="warning" label="Da associare" />
+                <q-badge
+                  v-if="row.type === 'assistito' && row.ciclo?.mancante"
+                  color="warning"
+                  label="Mancante"
+                />
+              </template>
+
+              <div class="text-caption text-muted q-mt-xs">
+                {{ volontariLabel(row) }}
+              </div>
+              <div
+                v-for="duplicato in row.duplicati || []"
+                :key="duplicato.id"
+                class="text-caption text-warning-strong q-mt-xs"
+              >
+                Altra prenotazione alle {{ duplicato.time }}<span
+                  v-if="duplicato.volontario?.nome || duplicato.volontario?.email"
                 >
+                  · {{ duplicato.volontario.nome || duplicato.volontario.email }}</span>
+              </div>
+              <div v-if="row.consegna?.ritirato_da" class="text-caption text-muted q-mt-xs">
+                Ritirato da: {{ row.consegna.ritirato_da }}
+                <q-badge v-if="row.consegna.delegato" color="warning" label="delegato" class="q-ml-xs" />
+              </div>
+
+              <template #actions>
+                <div class="booking-actions">
                   <q-btn
-                    unelevated
+                    v-if="row.fullBooking"
+                    flat
                     dense
-                    no-caps
-                    color="positive"
-                    icon="check_circle"
-                    label="Consegnato"
+                    round
                     size="sm"
-                    class="action-button"
-                    :disable="Boolean(store.checkinLoadingId)"
-                    @click="openConfirm(row, 'consegnato')"
-                  />
+                    icon="more_vert"
+                    aria-label="Altre azioni"
+                    class="icon-action"
+                  >
+                    <q-menu>
+                      <q-list>
+                        <q-item
+                          v-if="canModifyFamilies(row.fullBooking)"
+                          clickable
+                          v-close-popup
+                          @click="openAssociate(row.fullBooking)"
+                        >
+                          <q-item-section avatar>
+                            <q-icon name="edit_note" size="18px" />
+                          </q-item-section>
+                          <q-item-section>Modifica famiglie</q-item-section>
+                        </q-item>
+                        <q-item clickable v-close-popup @click="openMessage(row.fullBooking)">
+                          <q-item-section avatar>
+                            <q-icon name="mail" size="18px" />
+                          </q-item-section>
+                          <q-item-section>Invia messaggio</q-item-section>
+                        </q-item>
+                        <q-item
+                          v-if="canCancelBooking(row.fullBooking)"
+                          clickable
+                          v-close-popup
+                          @click="openCancelBooking(row.fullBooking)"
+                        >
+                          <q-item-section avatar>
+                            <q-icon name="cancel" size="18px" />
+                          </q-item-section>
+                          <q-item-section>Annulla prenotazione</q-item-section>
+                        </q-item>
+                      </q-list>
+                    </q-menu>
+                  </q-btn>
+
+                  <template v-if="row.type === 'assistito' && row.booking && isRowPending(row)">
+                    <q-btn
+                      unelevated
+                      dense
+                      no-caps
+                      color="positive"
+                      icon="check_circle"
+                      label="Consegnato"
+                      size="sm"
+                      class="action-button"
+                      :disable="Boolean(store.checkinLoadingId)"
+                      @click="openConfirm(row, 'consegnato')"
+                    />
+                    <q-btn
+                      outline
+                      dense
+                      no-caps
+                      color="negative"
+                      icon="person_off"
+                      label="Non ritira"
+                      size="sm"
+                      class="action-button"
+                      :disable="Boolean(store.checkinLoadingId)"
+                      @click="openConfirm(row, 'non_venuto')"
+                    />
+                  </template>
                   <q-btn
-                    outline
-                    dense
-                    no-caps
-                    color="negative"
-                    icon="person_off"
-                    label="Non ritira"
-                    size="sm"
-                    class="action-button"
-                    :disable="Boolean(store.checkinLoadingId)"
-                    @click="openConfirm(row, 'non_venuto')"
-                  />
-                </div>
-                <div v-else-if="row.outcome === 'consegnato'" class="booking-actions">
-                  <q-btn
+                    v-else-if="row.outcome === 'consegnato'"
                     outline
                     dense
                     no-caps
@@ -300,12 +305,8 @@
                     :disable="Boolean(store.checkinLoadingId)"
                     @click="confirmUndo(row)"
                   />
-                </div>
-                <div
-                  v-else-if="row.type === 'assistito' && !row.booking"
-                  class="booking-actions"
-                >
                   <q-btn
+                    v-else-if="row.type === 'assistito' && !row.booking"
                     unelevated
                     dense
                     no-caps
@@ -317,9 +318,8 @@
                     :disable="Boolean(store.checkinLoadingId) || walkinSaving"
                     @click="openWalkinForRow(row)"
                   />
-                </div>
-                <div v-else-if="row.type === 'unassociated'" class="booking-actions">
                   <q-btn
+                    v-else-if="row.type === 'unassociated'"
                     unelevated
                     dense
                     no-caps
@@ -332,8 +332,8 @@
                     @click="openAssociate(row.fullBooking)"
                   />
                 </div>
-              </q-card-section>
-            </q-card>
+              </template>
+            </EntityCard>
           </div>
         </div>
       </div>
@@ -529,6 +529,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Dialog, Notify } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
+import EntityCard from 'src/components/Common/EntityCard.vue'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import MessageDialog from 'src/components/Staff/MessageDialog.vue'
@@ -965,53 +966,24 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.booking-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.booking-main {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.booking-title {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.booking-time {
-  flex: 0 0 auto;
-  line-height: 1.1;
-}
-
-.booking-family {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .booking-actions {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   flex: 0 0 auto;
-  align-items: stretch;
-  justify-content: flex-start;
   gap: 6px;
 }
 
 .action-button {
-  min-width: 118px;
-  min-height: 36px;
+  min-width: 112px;
+  min-height: 44px;
   border-radius: 10px;
   padding: 0 10px;
 }
 
+.booking-family {
+  overflow-wrap: anywhere;
+}
 
 .distribution-toolbar {
   flex-wrap: wrap;
@@ -1115,9 +1087,4 @@ onBeforeUnmount(() => {
   font-size: 1.05rem;
 }
 
-@media (max-width: 599px) {
-  .booking-actions {
-    margin-left: auto;
-  }
-}
 </style>

@@ -40,6 +40,15 @@ body.body--dark {
   --banco-info: #2f6f7e;
   --banco-info-soft: #dceef1;
 
+  /* Alias semantici */
+  --banco-text: var(--banco-ink);
+  --banco-text-muted: var(--banco-muted);
+  --banco-success: var(--banco-positive);
+  --banco-danger: var(--banco-negative);
+  --banco-danger-soft: var(--banco-negative-soft);
+  --banco-disabled-bg: var(--banco-surface-alt);
+  --banco-disabled-text: var(--banco-muted);
+
   /* Ombre, overlay e focus */
   --banco-shadow-sm: 0 8px 20px rgb(var(--banco-primary-rgb) / 20%);
   --banco-shadow: 0 10px 28px rgb(var(--banco-primary-rgb) / 8%);
@@ -165,6 +174,78 @@ body {
   box-shadow: var(--banco-shadow);
 }
 
+.banco-card--interactive {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.banco-card--interactive:hover {
+  box-shadow: var(--banco-shadow-lg);
+}
+
+.banco-card--interactive:focus-visible {
+  outline: none;
+  box-shadow: var(--banco-focus-ring);
+}
+
+.icon-action {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.readonly-field .q-field__control {
+  background: var(--banco-surface-alt) !important;
+}
+
+.readonly-field .q-field__control::before {
+  border-color: transparent !important;
+}
+
+.entity-dialog-card {
+  width: min(680px, 94vw);
+  max-height: 90vh;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.entity-dialog-card .dialog-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dialog-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--banco-border);
+  background: var(--banco-surface);
+}
+
+.dialog-footer .q-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 599px) {
+  .entity-dialog-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+
+  .dialog-footer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
+
 .page-wrap {
   width: 100%;
   max-width: 1120px;
@@ -187,18 +268,3 @@ body {
   box-shadow: var(--banco-shadow);
 }
 
-.slot-button {
-  min-height: 44px;
-}
-
-.booking-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-@media (max-width: 599px) {
-  .booking-grid {
-    gap: 4px;
-  }
-}

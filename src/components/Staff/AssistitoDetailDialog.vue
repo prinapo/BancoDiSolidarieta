@@ -1,9 +1,10 @@
 <template>
   <q-dialog
     :model-value="modelValue"
+    :maximized="isMobile"
     @update:model-value="(value) => emit('update:modelValue', value)"
   >
-    <q-card class="detail-card">
+    <q-card class="detail-card entity-dialog-card">
       <q-card-section class="row items-start no-wrap q-pb-sm">
         <div class="col">
           <div class="text-h6 text-primary q-mb-xs">
@@ -21,7 +22,7 @@
 
       <q-separator />
 
-      <q-card-section class="detail-body">
+      <q-card-section class="detail-body dialog-scroll">
         <div class="detail-grid q-mb-md">
           <div v-for="field in visibleFields" :key="field.label" class="detail-field">
             <div class="text-caption text-muted">{{ field.label }}</div>
@@ -131,8 +132,9 @@
       </q-card-section>
 
       <q-separator />
-      <q-card-actions align="right">
+      <q-card-actions class="dialog-footer">
         <slot name="actions" />
+        <q-space />
         <q-btn
           v-if="canEdit"
           outline
@@ -150,6 +152,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useQuasar } from 'quasar'
 import StatusBadge from 'src/components/Staff/StatusBadge.vue'
 import { formatDate, telHref } from 'src/utils/format'
 
@@ -164,6 +167,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'retry', 'edit'])
+
+const $q = useQuasar()
+const isMobile = computed(() => $q.screen.lt.sm)
 
 const visibleFields = computed(() => {
   const item = props.assistito
@@ -195,12 +201,10 @@ function close() {
 .detail-card {
   width: min(720px, 96vw);
   max-width: 720px;
-  border-radius: 18px;
 }
 
 .detail-body {
-  max-height: 72vh;
-  overflow-y: auto;
+  padding-bottom: 28px;
 }
 
 .detail-grid {
@@ -224,8 +228,13 @@ function close() {
 }
 
 @media (max-width: 599px) {
+  .detail-card {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
   .detail-body {
-    max-height: 68vh;
+    padding-bottom: 32px;
   }
 }
 </style>

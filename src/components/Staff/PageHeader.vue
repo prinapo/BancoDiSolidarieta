@@ -1,8 +1,8 @@
 <template>
-  <div class="page-header q-mb-lg">
+  <div class="page-header q-mb-md">
     <div class="page-header__text">
-      <h1 class="text-h5 text-primary text-weight-bold q-my-none">{{ title }}</h1>
-      <p v-if="subtitle" class="text-body2 text-muted q-mt-xs q-mb-none">{{ subtitle }}</p>
+      <h1 class="text-h6 text-primary text-weight-bold q-my-none">{{ title }}</h1>
+      <p v-if="subtitle" class="text-caption text-muted q-mt-xs q-mb-none">{{ subtitle }}</p>
     </div>
     <div v-if="$slots.actions" class="page-header__actions">
       <slot name="actions" />
@@ -21,18 +21,25 @@ defineProps({
 .page-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .page-header__text {
   min-width: 0;
+  flex: 1 1 180px;
 }
 
 .page-header__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.page-header__actions :deep(.q-btn) {
+  min-height: 44px;
 }
 </style>

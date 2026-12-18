@@ -2,9 +2,10 @@
   <q-dialog
     :model-value="modelValue"
     :persistent="saving"
+    :maximized="isMobile"
     @update:model-value="(value) => emit('update:modelValue', value)"
   >
-    <q-card class="edit-card">
+    <q-card class="entity-dialog-card">
       <q-card-section class="row items-start no-wrap q-pb-sm">
         <div class="col">
           <div class="text-h6 text-primary">
@@ -15,20 +16,11 @@
             {{ isCreate ? 'Inserisci i dati della nuova famiglia.' : 'Aggiorna anagrafica, contatti e dati ufficiali.' }}
           </div>
         </div>
-        <q-btn
-          flat
-          round
-          dense
-          icon="close"
-          aria-label="Chiudi modifica assistito"
-          :disable="saving"
-          @click="close"
-        />
       </q-card-section>
 
       <q-separator />
 
-      <q-card-section class="edit-body">
+      <q-card-section class="dialog-scroll">
         <q-form @submit.prevent="submit">
           <div class="section-title">Anagrafica</div>
           <q-input
@@ -38,10 +30,12 @@
             dense
             required
             maxlength="50"
-            :disable="saving || !isCreate"
+            :readonly="!isCreate"
+            :disable="saving"
             :error="Boolean(localError) && isCreate && !form.codice.trim()"
-            hint="Codice interno univoco della famiglia"
+            :hint="isCreate ? 'Codice interno univoco della famiglia' : 'Il codice non è modificabile'"
             class="q-mb-md"
+            :class="{ 'readonly-field': !isCreate }"
           />
           <q-input
             v-model="form.nome_referente"
@@ -49,7 +43,6 @@
             outlined
             dense
             required
-            autofocus
             :disable="saving"
             :error="Boolean(localError) && !form.nome_referente.trim()"
           />
@@ -157,27 +150,29 @@
           <q-banner v-if="localError || error" class="banco-error-banner q-mt-md" rounded role="alert">
             {{ localError || error }}
           </q-banner>
-
-          <div class="row justify-end q-gutter-sm q-mt-lg">
-            <q-btn flat no-caps label="Annulla" :disable="saving" @click="close" />
-            <q-btn
-              type="submit"
-              unelevated
-              no-caps
-              color="primary"
-              icon="save"
-              :label="isCreate ? 'Crea famiglia' : 'Salva modifiche'"
-              :loading="saving"
-            />
-          </div>
         </q-form>
       </q-card-section>
+
+      <q-card-actions class="dialog-footer">
+        <q-btn flat no-caps label="Annulla" :disable="saving" @click="close" />
+        <q-space />
+        <q-btn
+          unelevated
+          no-caps
+          color="primary"
+          icon="save"
+          :label="isCreate ? 'Crea famiglia' : 'Salva modifiche'"
+          :loading="saving"
+          @click="submit"
+        />
+      </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useQuasar } from 'quasar'
 import DateField from 'src/components/Common/DateField.vue'
 import {
   assistitoToForm,
@@ -194,6 +189,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'save'])
 
+const $q = useQuasar()
+const isMobile = computed(() => $q.screen.lt.sm)
 const isCreate = computed(() => !props.assistito?.id)
 
 const tipoOptions = [
@@ -240,18 +237,6 @@ function submit() {
 </script>
 
 <style scoped>
-.edit-card {
-  width: min(680px, 94vw);
-  max-height: 90vh;
-  border-radius: 18px;
-  display: flex;
-  flex-direction: column;
-}
-
-.edit-body {
-  overflow-y: auto;
-}
-
 .section-title {
   font-size: 12px;
   font-weight: 700;
