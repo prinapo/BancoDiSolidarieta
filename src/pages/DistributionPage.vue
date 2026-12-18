@@ -1,8 +1,8 @@
 <template>
-  <q-page padding aria-label="Distribuzione">
+  <q-page padding aria-label="Distribuzione" class="distribution-page">
     <div class="page-wrap">
-      <div class="distribution-toolbar row items-center justify-between q-gutter-sm q-mb-md">
-        <div class="row items-center q-gutter-sm">
+      <div class="distribution-toolbar row items-center justify-between">
+        <div class="row items-center distribution-date-row">
           <DateField
             v-model="date"
             :label="dateFieldLabel"
@@ -20,7 +20,7 @@
             <q-tooltip>Ricarica prenotazioni e associazioni</q-tooltip>
           </q-btn>
         </div>
-        <div class="row items-center q-gutter-sm distribution-toggles">
+        <div class="row items-center distribution-toggles">
           <q-toggle
             :model-value="onlyPending"
             color="primary"
@@ -31,14 +31,15 @@
           <q-toggle
             :model-value="showWithoutBooking"
             color="primary"
-            label="Includi senza prenotazione"
+            label="Senza prenotazione"
+            aria-label="Mostra anche le famiglie senza prenotazione"
             class="distribution-toggle"
             @update:model-value="setShowWithoutBooking"
           />
         </div>
       </div>
 
-      <q-card class="banco-card q-pa-md q-mb-md">
+      <q-card class="banco-card distribution-summary-card q-mb-sm">
         <q-input
           v-model="search"
           outlined
@@ -52,7 +53,7 @@
           </template>
         </q-input>
 
-        <div class="summary-row q-mt-md">
+        <div class="summary-row">
           <q-btn
             flat
             dense
@@ -94,7 +95,7 @@
           </q-btn>
         </div>
 
-        <div class="summary-row summary-row--day q-mt-sm">
+        <div class="summary-row summary-row--day">
           <q-btn
             flat
             dense
@@ -168,13 +169,13 @@
       />
 
       <div v-else>
-        <div v-for="group in groupedRows" :key="group.key" class="time-group q-mb-md">
+        <div v-for="group in groupedRows" :key="group.key" class="time-group">
           <div class="time-group__header row items-center q-mb-xs">
             <span class="time-group__time text-subtitle1 text-weight-bold text-primary">
               {{ group.time || 'Senza prenotazione' }}
             </span>
           </div>
-          <div class="column q-gutter-sm">
+          <div class="distribution-list">
             <EntityCard
               v-for="row in group.rows"
               :key="row.key"
@@ -191,7 +192,7 @@
                 </span>
               </template>
 
-              <template #badge>
+              <div class="booking-meta-line">
                 <StatusBadge v-if="row.outcome" :status="row.outcome" />
                 <q-badge v-if="!row.hasFamily" color="warning" label="Da associare" />
                 <q-badge
@@ -199,10 +200,9 @@
                   color="warning"
                   label="Mancante"
                 />
-              </template>
-
-              <div class="text-caption text-muted q-mt-xs">
-                {{ volontariLabel(row) }}
+                <span class="text-caption text-muted booking-volunteers">
+                  {{ volontariLabel(row) }}
+                </span>
               </div>
               <div
                 v-for="duplicato in row.duplicati || []"
@@ -218,6 +218,35 @@
                 Ritirato da: {{ row.consegna.ritirato_da }}
                 <q-badge v-if="row.consegna.delegato" color="warning" label="delegato" class="q-ml-xs" />
               </div>
+
+              <template v-if="row.type === 'assistito' && row.booking && isRowPending(row)" #footer>
+                <div class="booking-footer-actions">
+                  <q-btn
+                    unelevated
+                    dense
+                    no-caps
+                    color="positive"
+                    icon="check_circle"
+                    label="Consegnato"
+                    size="sm"
+                    class="action-button"
+                    :disable="Boolean(store.checkinLoadingId)"
+                    @click="openConfirm(row, 'consegnato')"
+                  />
+                  <q-btn
+                    outline
+                    dense
+                    no-caps
+                    color="negative"
+                    icon="person_off"
+                    label="Non ritira"
+                    size="sm"
+                    class="action-button"
+                    :disable="Boolean(store.checkinLoadingId)"
+                    @click="openConfirm(row, 'non_venuto')"
+                  />
+                </div>
+              </template>
 
               <template #actions>
                 <div class="booking-actions">
@@ -265,34 +294,8 @@
                     </q-menu>
                   </q-btn>
 
-                  <template v-if="row.type === 'assistito' && row.booking && isRowPending(row)">
-                    <q-btn
-                      unelevated
-                      dense
-                      no-caps
-                      color="positive"
-                      icon="check_circle"
-                      label="Consegnato"
-                      size="sm"
-                      class="action-button"
-                      :disable="Boolean(store.checkinLoadingId)"
-                      @click="openConfirm(row, 'consegnato')"
-                    />
-                    <q-btn
-                      outline
-                      dense
-                      no-caps
-                      color="negative"
-                      icon="person_off"
-                      label="Non ritira"
-                      size="sm"
-                      class="action-button"
-                      :disable="Boolean(store.checkinLoadingId)"
-                      @click="openConfirm(row, 'non_venuto')"
-                    />
-                  </template>
                   <q-btn
-                    v-else-if="row.outcome === 'consegnato'"
+                    v-if="row.outcome === 'consegnato'"
                     outline
                     dense
                     no-caps
@@ -312,7 +315,8 @@
                     no-caps
                     color="primary"
                     icon="inventory_2"
-                    label="Registra consegna"
+                    label="Registra"
+                    aria-label="Registra consegna"
                     size="sm"
                     class="action-button"
                     :disable="Boolean(store.checkinLoadingId) || walkinSaving"
@@ -719,7 +723,7 @@ function volontariLabel(row) {
   if (row.booking?.volontario?.nome || row.booking?.volontario?.email) {
     return `Volontario: ${row.booking.volontario.nome || row.booking.volontario.email}`
   }
-  return 'Nessun volontario assegnato'
+  return 'Nessun volontario'
 }
 
 const emptyTitle = computed(() => {
@@ -987,21 +991,64 @@ onBeforeUnmount(() => {
 
 .distribution-toolbar {
   flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 10px;
+}
+
+.distribution-date-row {
+  gap: 4px;
+  margin: 0;
 }
 
 .distribution-date {
   width: 190px;
 }
 
+.distribution-toggles {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
 .distribution-toggle {
-  margin-left: auto;
+  margin-left: 0;
+  font-size: 0.82rem;
+}
+
+.distribution-toggle :deep(.q-toggle__label) {
+  font-size: 0.82rem;
+}
+
+.distribution-summary-card {
+  padding: 12px;
+}
+
+.summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.85rem;
+  color: var(--banco-muted);
+  margin-top: 8px;
+}
+
+.summary-row--day {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--banco-border);
 }
 
 .count-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 20px;
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
+.count-item :deep(.q-btn__content) {
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 
 .count-label {
@@ -1045,38 +1092,49 @@ onBeforeUnmount(() => {
   background: var(--banco-negative);
 }
 
-
-.summary-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  font-size: 0.85rem;
-  color: var(--banco-muted);
-}
-
-.summary-row--day {
-  padding-top: 8px;
-  border-top: 1px solid var(--banco-border);
-}
-
-.distribution-toggles {
-  flex-wrap: wrap;
-}
-
-.count-item {
-  min-height: 32px;
-  padding: 4px 8px;
-}
-
-.count-item :deep(.q-btn__content) {
-  gap: 6px;
-  flex-wrap: nowrap;
-}
-
 .count-item--active {
   background: var(--banco-primary-soft);
   border-radius: 10px;
+}
+
+.distribution-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.booking-footer-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.booking-footer-actions .action-button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.booking-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 2px;
+}
+
+.booking-meta-line :deep(.q-badge),
+.booking-meta-line :deep(.status-badge) {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+.booking-volunteers {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.time-group {
+  margin-bottom: 10px;
 }
 
 .time-group__header {
@@ -1087,4 +1145,118 @@ onBeforeUnmount(() => {
   font-size: 1.05rem;
 }
 
+@media (max-width: 599px) {
+  .distribution-page {
+    padding: 8px !important;
+  }
+
+  .distribution-toolbar {
+    margin-bottom: 6px;
+    gap: 2px 6px;
+  }
+
+  .distribution-date {
+    width: 168px;
+  }
+
+  .distribution-toggles {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+    justify-content: space-between;
+  }
+
+  .distribution-toggle {
+    min-height: 40px;
+    font-size: 0.78rem;
+  }
+
+  .distribution-toggle :deep(.q-toggle__label) {
+    font-size: 0.78rem;
+  }
+
+  .distribution-summary-card {
+    padding: 8px;
+    margin-bottom: 8px !important;
+  }
+
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 0.72rem;
+  }
+
+  .summary-row--day {
+    margin-top: 4px;
+    padding-top: 5px;
+  }
+
+  .count-item {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 4px 5px;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .count-item :deep(.q-btn__content) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 1px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .count-dot {
+    display: none;
+  }
+
+  .count-label {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+    font-size: 0.64rem;
+    line-height: 1.05;
+  }
+
+  .count-value {
+    font-size: 1rem;
+    line-height: 1.05;
+  }
+
+  .time-group {
+    margin-bottom: 8px;
+  }
+
+  .time-group__header {
+    margin-bottom: 2px !important;
+  }
+
+  .time-group__time {
+    font-size: 0.95rem;
+  }
+
+  .booking-card :deep(.entity-card__section) {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .booking-card :deep(.entity-card__title) {
+    font-size: 0.95rem;
+  }
+
+  .booking-actions {
+    gap: 4px;
+  }
+
+  .action-button {
+    min-width: 96px;
+    padding: 0 8px;
+  }
+}
 </style>
