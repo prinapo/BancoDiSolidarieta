@@ -1224,18 +1224,18 @@ onBeforeUnmount(() => {
   .count-item {
     width: 100%;
     min-width: 0;
-    min-height: 38px;
-    padding: 4px 5px;
-    align-items: stretch;
+    min-height: 32px;
+    padding: 3px 4px;
+    align-items: center;
     justify-content: flex-start;
   }
 
   .count-item :deep(.q-btn__content) {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
     flex-wrap: nowrap;
-    gap: 1px;
+    gap: 3px;
     width: 100%;
     min-width: 0;
   }
@@ -1250,10 +1250,12 @@ onBeforeUnmount(() => {
     text-align: left;
     font-size: 0.64rem;
     line-height: 1.05;
+    overflow-wrap: anywhere;
   }
 
   .count-value {
-    font-size: 1rem;
+    flex: 0 0 auto;
+    font-size: 0.95rem;
     line-height: 1.05;
   }
 
