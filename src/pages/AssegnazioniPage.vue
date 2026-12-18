@@ -7,13 +7,24 @@
       >
         <template #actions>
           <q-btn
-            outline
-            no-caps
-            color="primary"
+            flat
+            round
+            dense
             icon="refresh"
-            label="Aggiorna"
+            aria-label="Aggiorna assegnazioni"
             :loading="adminStore.assignmentsLoading"
             @click="refresh"
+          >
+            <q-tooltip>Aggiorna</q-tooltip>
+          </q-btn>
+          <q-btn
+            v-if="!isBookingMode"
+            unelevated
+            no-caps
+            color="primary"
+            :icon="formOpen ? 'close' : 'add_link'"
+            :label="formOpen ? 'Chiudi' : 'Nuova assegnazione'"
+            @click="toggleForm"
           />
         </template>
       </PageHeader>
@@ -35,7 +46,7 @@
         </div>
       </q-banner>
 
-      <q-card class="banco-card q-pa-md q-mb-md">
+      <q-card v-if="isBookingMode || formOpen" class="banco-card q-pa-md q-mb-md">
         <div class="text-subtitle1 text-primary text-weight-bold q-mb-sm">
           Nuova assegnazione
         </div>
@@ -204,38 +215,47 @@
       />
 
       <div v-else class="column q-gutter-sm">
-        <q-card v-for="assignment in filteredAssignments" :key="assignment.id" class="banco-card q-pa-md">
-          <div class="row no-wrap q-gutter-md items-center">
-            <div class="assignment-icon flex flex-center" aria-hidden="true">
-              <q-icon name="link" size="22px" />
-            </div>
-            <div class="col" style="min-width: 0">
-              <div class="text-subtitle1 text-weight-bold text-ink break-text">
-                {{ assignment.assistito?.referente || 'Famiglia non disponibile' }}
-              </div>
-              <div class="text-caption text-muted">
-                <span v-if="assignment.assistito?.codice">
-                  Codice {{ assignment.assistito.codice }} ·
-                </span>
-                Volontario:
-                {{ assignment.volontario?.nome || assignment.volontario?.email || 'non disponibile' }}
-              </div>
-              <div v-if="assignment.volontario?.email" class="text-body2 text-ink q-mt-xs break-text">
-                <q-icon name="mail" size="15px" class="q-mr-xs" aria-hidden="true" />
-                {{ assignment.volontario.email }}
-              </div>
-            </div>
+        <EntityCard
+          v-for="assignment in filteredAssignments"
+          :key="assignment.id"
+          class="assignment-card"
+          icon="link"
+          :title="assignment.assistito?.referente || 'Famiglia non disponibile'"
+          :subtitle="assignment.assistito?.codice ? `Codice ${assignment.assistito.codice}` : ''"
+          side-align="top"
+        >
+          <div class="entity-row">
+            <q-icon
+              name="volunteer_activism"
+              size="16px"
+              class="entity-row__icon text-muted"
+              aria-hidden="true"
+            />
+            <span class="text-body2 text-ink break-text">
+              {{ assignment.volontario?.nome || assignment.volontario?.email || 'Volontario non disponibile' }}
+            </span>
+          </div>
+          <div v-if="assignment.volontario?.email" class="entity-row">
+            <q-icon name="mail" size="16px" class="entity-row__icon text-muted" aria-hidden="true" />
+            <span class="text-body2 text-ink break-text">{{ assignment.volontario.email }}</span>
+          </div>
+
+          <template #actions>
             <q-btn
-              outline
-              no-caps
-              color="negative"
+              flat
+              round
+              dense
               icon="link_off"
-              label="Rimuovi"
+              color="negative"
+              class="icon-action"
+              aria-label="Rimuovi assegnazione"
               :loading="adminStore.savingAssignment"
               @click="openRemove(assignment)"
-            />
-          </div>
-        </q-card>
+            >
+              <q-tooltip>Rimuovi assegnazione</q-tooltip>
+            </q-btn>
+          </template>
+        </EntityCard>
       </div>
     </div>
 
@@ -271,6 +291,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Notify } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
+import EntityCard from 'src/components/Common/EntityCard.vue'
 import EmptyState from 'src/components/Staff/EmptyState.vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import { useAdminStore } from 'src/stores/admin'
@@ -297,6 +318,7 @@ const bookingFamilyIds = ref([])
 const familyFilter = ref('')
 const volunteerFilter = ref('')
 const search = ref('')
+const formOpen = ref(false)
 const removeOpen = ref(false)
 const removeTarget = ref(null)
 
@@ -361,6 +383,15 @@ const filteredAssignments = computed(() => {
     ].some((value) => String(value || '').toLowerCase().includes(term))
   )
 })
+
+function toggleForm() {
+  formOpen.value = !formOpen.value
+  if (!formOpen.value) {
+    form.value = { assistitoId: '', volontarioId: '' }
+    familyFilter.value = ''
+    volunteerFilter.value = ''
+  }
+}
 
 function filterFamilies(value, update) {
   familyFilter.value = value
@@ -449,15 +480,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.assignment-icon {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 14px;
-  background: var(--banco-primary-soft);
-  color: var(--banco-primary);
-}
-
 .confirm-card {
   width: min(520px, 94vw);
   border-radius: 18px;

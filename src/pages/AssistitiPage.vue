@@ -4,14 +4,16 @@
       <PageHeader title="Assistiti" subtitle="Anagrafica, contatti e storico dei ritiri.">
         <template #actions>
           <q-btn
-            outline
-            no-caps
-            color="primary"
+            flat
+            round
+            dense
             icon="refresh"
-            label="Aggiorna"
+            aria-label="Aggiorna assistiti"
             :loading="store.assistitiLoading"
             @click="reload"
-          />
+          >
+            <q-tooltip>Aggiorna</q-tooltip>
+          </q-btn>
           <q-btn
             v-if="auth.isManager"
             unelevated
@@ -24,46 +26,41 @@
         </template>
       </PageHeader>
 
-      <q-card class="banco-card q-pa-md q-mb-md">
-        <div class="row q-col-gutter-md items-end">
-          <div class="col-12 col-sm-6">
-            <q-input
-              v-model="search"
-              outlined
-              dense
-              clearable
-              label="Cerca codice, referente, indirizzo o telefono"
-              aria-label="Cerca assistiti"
-            >
-              <template #prepend>
-                <q-icon name="search" />
-              </template>
-            </q-input>
+      <q-card class="banco-card q-pa-sm q-mb-md">
+        <q-input
+          v-model="search"
+          outlined
+          dense
+          clearable
+          label="Cerca codice, referente, indirizzo o telefono"
+          aria-label="Cerca assistiti"
+        >
+          <template #prepend>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+        <div class="row items-center q-gutter-sm q-mt-sm filter-row">
+          <q-toggle
+            v-model="onlyActive"
+            label="Solo attivi"
+            color="primary"
+            :aria-label="onlyActive ? 'Mostra solo assistiti attivi' : 'Mostra tutti gli assistiti'"
+          />
+          <q-select
+            v-if="!onlyActive"
+            v-model="statusFilter"
+            :options="statusOptions"
+            outlined
+            dense
+            emit-value
+            map-options
+            label="Stato"
+            class="filter-state"
+          />
+          <q-space />
+          <div class="text-caption text-muted">
+            {{ filteredAssistiti.length }} di {{ store.assistiti.length }} assistiti
           </div>
-          <div class="col-12 col-sm-6">
-            <div class="row items-center q-gutter-md">
-              <q-toggle
-                v-model="onlyActive"
-                label="Solo attivi"
-                color="primary"
-                :aria-label="onlyActive ? 'Mostra solo assistiti attivi' : 'Mostra tutti gli assistiti'"
-              />
-              <q-select
-                v-if="!onlyActive"
-                v-model="statusFilter"
-                :options="statusOptions"
-                outlined
-                dense
-                emit-value
-                map-options
-                label="Stato"
-                class="col"
-              />
-            </div>
-          </div>
-        </div>
-        <div class="text-caption text-muted q-mt-sm">
-          {{ filteredAssistiti.length }} di {{ store.assistiti.length }} assistiti
         </div>
       </q-card>
 
@@ -102,62 +99,43 @@
       />
 
       <div v-else class="column q-gutter-sm">
-        <q-card
+        <EntityCard
           v-for="assistito in filteredAssistiti"
           :key="assistito.id"
-          class="banco-card assistito-card"
-          tabindex="0"
-          role="button"
+          class="assistito-card"
+          clickable
+          icon="groups"
+          :title="assistito.referente || 'Referente non disponibile'"
+          :subtitle="assistitoSubtitle(assistito)"
           :aria-label="`Apri dettaglio di ${assistito.referente || assistito.codice || 'assistito'}`"
-          @click="openAssistito(assistito)"
-          @keydown.enter="openAssistito(assistito)"
-          @keydown.space.prevent="openAssistito(assistito)"
+          @activate="openAssistito(assistito)"
         >
-          <q-card-section class="row no-wrap q-gutter-md items-start">
-            <div class="assistito-avatar flex flex-center" aria-hidden="true">
-              <q-icon name="groups" size="24px" />
-            </div>
+          <template #badge>
+            <StatusBadge :status="assistito.stato" kind="assistito" />
+          </template>
 
-            <div class="col" style="min-width: 0">
-              <div class="row items-center q-gutter-sm">
-                <span class="text-subtitle1 text-weight-bold text-ink">
-                  {{ assistito.referente || 'Referente non disponibile' }}
-                </span>
-                <StatusBadge :status="assistito.stato" kind="assistito" />
-              </div>
+          <div v-if="assistito.indirizzo" class="entity-row">
+            <q-icon name="place" size="16px" class="entity-row__icon text-muted" aria-hidden="true" />
+            <span class="text-body2 text-ink break-text">{{ assistito.indirizzo }}</span>
+          </div>
 
-              <div class="text-caption text-muted q-mt-xs">
-                <span v-if="assistito.codice">Codice {{ assistito.codice }}</span>
-                <span v-if="assistito.codice && assistito.tipo"> · </span>
-                <span v-if="assistito.tipo">{{ assistito.tipo }}</span>
-              </div>
-
-              <div v-if="assistito.indirizzo" class="text-body2 text-ink q-mt-xs">
-                <q-icon name="place" size="16px" class="q-mr-xs" aria-hidden="true" />
-                {{ assistito.indirizzo }}
-              </div>
-
-              <div class="row q-gutter-md q-mt-xs text-body2">
-                <a
-                  v-if="assistito.telefono"
-                  :href="telHref(assistito.telefono)"
-                  class="text-primary"
-                  @click.stop
-                  @keydown.stop
-                >
-                  <q-icon name="call" size="16px" class="q-mr-xs" aria-hidden="true" />
-                  {{ assistito.telefono }}
-                </a>
-                <span v-if="assistito.ultimoRitiro" class="text-muted">
-                  <q-icon name="history" size="16px" class="q-mr-xs" aria-hidden="true" />
-                  Ultimo ritiro: {{ formatDate(assistito.ultimoRitiro) }}
-                </span>
-              </div>
-            </div>
-
-            <q-icon name="chevron_right" class="text-muted self-center" aria-hidden="true" />
-          </q-card-section>
-        </q-card>
+          <div v-if="assistito.telefono || assistito.ultimoRitiro" class="entity-row">
+            <a
+              v-if="assistito.telefono"
+              :href="telHref(assistito.telefono)"
+              class="text-primary text-body2"
+              @click.stop
+              @keydown.stop
+            >
+              <q-icon name="call" size="16px" class="q-mr-xs" aria-hidden="true" />
+              {{ assistito.telefono }}
+            </a>
+            <span v-if="assistito.ultimoRitiro" class="text-muted text-body2">
+              <q-icon name="history" size="16px" class="q-mr-xs" aria-hidden="true" />
+              Ultimo ritiro: {{ formatDate(assistito.ultimoRitiro) }}
+            </span>
+          </div>
+        </EntityCard>
       </div>
     </div>
 
@@ -216,6 +194,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Dialog, Notify } from 'quasar'
 import { useRouter } from 'vue-router'
+import EntityCard from 'src/components/Common/EntityCard.vue'
 import AssistitoDetailDialog from 'src/components/Staff/AssistitoDetailDialog.vue'
 import AssistitoEditDialog from 'src/components/Staff/AssistitoEditDialog.vue'
 import AssignmentsPanel from 'src/components/Staff/AssignmentsPanel.vue'
@@ -274,6 +253,13 @@ const emptyDescription = computed(() => {
   if (onlyActive.value) return 'Disattiva “Solo attivi” per vedere anche sospesi e terminati.'
   return 'Non risultano assistiti registrati.'
 })
+
+function assistitoSubtitle(assistito) {
+  const parts = []
+  if (assistito?.codice) parts.push(`Codice ${assistito.codice}`)
+  if (assistito?.tipo) parts.push(assistito.tipo)
+  return parts.join(' · ')
+}
 
 function openAssistito(assistito) {
   detailOpen.value = true
@@ -384,27 +370,13 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.assistito-card {
-  cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
+.filter-state {
+  min-width: 150px;
 }
 
-.assistito-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 32px var(--banco-shadow-lg);
-}
-
-.assistito-card:focus-visible {
-  outline: 3px solid var(--banco-primary);
-  outline-offset: 3px;
-}
-
-.assistito-avatar {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 14px;
-  background: var(--banco-primary-soft);
-  color: var(--banco-primary);
+@media (max-width: 599px) {
+  .filter-row {
+    gap: 4px 8px;
+  }
 }
 </style>

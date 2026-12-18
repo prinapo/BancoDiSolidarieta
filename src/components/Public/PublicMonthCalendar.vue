@@ -23,14 +23,16 @@
         class="public-calendar-day"
         :class="{
           'public-calendar-day--outside': !cell.inMonth,
+          'public-calendar-day--past': cell.isPast,
           'public-calendar-day--today': cell.date === today,
           'public-calendar-day--selected': cell.date === selectedDate,
-          'public-calendar-day--bookable': cell.slots.some((slot) => slot.available)
+          'public-calendar-day--bookable': cell.bookable
         }"
         :style="cell.style"
+        :disabled="cell.isPast"
         :aria-label="dayAriaLabel(cell)"
         :aria-pressed="cell.date === selectedDate"
-        @click="$emit('select', cell.date)"
+        @click="selectCell(cell)"
       >
         <span class="calendar-day__number">{{ cell.day }}</span>
         <span class="calendar-day__dots" aria-hidden="true">
@@ -94,12 +96,18 @@ const cells = computed(() => {
     const day = dayMap.value.get(date)
     const slots = day?.slots || []
     const events = day?.events || []
+    const isPast = date < today
+    const hasAvailableSlot = slots.some((slot) => slot.available)
     const mainEventColor = events[0] ? eventColor(events[0]) : ''
-    const primary = mainEventColor || (slots.length ? 'var(--banco-primary)' : '')
+    const primary = !isPast
+      ? mainEventColor || (hasAvailableSlot ? 'var(--banco-primary)' : '')
+      : ''
     return {
       date,
       day: Number(date.slice(8, 10)),
       inMonth: date.slice(0, 7) === first.slice(0, 7),
+      isPast,
+      bookable: !isPast && hasAvailableSlot,
       slots,
       events,
       style: primary
@@ -108,6 +116,11 @@ const cells = computed(() => {
     }
   })
 })
+
+function selectCell(cell) {
+  if (cell.isPast) return
+  emit('select', cell.date)
+}
 
 function moveMonth(delta) {
   const date = new Date(cursor.value)
@@ -164,6 +177,16 @@ function dayAriaLabel(cell) {
 
 .public-calendar-day--outside {
   opacity: 0.4;
+}
+
+.public-calendar-day--past {
+  opacity: 0.4;
+  cursor: default;
+  background: var(--banco-surface-alt);
+}
+
+.public-calendar-day--past:hover {
+  box-shadow: none;
 }
 
 .public-calendar-day--today {

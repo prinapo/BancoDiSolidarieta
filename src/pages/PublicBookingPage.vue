@@ -248,47 +248,46 @@
         class="banco-card identity-card q-pa-md q-mb-md"
         aria-labelledby="identity-title"
       >
-        <div class="row items-center no-wrap">
+        <div class="row items-center no-wrap q-gutter-x-sm">
           <q-icon
             name="mark_email_read"
             color="primary"
-            size="27px"
-            class="q-mr-sm"
+            size="24px"
             aria-hidden="true"
           />
-          <div class="col">
-            <h2 id="identity-title" class="text-caption text-muted q-my-none">
-              Stai prenotando come
-            </h2>
-            <div class="text-body1 text-weight-medium break-email">
-              {{ store.email }}
-            </div>
-            <div v-if="store.volunteer" class="text-caption text-primary q-mt-xs">
-              <q-icon name="verified" size="14px" aria-hidden="true" />
-              Email riconosciuta
-              <span v-if="store.volunteer.stato === 'da_verificare'">
-                · da verificare da parte del banco
-              </span>
-            </div>
-            <div
-              v-else-if="store.loadingSlots"
-              class="text-caption text-muted q-mt-xs"
-            >
-              <q-spinner-dots size="14px" class="q-mr-xs" aria-hidden="true" />
-              Verifica dell'email in corso…
-            </div>
-            <div v-else class="text-caption text-warning-strong q-mt-xs">
-              Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.
-            </div>
-          </div>
+          <h2 id="identity-title" class="col text-caption text-muted q-my-none">
+            Stai prenotando come
+          </h2>
           <q-btn
             flat
+            dense
             no-caps
             color="primary"
             label="Cambia"
             aria-label="Cambia email"
+            class="identity-change"
             @click="changeEmail"
           />
+        </div>
+        <div class="identity-email text-body2 text-weight-medium break-email q-mt-xs">
+          {{ store.email }}
+        </div>
+        <div v-if="store.volunteer" class="text-caption text-primary q-mt-xs">
+          <q-icon name="verified" size="14px" aria-hidden="true" />
+          Email riconosciuta
+          <span v-if="store.volunteer.stato === 'da_verificare'">
+            · da verificare da parte del banco
+          </span>
+        </div>
+        <div
+          v-else-if="store.loadingSlots"
+          class="text-caption text-muted q-mt-xs"
+        >
+          <q-spinner-dots size="14px" class="q-mr-xs" aria-hidden="true" />
+          Verifica dell'email in corso…
+        </div>
+        <div v-else class="text-caption text-warning-strong q-mt-xs">
+          Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.
         </div>
       </q-card>
 
@@ -301,7 +300,9 @@
           Chi ritira
         </h2>
         <p class="text-caption text-muted q-mb-md">
-          Se conosci le famiglie che ritirano, selezionale. Altrimenti il banco assocerà la famiglia al ritiro.
+          {{ hasAssignedAssistiti
+            ? 'Le famiglie sono già selezionate: togli la spunta a quelle che non ritirano. Se non ne resta nessuna, il banco assocerà la famiglia al ritiro.'
+            : 'Se non conosci il codice, lascia vuoto: il banco assocerà la famiglia al ritiro.' }}
         </p>
 
         <template v-if="hasAssignedAssistiti">
@@ -314,10 +315,6 @@
               @update:model-value="onFamilySelection"
             />
           </div>
-          <p class="text-caption text-muted q-mt-sm q-mb-none">
-            Le famiglie assegnate sono già selezionate. Togli la spunta a quelle che non
-            ritirano: se non ne resta nessuna, il banco assocerà la famiglia al ritiro.
-          </p>
           <q-banner v-if="assistitoError" class="banco-error-banner q-mt-sm" rounded dense>
             {{ assistitoError }}
           </q-banner>
@@ -342,9 +339,6 @@
               <q-icon name="badge" aria-hidden="true" />
             </template>
           </q-input>
-          <p class="text-caption text-muted q-mt-sm q-mb-none">
-            Se non lo conosci, lascia vuoto: il banco assocerà la famiglia al ritiro.
-          </p>
         </template>
       </q-card>
 
@@ -512,6 +506,7 @@ import { usePublicBookingStore } from 'src/stores/publicBooking'
 import PublicMonthCalendar from 'src/components/Public/PublicMonthCalendar.vue'
 import BookingSlotPicker from 'src/components/Public/BookingSlotPicker.vue'
 import { eventColor } from 'src/utils/theme'
+import { todayISO } from 'src/utils/format'
 import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue'
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import {
@@ -672,15 +667,21 @@ function ensureSelectedDate() {
     return
   }
 
+  const today = todayISO()
+  const futureDays = days.filter((day) => day.date >= today)
+
   // Il primo giorno davvero prenotabile, anche se cade nel mese successivo.
-  const firstBookable = firstAvailableDate(store.days) || firstAvailableDate(days)
-  if (firstBookable && days.some((day) => day.date === firstBookable)) {
+  const firstBookable = firstAvailableDate(store.days) || firstAvailableDate(futureDays)
+  if (firstBookable && futureDays.some((day) => day.date === firstBookable)) {
     selectedDate.value = firstBookable
     return
   }
 
-  const firstEventDay = days.find((day) => (day.events || []).length > 0)
-  selectedDate.value = (firstEventDay || days[0]).date
+  // Se non ci sono ancora slot prenotabili, punta al prossimo giorno utile
+  // futuro (mai a un giorno passato).
+  const firstFutureWithSlots = futureDays.find((day) => (day.slots || []).length > 0)
+  const firstFutureEvent = futureDays.find((day) => (day.events || []).length > 0)
+  selectedDate.value = (firstFutureWithSlots || firstFutureEvent)?.date || ''
 }
 
 async function changeMonth(month) {
@@ -1008,6 +1009,18 @@ onMounted(async () => {
 
 .break-email {
   overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.identity-email {
+  max-width: 100%;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.identity-change {
+  flex: 0 0 auto;
+  min-height: 40px;
 }
 
 .summary-list {

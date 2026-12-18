@@ -62,6 +62,8 @@ test.describe('Livelli e nuove pagine staff', () => {
     await login(page)
     await page.goto('/assegnazioni')
     await expect(page.getByRole('heading', { name: 'Assegnazioni', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Nuova assegnazione' })).toBeVisible()
+    await page.getByRole('button', { name: 'Nuova assegnazione' }).click()
     await expect(page.getByText('Nuova assegnazione')).toBeVisible()
     await expect(page.getByLabel('Famiglia')).toBeVisible()
     await expect(page.getByLabel('Volontario')).toBeVisible()

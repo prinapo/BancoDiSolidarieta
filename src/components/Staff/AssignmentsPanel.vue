@@ -49,21 +49,24 @@
     </div>
     <q-list v-else separator class="q-mt-sm">
       <q-item v-for="row in linkedRows" :key="row.assignmentId" class="q-px-none">
-        <q-item-section>
-          <q-item-label class="text-ink">{{ row.label }}</q-item-label>
-          <q-item-label v-if="row.meta" caption>{{ row.meta }}</q-item-label>
+        <q-item-section class="col overflow-hidden">
+          <q-item-label class="text-ink break-text">{{ row.label }}</q-item-label>
+          <q-item-label v-if="row.meta" caption class="break-text">{{ row.meta }}</q-item-label>
         </q-item-section>
         <q-item-section side>
           <q-btn
-            outline
+            flat
+            round
             dense
-            no-caps
-            color="negative"
             icon="link_off"
-            label="Scollega"
+            color="negative"
+            class="icon-action"
+            :aria-label="`Scollega ${row.label}`"
             :disable="saving"
             @click="confirmUnlink(row)"
-          />
+          >
+            <q-tooltip>Scollega</q-tooltip>
+          </q-btn>
         </q-item-section>
       </q-item>
     </q-list>
