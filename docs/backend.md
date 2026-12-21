@@ -153,6 +153,7 @@ Base URL locale: `http://127.0.0.1:8057`
 
 | Metodo | Endpoint | Note |
 |---|---|---|
+| GET | `/banco-api/public/info` | Nome banco e luogo di ritiro dalle impostazioni (solo due campi) |
 | GET | `/banco-api/public/slots?email=` | Giorni/slot nei prossimi 10 giorni; volontario e prenotazione esistente se l'email è nota |
 | POST | `/banco-api/public/bookings` | Crea o sostituisce una prenotazione |
 | POST | `/banco-api/public/bookings/cancel` | Annulla una prenotazione |
