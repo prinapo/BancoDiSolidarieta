@@ -253,7 +253,7 @@ function dayAriaLabel(cell) {
   min-width: 0;
   min-height: 52px;
   padding: 5px 3px;
-  border: 1px solid var(--banco-border);
+  border: 1px solid var(--banco-border-interactive);
   border-radius: 10px;
   background: var(--banco-surface);
   color: var(--banco-ink);

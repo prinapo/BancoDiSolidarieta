@@ -5,6 +5,7 @@
     :persistent="loading"
     aria-labelledby="confirm-booking-title"
     @update:model-value="updateValue"
+    @keydown="trapTabKey"
   >
     <q-card class="entity-dialog-card public-dialog-card">
       <div class="public-dialog-header">
@@ -100,6 +101,7 @@
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
 import { assistitoLabel, slotRangeLabel } from './publicBookingUtils'
+import { trapTabKey } from 'src/utils/focusTrap'
 
 defineProps({
   modelValue: {

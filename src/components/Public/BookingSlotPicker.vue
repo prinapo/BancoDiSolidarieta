@@ -131,7 +131,7 @@ function slotAriaLabel(slot) {
 .slot-button {
   min-height: 56px;
   padding: 8px 10px;
-  border: 1px solid var(--banco-border);
+  border: 1px solid var(--banco-border-interactive);
   border-radius: 12px;
   background: var(--banco-surface);
   color: var(--banco-ink);
@@ -158,7 +158,7 @@ function slotAriaLabel(slot) {
 }
 
 .slot-button--full {
-  border-color: var(--banco-border);
+  border-color: var(--banco-border-interactive);
   background: var(--banco-surface-alt);
   color: var(--banco-muted);
 }
@@ -227,7 +227,7 @@ function slotAriaLabel(slot) {
 }
 
 .legend-swatch--full {
-  border: 1px solid var(--banco-border);
+  border: 1px solid var(--banco-border-interactive);
   background: var(--banco-surface-alt);
 }
 

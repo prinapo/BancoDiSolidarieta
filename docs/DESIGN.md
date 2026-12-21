@@ -59,7 +59,8 @@ Il tema chiaro attuale resta la base; il tema scuro usa i valori qui sotto.
 | `--banco-background` | `#efefef` | sfondo pagina |
 | `--banco-surface` | `#ffffff` | card, dialoghi, header |
 | `--banco-surface-alt` | `#f4f5f5` | campi readonly, righe alternate, disabled |
-| `--banco-border` | `#d6dee1` | separatori e bordi |
+| `--banco-border` | `#d6dee1` | separatori e bordi non interattivi |
+| `--banco-border-interactive` | `#6b838c` | bordo dei controlli interattivi (≥3:1: 4.00 su `surface`, 3.48 su `background`, 3.66 su `surface-alt`) |
 | `--banco-ink` | `#315762` | testo principale (7.86:1 su bianco) |
 | `--banco-muted` | `#4c6670` | testo secondario (6.10:1 su bianco, 5.31:1 su sfondo) |
 | `--banco-positive` / `-soft` | `#526842` / `#e7eeda` | successo |
@@ -86,7 +87,8 @@ Non usarlo per testo piccolo su sfondo: per testo e icone usa
 | `--banco-background` | `#15191b` | sfondo pagina |
 | `--banco-surface` | `#1c2326` | card, dialoghi, header |
 | `--banco-surface-alt` | `#232c30` | campi readonly, righe alternate, disabled |
-| `--banco-border` | `#33424a` | separatori e bordi |
+| `--banco-border` | `#33424a` | separatori e bordi non interattivi |
+| `--banco-border-interactive` | `#6d8a94` | bordo dei controlli interattivi (≥3:1: 4.34 su `surface`, 4.81 su `background`, 3.87 su `surface-alt`) |
 | `--banco-ink` | `#eef2f3` | testo principale (14.14:1 su surface) |
 | `--banco-muted` | `#a9b8bf` | testo secondario (7.81:1 su surface) |
 | `--banco-positive` / `-soft` | `#a9c78f` / `#22301c` | successo |
@@ -151,8 +153,9 @@ Prima Quasar, poi le classi condivise (`banco-card`, `banco-hero`,
 | **Dialoghi** | full-screen su xs con footer sticky e safe-area; da sm `min(680px, 94vw)`, raggio 16px; azione primaria a destra, annulla a sinistra; titolo chiaro |
 | **Liste** | righe min 56px, separatore `--banco-border`, tap target intero, nessun swipe come unica azione |
 | **Stat card** | numero grande tabulare, etichetta muted; massimo 2 colonne a 360px |
-| **Calendario** | celle giorno min 44×44, stato selezionato con sfondo + icona check, giorno non prenotabile leggibile ma chiaramente inattivo |
-| **Slot di prenotazione** | bottoni grandi a griglia (min 48px di altezza), etichetta orario leggibile, stato selezionato con bordo + check; nessuna selezione solo per colore |
+| **Controlli interattivi** | bordo 1px `--banco-border-interactive` (≥3:1 su `surface`, `background` e `surface-alt` in chiaro e scuro) per celle calendario, bottoni slot e legenda "Non disponibile"; i separatori non interattivi usano `--banco-border` |
+| **Calendario** | celle giorno min 44×44, bordo `--banco-border-interactive`, stato selezionato con sfondo + icona check, giorno non prenotabile leggibile ma chiaramente inattivo |
+| **Slot di prenotazione** | bottoni grandi a griglia (min 48px di altezza), bordo `--banco-border-interactive`, etichetta orario leggibile, stato selezionato con bordo + check; nessuna selezione solo per colore |
 | **Stati vuoti** | `EmptyState`: icona, titolo, una frase, azione facoltativa; mai vuoto senza spiegazione |
 | **Focus** | anello visibile (`--banco-focus-ring`) su ogni elemento interattivo; mai `outline: none` senza sostituto |
 

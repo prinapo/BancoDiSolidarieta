@@ -534,12 +534,30 @@ test.describe('Prenotazione pubblica', () => {
 
     await page.keyboard.press('Tab')
     let focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
     expect(focus.inDialog).toBe(true)
     expect(focus.name).toMatch(/Indietro/)
     expect(focus.hasVisibleFocus).toBe(true)
 
     await page.keyboard.press('Tab')
     focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
+    expect(focus.inDialog).toBe(true)
+    expect(focus.name).toMatch(/Conferma prenotazione/)
+    expect(focus.hasVisibleFocus).toBe(true)
+
+    // Tab dall'ultima azione rientra dalla prima: nessun focus su body.
+    await page.keyboard.press('Tab')
+    focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
+    expect(focus.inDialog).toBe(true)
+    expect(focus.name).toMatch(/Indietro/)
+    expect(focus.hasVisibleFocus).toBe(true)
+
+    // Shift+Tab dal primo controllo torna all'ultima azione del dialogo.
+    await page.keyboard.press('Shift+Tab')
+    focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
     expect(focus.inDialog).toBe(true)
     expect(focus.name).toMatch(/Conferma prenotazione/)
     expect(focus.hasVisibleFocus).toBe(true)
@@ -580,12 +598,29 @@ test.describe('Prenotazione pubblica', () => {
 
     await page.keyboard.press('Tab')
     focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
     expect(focus.inDialog).toBe(true)
     expect(focus.name).toMatch(/Mantieni prenotazione/)
     expect(focus.hasVisibleFocus).toBe(true)
 
     await page.keyboard.press('Tab')
     focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
+    expect(focus.inDialog).toBe(true)
+    expect(focus.name).toMatch(/Annulla prenotazione/)
+    expect(focus.hasVisibleFocus).toBe(true)
+
+    // Anche nel dialogo di annullamento Tab e Shift+Tab restano intrappolati.
+    await page.keyboard.press('Tab')
+    focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
+    expect(focus.inDialog).toBe(true)
+    expect(focus.name).toMatch(/Mantieni prenotazione/)
+    expect(focus.hasVisibleFocus).toBe(true)
+
+    await page.keyboard.press('Shift+Tab')
+    focus = await activeFocus(page)
+    expect(focus.tag).not.toBe('BODY')
     expect(focus.inDialog).toBe(true)
     expect(focus.name).toMatch(/Annulla prenotazione/)
     expect(focus.hasVisibleFocus).toBe(true)

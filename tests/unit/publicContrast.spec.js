@@ -50,12 +50,24 @@ const UI_PAIRS = [
   ['banco-warning-ink', 'banco-warning-soft', 'icona del banner avviso']
 ]
 
+// Bordo dei controlli interattivi (WCAG 1.4.11): celle calendario, bottoni
+// slot e legenda slot non disponibili.
+const INTERACTIVE_BORDER_PAIRS = [
+  ['banco-border-interactive', 'banco-surface', 'bordo celle calendario e bottoni slot'],
+  ['banco-border-interactive', 'banco-background', 'bordo di controllo su sfondo pagina'],
+  ['banco-border-interactive', 'banco-surface-alt', 'bordo legenda slot non disponibili']
+]
+
 describe.each([
   ['chiaro', lightTokens],
   ['scuro', darkTokens]
 ])('contrasto delle combinazioni usate nel pilota pubblico — tema %s', (_theme, tokens) => {
   it('definisce tutti i token usati nel pilota', () => {
-    for (const [foreground, background] of [...TEXT_PAIRS, ...UI_PAIRS]) {
+    for (const [foreground, background] of [
+      ...TEXT_PAIRS,
+      ...UI_PAIRS,
+      ...INTERACTIVE_BORDER_PAIRS
+    ]) {
       expect(resolveColor(tokens, foreground), `--${foreground}`).toBeTruthy()
       expect(resolveColor(tokens, background), `--${background}`).toBeTruthy()
     }
@@ -73,6 +85,16 @@ describe.each([
 
   it('garantisce almeno 3:1 per icone, stati e indicatori UI', () => {
     for (const [foreground, background, usage] of UI_PAIRS) {
+      const ratio = contrastForTokens(tokens, foreground, background)
+      expect(
+        ratio,
+        `${foreground} su ${background} (${usage}): ${ratio.toFixed(2)}:1`
+      ).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('garantisce almeno 3:1 per il bordo dei controlli interattivi', () => {
+    for (const [foreground, background, usage] of INTERACTIVE_BORDER_PAIRS) {
       const ratio = contrastForTokens(tokens, foreground, background)
       expect(
         ratio,

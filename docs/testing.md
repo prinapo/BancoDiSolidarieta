@@ -90,29 +90,24 @@ combinazioni OK in entrambi i temi.
 | `accent` su `surface` | oggi, check prenotazione, eventi | 7.86 | 7.38 | 3.0 | OK |
 | `accent` su `background` | accento su sfondo pagina | 6.84 | 8.19 | 3.0 | OK |
 | `accent` su `accent-soft` | icona check slot prenotato | 6.65 | 6.25 | 3.0 | OK |
-| `border` su `surface` | bordo celle giorno e bottoni slot | 1.36 | 1.53 | 3.0 | KO (vedi nota) |
-| `border` su `background` | separatori su sfondo pagina | 1.19 | 1.70 | 3.0 | KO (vedi nota) |
-| `border` su `surface-alt` | legenda slot non disponibili | 1.25 | 1.37 | 3.0 | KO (vedi nota) |
+| `border` su `surface` | separatori non interattivi (card, footer dialoghi) | 1.36 | 1.53 | — | n/d (non soggetto a 1.4.11) |
+| `border` su `background` | separatori su sfondo pagina | 1.19 | 1.70 | — | n/d (non soggetto a 1.4.11) |
+| `border-interactive` su `surface` | bordo celle calendario e bottoni slot | 4.00 | 4.34 | 3.0 | OK |
+| `border-interactive` su `background` | bordo di controllo su sfondo pagina | 3.48 | 4.81 | 3.0 | OK |
+| `border-interactive` su `surface-alt` | bordo legenda slot non disponibili | 3.66 | 3.87 | 3.0 | OK |
 
 Nota: `--banco-primary` su `--banco-background` (4.24:1) non va usato per testo
 piccolo, come già indicato in `DESIGN.md` §2; nel pilota è usato solo per
 elementi UI (soglia 3:1).
 
-**Difetto aperto (segnalato al PM, non corretto in E9-06):** i bordi
-interattivi di celle calendario e bottoni slot usano `--banco-border` con
-rapporto 1.19–1.36:1 (chiaro) e 1.37–1.70:1 (scuro), sotto la soglia WCAG
-1.4.11 di 3:1 per i confini dei componenti interattivi. Impatto: basso/medio;
-il testo e lo stato selezionato restano leggibili, ma il perimetro cliccabile è
-poco contrastato. Correzione proposta (task frontend, fuori scope QA): usare
-per i bordi interattivi un token con contrasto ≥3:1 (es. `--banco-primary` o
-`--banco-accent`/nuovo token derivato) verificandolo in chiaro e scuro.
-
-**Osservazione minore (da valutare con frontend):** con un dialogo aperto,
-premendo Tab sull'ultima azione (`Conferma prenotazione` / `Annulla
-prenotazione`) il focus passa per un passo a `document.body` (nessun
-indicatore visibile) e al Tab successivo rientra nella prima azione del
-dialogo. Non fuoriesce mai verso i controlli sottostanti; impatto basso,
-comportamento di Quasar QDialog.
+**Difetti E9-06 corretti in E9-08:** i bordi dei controlli interattivi (celle
+calendario, bottoni slot e legenda "Non disponibile") usano il nuovo token
+`--banco-border-interactive` con contrasto ≥3:1 su `surface`, `background` e
+`surface-alt` in chiaro e scuro (WCAG 1.4.11); `--banco-border` resta per i
+separatori non interattivi. Nei dialoghi di conferma e annullamento il Tab e lo
+Shift+Tab restano intrappolati tra i controlli del dialogo senza passare da
+`body` (utility condivisa `src/utils/focusTrap.js`, verificata dal test unit
+`tests/unit/focusTrap.spec.js` e dal test tastiera E2E).
 
 ## Passkey e PWA
 
