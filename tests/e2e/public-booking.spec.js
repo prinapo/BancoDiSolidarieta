@@ -34,7 +34,7 @@ async function enterEmail(page, email) {
   await page.getByLabel('La tua email').fill(email)
   await page.getByRole('button', { name: 'Continua' }).click()
   await expect(page.locator('.identity-row')).toContainText(email)
-  await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible()
 }
 
 async function loginStaff(request) {
@@ -148,7 +148,7 @@ async function cancelLeftoverBooking(request, email) {
 
 async function ensureBookingView(page) {
   const selector = page.locator('.q-btn-dropdown').filter({ hasText: 'Scegli cosa vedere' })
-  const heading = page.getByRole('heading', { name: "Scegli l'orario" })
+  const heading = page.getByRole('heading', { name: /^Ora · / })
   await expect(selector.or(heading).first()).toBeVisible()
   if (await selector.isVisible().catch(() => false)) {
     const menu = page.locator('.event-menu-popup')
@@ -224,7 +224,7 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toBeVisible()
     await expect(page.getByLabel('La tua email')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Continua' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toHaveCount(0)
     await expect(page.locator('.slot-button')).toHaveCount(0)
 
     await enterEmail(page, uniqueEmail('view'))
@@ -262,6 +262,10 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.locator('.public-calendar-day[aria-pressed="true"]')).toHaveCount(1)
 
     await ensureBookingView(page)
+    await expect(page.getByRole('heading', { name: "Scegli l'orario" })).toHaveCount(0)
+    await expect(page.getByText('slot da 3 minuti')).toHaveCount(0)
+    await expect(page.locator('.public-calendar-card h2')).toHaveText('Data')
+    await expect(page.locator('#slot-picker-title')).toContainText(/^Ora · /)
     const availableSlots = page.locator('.slot-button:not([disabled])')
     await expect(availableSlots.first()).toBeVisible()
     expect(await availableSlots.count()).toBeGreaterThan(0)
@@ -361,7 +365,7 @@ test.describe('Prenotazione pubblica', () => {
       await expect(page.locator('.assistiti-card')).toHaveCount(0)
       await expect(page.getByLabel('Codice assistito (opzionale)')).toHaveCount(0)
       await expect(page.getByText('Chi ritira')).toHaveCount(0)
-      await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible()
     } finally {
       await fixture.cleanup()
     }
@@ -450,7 +454,7 @@ test.describe('Prenotazione pubblica', () => {
       })
 
     await page.setViewportSize({ width: 360, height: 800 })
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible()
     let layout = await measureLayout()
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
     expect(Math.round(layout.containerWidth)).toBe(360)
@@ -463,6 +467,52 @@ test.describe('Prenotazione pubblica', () => {
     expect(Math.round(layout.containerRight)).toBe(1100)
   })
 
+  test('celle giorno e orari quadrate e della stessa dimensione a 360px e 1280px', async ({ page }) => {
+    await page.goto('/prenota')
+    await enterEmail(page, uniqueEmail('square'))
+    await ensureBookingView(page)
+    await expect(page.locator('.slot-button').first()).toBeVisible()
+
+    const measureCell = (selector) =>
+      page.evaluate((sel) => {
+        const element = document.querySelector(sel)
+        const rect = element?.getBoundingClientRect()
+        const style = element ? getComputedStyle(element) : null
+        const time = document.querySelector('.slot-time')
+        return {
+          width: rect?.width ?? 0,
+          height: rect?.height ?? 0,
+          radius: style?.borderTopLeftRadius ?? '',
+          borderWidth: style?.borderTopWidth ?? '',
+          fontWeight: time ? getComputedStyle(time).fontWeight : '',
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth
+        }
+      }, selector)
+
+    for (const viewport of [
+      { width: 360, height: 800 },
+      { width: 1280, height: 900 }
+    ]) {
+      await page.setViewportSize(viewport)
+      await expect(page.locator('.public-calendar-day').first()).toBeVisible()
+
+      const day = await measureCell('.public-calendar-day')
+      const slot = await measureCell('.slot-button')
+
+      expect(day.width).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(day.width - day.height)).toBeLessThanOrEqual(1)
+      expect(slot.width).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(slot.width - slot.height)).toBeLessThanOrEqual(1)
+      expect(Math.abs(day.width - slot.width)).toBeLessThanOrEqual(1)
+      expect(slot.radius).toBe(day.radius)
+      expect(slot.borderWidth).toBe(day.borderWidth)
+      expect(slot.borderWidth).toBe('1px')
+      expect(Number(slot.fontWeight)).toBeLessThan(700)
+      expect(slot.scrollWidth).toBeLessThanOrEqual(slot.clientWidth)
+    }
+  })
+
   test('email nuova: riga compatta, prenota e poi annulla', async ({ page }) => {
     const email = uniqueEmail('booking')
     createdEmail = email
@@ -470,7 +520,7 @@ test.describe('Prenotazione pubblica', () => {
     await page.goto('/prenota')
 
     // Primo accesso: il calendario non è disponibile senza email.
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toHaveCount(0)
 
     await page.getByLabel('La tua email').fill(email)
     await page.getByRole('button', { name: 'Continua' }).click()
@@ -481,7 +531,7 @@ test.describe('Prenotazione pubblica', () => {
     await expect(identityRow.getByRole('button', { name: 'Cambia' })).toBeVisible()
     await expect(page.getByText('Stai prenotando come')).toHaveCount(0)
     await expect(page.getByText('Email riconosciuta')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible()
 
     // Seleziona esplicitamente il primo giorno e il primo slot libero.
     await page.locator('.public-calendar-day--bookable').first().click()
@@ -578,13 +628,13 @@ test.describe('Prenotazione pubblica', () => {
     await expect(row).toContainText(email)
     await expect(row.getByRole('button', { name: 'Cambia' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible()
 
     await row.getByRole('button', { name: 'Cambia' }).click()
     await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toBeVisible()
     await expect(page.getByLabel('La tua email')).toBeVisible()
     await expect(page.locator('.identity-row')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toHaveCount(0)
     await expect(page.locator('.slot-button')).toHaveCount(0)
     expect(await page.evaluate(() => localStorage.getItem('banco_public_email'))).toBeNull()
   })

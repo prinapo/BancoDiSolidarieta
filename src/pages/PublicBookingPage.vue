@@ -1121,6 +1121,11 @@ onMounted(async () => {
 }
 
 @media (max-width: 599px) {
+  .public-container {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
   .summary-row {
     flex-direction: column;
     gap: 2px;

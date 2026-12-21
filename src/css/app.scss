@@ -268,6 +268,35 @@ body {
   box-shadow: var(--banco-shadow);
 }
 
+/* Griglia e celle quadrate condivise tra calendario pubblico e orari. */
+.public-square-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.public-square-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--banco-border);
+  border-radius: 12px;
+  padding: 6px;
+}
+
+@media (max-width: 599px) {
+  .public-square-grid {
+    gap: 2px;
+  }
+
+  .public-square-cell {
+    border-radius: 8px;
+    padding: 4px 2px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Header condiviso tra staff e pagina pubblica
    -------------------------------------------------------------------------- */

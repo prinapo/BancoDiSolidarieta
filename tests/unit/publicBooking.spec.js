@@ -17,6 +17,7 @@ import {
   showAssistitiBlock,
   slotBooked,
   slotMax,
+  slotPickerTitle,
   slotRangeLabel
 } from 'src/components/Public/publicBookingUtils'
 
@@ -76,6 +77,18 @@ describe('etichette pubbliche', () => {
     )
     expect(dayLabel({ date: '2026-12-09' })).toBe('Mercoledì 9 dicembre 2026')
     expect(dayLabel(null)).toBe('')
+  })
+
+  it('compone il titolo Ora con la data del giorno', () => {
+    expect(
+      slotPickerTitle({ date: '2026-12-22', label: 'Lunedì 22 dicembre' })
+    ).toBe('Ora · lunedì 22 dicembre')
+    expect(slotPickerTitle({ date: '2026-12-09' })).toBe(
+      'Ora · mercoledì 9 dicembre'
+    )
+    expect(formatDateLabel('2026-12-09')).toBe('Mercoledì 9 dicembre 2026')
+    expect(slotPickerTitle(null)).toBe('Ora')
+    expect(slotPickerTitle({ label: '' })).toBe('Ora')
   })
 
   it('mostra l’intervallo dello slot e l’assistito', () => {
