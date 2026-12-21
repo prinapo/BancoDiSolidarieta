@@ -231,6 +231,86 @@ async function ensureBookingView(page) {
 }
 
 test.describe('Prenotazione pubblica', () => {
+  test('non loggato: nessun pulsante menu e nessun drawer', async ({ page }) => {
+    await page.goto('/prenota')
+
+    await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0)
+    await expect(page.locator('.q-drawer')).toHaveCount(0)
+  })
+
+  test('staff loggato: menu condiviso nell’header pubblico e navigazione', async ({ page, request }) => {
+    test.skip(
+      !hasStaffCredentials,
+      'Imposta E2E_STAFF_PASSWORD (o ADMIN_PASSWORD nel .env) per eseguire i test staff.'
+    )
+    const { bankName } = await fetchPublicInfo(request)
+
+    await page.goto('/login')
+    await page.getByLabel('Email').fill(STAFF_EMAIL)
+    await page.getByLabel('Password').fill(STAFF_PASSWORD)
+    await page.getByRole('button', { name: 'Entra' }).click()
+    await page.waitForURL('**/dashboard')
+
+    // Menu delle pagine staff invariato (stesse voci anche nell'header pubblico).
+    const drawer = page.locator('.q-drawer')
+    const menuButton = page.getByRole('button', { name: 'Menu' })
+    await expect(menuButton).toBeVisible()
+    await expect(drawer).toBeVisible()
+    await expect(drawer.getByText('Volontari', { exact: true })).toBeVisible()
+    await expect(drawer.getByText('Utenti', { exact: true })).toBeVisible()
+    await expect(drawer.getByText('Assegnazioni', { exact: true })).toBeVisible()
+
+    await page.goto('/prenota')
+    await expect(page.locator('.q-header')).toContainText(bankName)
+    await expect(menuButton).toBeVisible()
+    await expect(drawer).toBeVisible()
+    await expect(drawer.locator('.menu-group-label')).toHaveText([
+      'Operatività',
+      'Amministrazione',
+      'Sicurezza'
+    ])
+    await expect(drawer.getByRole('link', { name: 'Volontari', exact: true })).toBeVisible()
+    await expect(drawer.getByRole('link', { name: 'Utenti', exact: true })).toBeVisible()
+    await expect(drawer.getByRole('link', { name: 'Assegnazioni', exact: true })).toBeVisible()
+    const staffAccess = page.getByRole('link', { name: "Torna all'app" })
+    await expect(staffAccess).toBeVisible()
+    await expect(staffAccess).toHaveAttribute('href', '/dashboard')
+
+    // Navigazione dal drawer pubblico verso una pagina staff.
+    await drawer.getByRole('link', { name: 'Volontari', exact: true }).click()
+    await page.waitForURL('**/volontari')
+    await expect(page.getByRole('heading', { name: 'Volontari', exact: true })).toBeVisible()
+
+    // Su mobile il drawer parte chiuso e si apre dal pulsante menu.
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/prenota')
+    await expect(menuButton).toBeVisible()
+    await expect(drawer).not.toBeVisible()
+    await menuButton.click()
+    await expect(drawer).toBeVisible()
+    const noHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+    )
+    expect(noHorizontalOverflow).toBe(true)
+    await drawer.getByRole('link', { name: 'Assistiti', exact: true }).click()
+    await page.waitForURL('**/assistiti')
+    await expect(page.getByRole('heading', { name: 'Assistiti', exact: true })).toBeVisible()
+  })
+
+  test('volontario loggato: banner invariato e nessun menu', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('banco_access_token', 'e2e-volunteer-token')
+      localStorage.setItem('banco_level', 'volontario')
+    })
+    await page.goto('/prenota')
+
+    await expect(
+      page.getByText('Accesso volontario: prenota dal link pubblico.')
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0)
+    await expect(page.locator('.q-drawer')).toHaveCount(0)
+  })
+
   test('espone il link di accesso staff dalla home', async ({ page, request }) => {
     const { bankName } = await fetchPublicInfo(request)
     await page.goto('/prenota')

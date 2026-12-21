@@ -38,7 +38,10 @@ E2E_BASE_URL=http://127.0.0.1:9031 npx playwright test tests/e2e/pwa.spec.js
 
 `tests/e2e/public-booking.spec.js` copre il flusso `/prenota` aggiornato:
 
-- header pubblico con nome banco dinamico e accesso staff;
+- header pubblico con nome banco dinamico e accesso staff; menu hamburger e
+  drawer condivisi con le pagine staff solo per l'utente staff autenticato
+  (nessun menu né drawer per non loggati e volontari), con navigazione alle
+  pagine staff e verifica a 360px e desktop;
 - modale istruzioni e modale Assistiti: `role="dialog"`,
   `aria-modal`/`aria-labelledby`, focus nel dialogo all'apertura, chiusura con
   Esc/close/“Ho capito” e ritorno del focus al pulsante con Esc;

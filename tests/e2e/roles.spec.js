@@ -72,6 +72,9 @@ test.describe('Livelli e nuove pagine staff', () => {
 
   test('link pubblico: avviso per volontario autenticato', async ({ page }) => {
     await login(page)
+    // Attende le chiamate profilo/livello del layout prima di forzare il ruolo:
+    // altrimenti la risposta admin potrebbe sovrascrivere il livello appena impostato.
+    await page.waitForLoadState('networkidle')
     await page.evaluate(() => localStorage.setItem('banco_level', 'volontario'))
 
     // Il guard rimanda un volontario alla pagina pubblica.
