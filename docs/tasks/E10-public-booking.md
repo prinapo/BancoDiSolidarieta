@@ -1,7 +1,7 @@
 # Epic E10 — Correzioni pagina pubblica `/prenota` (base pre-E9)
 
 **Data:** 2026-12-21
-**Stato epic:** in corso (E10-08)
+**Stato epic:** in corso (E10-08 in review, PR #61)
 **Base:** `main` dopo revert E9 (`b7fda7b`, albero identico a `31f07b0`). La UI E9 è parcheggiata nel branch `archive/e9-design`. Development mostra la build pre-E9.
 **Richiesta:** feedback diretto dell'umano sulla pagina pubblica `/prenota`. Si procede un pezzo alla volta, con PR piccole e verifica su development solo dopo OK.
 
@@ -32,7 +32,7 @@
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Fatto (PR #56) |
 | E10-07 | Fix restituzione focus alla chiusura dei modali | frontend-quasar | E10-05 | Fatto (PR #58) |
 | E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-07 + OK umano | Fatto |
-| E10-08 | Menu nell'header pubblico per utenti loggati | frontend-quasar | E10-06 | Pronto |
+| E10-08 | Menu nell'header pubblico per utenti loggati | frontend-quasar | E10-06 | Fatto (PR #61) |
 
 ## Note emerse dall'implementazione
 
@@ -43,6 +43,8 @@
 - **E10-05** (PR #56): E2E pubblici resi deterministici (10/10 in locale): selezione famiglie per etichetta, fixture temporanea evento con cleanup, verifica accessibilità modali (role dialog, aria-modal, focus, Esc), testi aggiornati (assenza vecchi testi), misure 360px/1280px; `docs/testing.md` aggiornato. Difetto segnalato → **E10-07**: chiudendo i modali info/Assistiti con X o "Ho capito" il focus non torna al trigger (con Esc sì).
 - **E10-07** (PR #58): composable condivisa `src/composables/useDialogFocusReturn.js`; chiusura con X, "Ho capito" ed Esc di entrambi i modali `/prenota` riporta il focus al pulsante trigger; E2E aggiornati per X/"Ho capito"/Esc su entrambi i modali e test unit della composable.
 - **E10-06** (deploy development): frontend pubblicato il 2026-12-21 (`v0.1.59`, asset finali `index-pOGlS0Wi.js` / `index-D_j1O-Vc.css`); endpoint `GET https://api-dev.bdsgp2.org/banco-api/public/info` attivo (HTTP 200, CORS ok) servito da `banco-directus-1` (porta 8057, estensione dal repo); smoke test superato su `https://development.bdsgp2.org` (`/`, `/prenota`, `/server/health`). Nota: versione non incrementata, `releases/v0.1.59/` sovrascritta più volte; valutare bump versione per i prossimi rilasci.
+
+- **E10-08** (PR #61): estratto `AppMenuDrawer.vue` + composable `useAppMenu` (voci/gruppi/stato drawer/visibilità) condivisi tra `MainLayout.vue` e `PublicBookingPage.vue`; su `/prenota` pulsante hamburger e drawer compaiono solo per staff autenticato con voci di menu (nessun menu per non loggati e volontari), con stesse voci/gruppi/route e `show-if-above` del layout staff. Test unit `tests/unit/useAppMenu.spec.js` (6) ed E2E in `public-booking.spec.js` (non loggato, staff desktop/mobile 360px con navigazione, volontario) + `roles.spec.js` (menu staff invariato e attesa livello stabilizzata); 18/18 E2E locali verdi, lint/test/build verdi.
 
 ## Rischi
 
