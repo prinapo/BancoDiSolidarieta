@@ -3,16 +3,30 @@
    Stati funzionali: salvia soft (positivo) e mattone soft (negativo), fuori palette
    Tutti i colori dell'app vivono qui. I componenti usano solo variabili
    semantiche o classi definite in questo file.
+   Font: Manrope Variable (SIL OFL), self-hosted in public/fonts/.
    ========================================================================== */
 
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-variable.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Tema chiaro */
 :root,
-body.body--light,
-body.body--dark {
+body.body--light {
   /* Brand */
   --banco-primary: #c24b10;
   --banco-primary-dark: #9f3f0b;
+  --banco-primary-strong: #9f3f0b;
   --banco-primary-soft: #fbe2d5;
   --banco-primary-rgb: 194 75 16;
+  --banco-on-primary: #ffffff;
 
   --banco-secondary: #315762;
 
@@ -27,7 +41,6 @@ body.body--dark {
   --banco-border: #d6dee1;
   --banco-ink: #315762;
   --banco-muted: #4c6670;
-  --banco-on-primary: #ffffff;
 
   /* Stati */
   --banco-positive: #526842;
@@ -39,6 +52,11 @@ body.body--dark {
   --banco-warning-soft: #f7ebcb;
   --banco-info: #2f6f7e;
   --banco-info-soft: #dceef1;
+
+  /* Hero */
+  --banco-hero-from: #c24b10;
+  --banco-hero-to: #9f3f0b;
+  --banco-on-hero: #ffffff;
 
   /* Alias semantici */
   --banco-text: var(--banco-ink);
@@ -68,10 +86,78 @@ body.body--dark {
   --q-info: var(--banco-info);
 }
 
+/* Tema scuro */
+body.body--dark {
+  /* Brand */
+  --banco-primary: #f08a4b;
+  --banco-primary-dark: #c9631f;
+  --banco-primary-strong: #ffb47f;
+  --banco-primary-soft: #3a2418;
+  --banco-primary-rgb: 240 138 75;
+  --banco-on-primary: #1b120c;
+
+  --banco-secondary: #8fb7c2;
+
+  --banco-accent: #8fb7c2;
+  --banco-accent-soft: #1f3138;
+  --banco-accent-rgb: 143 183 194;
+
+  /* Neutri */
+  --banco-background: #15191b;
+  --banco-surface: #1c2326;
+  --banco-surface-alt: #232c30;
+  --banco-border: #33424a;
+  --banco-ink: #eef2f3;
+  --banco-muted: #a9b8bf;
+
+  /* Stati */
+  --banco-positive: #a9c78f;
+  --banco-positive-soft: #22301c;
+  --banco-negative: #ff9d90;
+  --banco-negative-soft: #3a211f;
+  --banco-warning: #f0be6a;
+  --banco-warning-ink: #ffd18a;
+  --banco-warning-soft: #3a2d16;
+  --banco-info: #8fc7d3;
+  --banco-info-soft: #1c2f34;
+
+  /* Hero */
+  --banco-hero-from: #7a3a14;
+  --banco-hero-to: #3f2110;
+  --banco-on-hero: #fff7f2;
+
+  /* Alias semantici */
+  --banco-text: var(--banco-ink);
+  --banco-text-muted: var(--banco-muted);
+  --banco-success: var(--banco-positive);
+  --banco-danger: var(--banco-negative);
+  --banco-danger-soft: var(--banco-negative-soft);
+  --banco-disabled-bg: var(--banco-surface-alt);
+  --banco-disabled-text: var(--banco-muted);
+
+  /* Ombre, overlay e focus */
+  --banco-shadow-sm: 0 8px 20px rgb(0 0 0 / 35%);
+  --banco-shadow: 0 10px 28px rgb(0 0 0 / 40%);
+  --banco-shadow-lg: 0 14px 32px rgb(0 0 0 / 45%);
+  --banco-focus-ring: 0 0 0 3px rgb(240 138 75 / 45%);
+  --banco-white-18: rgb(255 255 255 / 18%);
+  --banco-white-60: rgb(255 255 255 / 6%);
+  --banco-accent-15: rgb(var(--banco-accent-rgb) / 15%);
+
+  /* Token Quasar */
+  --q-primary: var(--banco-primary);
+  --q-secondary: var(--banco-secondary);
+  --q-accent: var(--banco-accent);
+  --q-positive: var(--banco-positive);
+  --q-negative: var(--banco-negative);
+  --q-warning: var(--banco-warning-ink);
+  --q-info: var(--banco-info);
+}
+
 body {
   background: var(--banco-background);
   color: var(--banco-ink);
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 /* --------------------------------------------------------------------------
@@ -123,7 +209,7 @@ body {
 }
 
 .text-primary-strong {
-  color: var(--banco-primary-dark) !important;
+  color: var(--banco-primary-strong) !important;
 }
 
 .text-accent-strong {
@@ -253,8 +339,8 @@ body {
 }
 
 .banco-hero {
-  background: linear-gradient(135deg, var(--banco-primary), var(--banco-primary-dark));
-  color: var(--banco-on-primary);
+  background: linear-gradient(135deg, var(--banco-hero-from), var(--banco-hero-to));
+  color: var(--banco-on-hero);
   border-radius: 24px;
 }
 
@@ -267,4 +353,3 @@ body {
   border-radius: 14px;
   box-shadow: var(--banco-shadow);
 }
-
