@@ -257,8 +257,9 @@ Obiettivo **WCAG 2.2 AA**:
   Quasar Dark (`body--dark`) e aggiorna `<meta name="theme-color">`.
 - I colori delle card, del calendario, dei badge e delle statistiche vanno
   verificati in entrambi i temi; il tema scuro non è un'inversione automatica.
-- Lo script `scripts/theme-colors.mjs` continua a leggere i token del tema
-  chiaro da `src/css/app.scss`: non cambiare i nomi dei token che usa.
+- Lo script `scripts/theme-colors.mjs` legge i token del tema chiaro da
+  `src/css/app.scss` e quelli del tema scuro (`themeColorsDark`, per
+  `%THEME_COLOR_DARK%`): non cambiare i nomi dei token che usa.
 
 ---
 
