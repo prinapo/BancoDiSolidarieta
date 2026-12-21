@@ -13,13 +13,15 @@
         />
         <q-toolbar-title class="app-title">
           <span class="app-title__brand">Banco di Solidarietà</span>
-          <span class="text-caption q-ml-sm gt-sm app-title__version">
+          <span class="text-caption q-ml-sm text-primary-soft gt-sm app-title__version">
             v{{ appVersion }}
           </span>
         </q-toolbar-title>
         <q-badge
           v-if="auth.level"
-          class="q-mr-sm level-badge bg-accent-soft text-accent gt-xs"
+          color="white"
+          text-color="accent"
+          class="q-mr-sm level-badge gt-xs"
           :label="levelLabel(auth.level)"
         />
         <q-btn flat round icon="logout" aria-label="Esci" @click="logout" />
@@ -133,11 +135,6 @@ onMounted(async () => {
   padding: 0 4px;
 }
 
-.app-toolbar,
-:deep(.q-header) {
-  color: var(--banco-on-primary);
-}
-
 .app-toolbar .app-title {
   font-size: 17px;
   font-weight: 600;
@@ -145,9 +142,7 @@ onMounted(async () => {
 }
 
 .app-title__version {
-  color: var(--banco-on-primary);
   font-weight: 400;
-  opacity: 0.85;
 }
 
 .level-badge {

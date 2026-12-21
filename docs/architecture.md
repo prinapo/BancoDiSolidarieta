@@ -33,31 +33,10 @@ nginx (VPS IONOS)
 
 ## Tema e colori
 
-La fonte unica di palette, tipografia, componenti e accessibilità è
-[`docs/DESIGN.md`](./DESIGN.md).
-
 - `src/css/app.scss` è l'unica fonte dei colori letterali dell'app.
-- I token `--banco-*` sono separati per tema: `:root, body.body--light` per il
-  chiaro e `body.body--dark` per lo scuro. Comprendono `--banco-primary-strong`
-  (testo/icona primaria contrastata), `--banco-hero-from`, `--banco-hero-to`,
-  `--banco-on-hero` e `--banco-border-interactive` (bordo dei controlli
-  interattivi, ≥3:1 in entrambi i temi).
-- I colori sono mappati sui token Quasar (`--q-primary`, `--q-accent`, ecc.).
-- **Preferenza tema**: `localStorage` chiave `banco_theme` con valori
-  `system` / `light` / `dark` (separata dai dati di sessione; il logout non la
-  cancella). Il bootstrap inline in `index.html` applica il tema prima del
-  bundle per evitare il lampo del tema chiaro; a runtime gestiscono la scelta lo
-  store `src/stores/theme.js` e le funzioni pure di
-  `src/utils/themePreference.js`, usando `Dark` di Quasar (`body--dark`) e
-  aggiornando `<meta name="theme-color">` in base al tema attivo.
-- **Font**: Manrope Variable self-hosted in `public/fonts/` (licenza SIL OFL,
-  subset latino `.woff2`, `font-display: swap`, preload in `index.html`,
-  precache PWA tramite `globPatterns` `woff2`) con fallback
-  `'Segoe UI', system-ui, -apple-system, sans-serif`. Nessuna CDN esterna.
+- I colori di marca sono esposti anche come variabili Quasar (`--q-primary`, `--q-accent`, ecc.).
 - Manifest PWA, `theme-color` e icone leggono la palette da `src/css/app.scss`
-  tramite `scripts/theme-colors.mjs`, che espone anche `themeColorsDark` per
-  `%THEME_COLOR_DARK%`; `scripts/generate-icons.mjs` resta sul tema chiaro. Le
-  icone si rigenerano con `npm run theme:icons`.
+  tramite `scripts/theme-colors.mjs`; le icone si rigenerano con `npm run theme:icons`.
 - Gli eventi standard usano token CSS per tipo (`--banco-accent`, `--banco-warning`,
   `--banco-primary`). Solo gli eventi `altro` salvano un colore personalizzato.
 - I componenti non contengono colori letterali: un test unitario blocca eventuali

@@ -50,31 +50,6 @@
         {{ store.savedMessage }}
       </q-banner>
 
-      <q-card class="banco-card q-pa-md q-mb-md">
-        <div class="text-subtitle1 text-weight-bold text-primary">Aspetto</div>
-        <p id="theme-label" class="text-body2 text-ink q-mt-xs q-mb-sm">
-          Tema dell’app
-        </p>
-        <div role="group" aria-labelledby="theme-label">
-          <q-btn-toggle
-            :model-value="theme.mode"
-            :options="themeOptions"
-            no-caps
-            unelevated
-            rounded
-            color="surface-alt"
-            text-color="ink"
-            toggle-color="primary"
-            toggle-text-color="on-primary"
-            @update:model-value="theme.setMode"
-          />
-        </div>
-        <p class="text-caption text-muted q-mt-sm q-mb-none">
-          Sistema segue l’impostazione del dispositivo. La scelta resta memorizzata solo
-          su questo dispositivo.
-        </p>
-      </q-card>
-
       <div v-if="!store.loaded && store.loading" class="column q-gutter-md">
         <q-card v-for="index in 2" :key="index" class="banco-card q-pa-md">
           <q-skeleton type="text" width="35%" />
@@ -264,10 +239,8 @@
 import { computed, onMounted, ref } from 'vue'
 import PageHeader from 'src/components/Staff/PageHeader.vue'
 import { useSettingsStore } from 'src/stores/settings'
-import { useThemeStore } from 'src/stores/theme'
 
 const store = useSettingsStore()
-const theme = useThemeStore()
 
 const form = ref({ settings: {}, templates: {} })
 const testForm = ref({ to: '', includeIcal: true })
@@ -275,12 +248,6 @@ const testForm = ref({ to: '', includeIcal: true })
 const generalFields = computed(() =>
   (store.schema.fields || []).filter((field) => field.group !== 'ical')
 )
-
-const themeOptions = [
-  { label: 'Sistema', value: 'system' },
-  { label: 'Chiaro', value: 'light' },
-  { label: 'Scuro', value: 'dark' }
-]
 const icalFields = computed(() =>
   (store.schema.fields || []).filter((field) => field.group === 'ical')
 )
@@ -350,7 +317,7 @@ onMounted(async () => {
   padding: 1px 6px;
   border-radius: 8px;
   background: var(--banco-primary-soft);
-  color: var(--banco-primary-strong);
+  color: var(--banco-primary-dark);
   font-family: monospace;
   font-size: 0.78rem;
 }

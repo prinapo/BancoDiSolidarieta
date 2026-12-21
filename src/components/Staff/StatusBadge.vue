@@ -1,8 +1,5 @@
 <template>
-  <q-badge rounded :class="info.classes" class="status-badge">
-    <q-icon :name="info.icon" size="16px" class="status-badge__icon" aria-hidden="true" />
-    <span>{{ info.label }}</span>
-  </q-badge>
+  <q-badge rounded :class="info.classes" :label="info.label" class="status-badge" />
 </template>
 
 <script setup>
@@ -19,18 +16,7 @@ const info = computed(() => statusInfo(props.kind, props.status))
 
 <style scoped>
 .status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.status-badge__icon {
-  flex: 0 0 auto;
+  font-size: 12px;
+  padding: 5px 10px;
 }
 </style>

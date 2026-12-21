@@ -1,16 +1,16 @@
 <template>
   <div class="public-booking">
-    <header class="banco-hero public-hero">
-      <div class="public-container public-hero__inner">
+    <header class="banco-hero public-hero q-px-md q-py-md">
+      <div class="public-container">
         <div class="row items-center no-wrap">
-          <div class="public-hero__icon q-mr-sm" aria-hidden="true">
-            <q-icon name="volunteer_activism" size="24px" />
+          <div class="hero-icon q-mr-sm" aria-hidden="true">
+            <q-icon name="volunteer_activism" size="22px" />
           </div>
-          <div class="col public-hero__heading">
-            <h1 class="public-hero__title q-my-none">
+          <div class="col">
+            <h1 class="text-subtitle1 text-sm-h6 text-weight-bold q-my-none">
               Banco di Solidarietà
             </h1>
-            <p class="public-hero__subtitle q-mb-none">
+            <p class="text-caption text-sm-subtitle2 q-mb-none">
               Prenota il ritiro del pacco
             </p>
           </div>
@@ -18,20 +18,22 @@
             v-if="showStaffAccess"
             flat
             round
+            dense
+            color="white"
             :icon="staffAccessIcon"
             :to="staffAccessTo"
             :aria-label="staffAccessLabel"
-            class="public-hero__action"
+            class="staff-access"
           />
         </div>
-        <p class="public-hero__text q-mt-sm q-mb-none">
+        <p class="public-hero__text text-body2 q-mt-sm q-mb-none">
           Scegli un giorno dal calendario. Le prenotazioni dei ritiri sono aperte nei
           prossimi 10 giorni; gli eventi si possono prenotare dal loro giorno.
         </p>
       </div>
     </header>
 
-    <main class="public-container public-main">
+    <main class="public-container q-px-md q-py-md q-pb-xl">
       <q-banner
         v-if="auth.isAuthenticated && auth.isVolunteer"
         class="bg-primary-soft text-primary-strong q-mb-md"
@@ -41,7 +43,7 @@
         <template #avatar>
           <q-icon name="info" aria-hidden="true" />
         </template>
-        <div class="public-body text-weight-medium">
+        <div class="text-body2 text-weight-medium">
           Accesso volontario: prenota dal link pubblico.
         </div>
         <template #action>
@@ -51,7 +53,6 @@
             color="primary"
             label="Esci"
             icon="logout"
-            class="text-primary-strong"
             :loading="loggingOut"
             @click="logoutVolunteer"
           />
@@ -60,15 +61,15 @@
 
       <q-banner
         v-if="isDemoEnvironment"
-        class="banco-info-banner q-mb-md"
+        class="bg-accent-soft text-ink q-mb-md"
         rounded
         role="status"
       >
         <template #avatar>
           <q-icon name="science" aria-hidden="true" />
         </template>
-        <div class="public-body text-weight-bold">Prototipo con dati dimostrativi</div>
-        <div class="public-meta">
+        <div class="text-body2 text-weight-bold">Prototipo con dati dimostrativi</div>
+        <div class="text-caption">
           Le prenotazioni mostrate non sono reali finché il banco non attiva il servizio.
         </div>
       </q-banner>
@@ -82,10 +83,10 @@
         <template #avatar>
           <q-icon name="cloud_off" aria-hidden="true" />
         </template>
-        <div class="public-body text-weight-bold">
+        <div class="text-body2 text-weight-bold">
           Non riusciamo a caricare gli appuntamenti
         </div>
-        <div class="public-body">{{ store.error }}</div>
+        <div class="text-body2">{{ store.error }}</div>
         <template #action>
           <q-btn
             outline
@@ -100,21 +101,9 @@
       </q-banner>
 
       <q-banner
-        v-if="store.actionError && !confirmOpen && !cancelOpen"
-        class="banco-error-banner q-mb-md"
-        rounded
-        role="alert"
-      >
-        <template #avatar>
-          <q-icon name="error_outline" aria-hidden="true" />
-        </template>
-        <div class="public-body">{{ store.actionError }}</div>
-      </q-banner>
-
-      <q-banner
         v-if="store.successMessage"
         ref="successBanner"
-        class="banco-success-banner q-mb-md"
+        class="bg-primary-soft text-primary-strong q-mb-md"
         rounded
         role="status"
         tabindex="-1"
@@ -122,14 +111,14 @@
         <template #avatar>
           <q-icon name="check_circle" aria-hidden="true" />
         </template>
-        <div class="public-large text-weight-medium">{{ store.successMessage }}</div>
+        <div class="text-body1 text-weight-medium">{{ store.successMessage }}</div>
         <template #action>
           <q-btn
             flat
             round
+            dense
             icon="close"
             aria-label="Chiudi messaggio"
-            class="banco-touch-target text-positive-strong"
             @click="store.clearSuccess"
           />
         </template>
@@ -137,43 +126,38 @@
 
       <q-card
         v-if="store.existingBooking"
-        class="banco-card public-card public-section active-booking"
+        class="banco-card active-booking q-pa-md q-mb-md"
         aria-labelledby="active-booking-title"
       >
-        <div class="row items-start no-wrap q-mb-md">
+        <div class="row items-start no-wrap q-mb-sm">
           <q-icon
             name="event_available"
-            size="28px"
-            class="text-primary-strong q-mr-sm"
+            color="primary"
+            size="27px"
+            class="q-mr-sm q-mt-xs"
             aria-hidden="true"
           />
-          <div class="col" style="min-width: 0">
-            <h2 id="active-booking-title" class="public-section-title">
+          <div class="col">
+            <h2 id="active-booking-title" class="text-h6 text-primary q-my-none">
               La tua prenotazione
             </h2>
-            <p class="public-meta q-mb-none">
+            <p class="text-caption text-muted q-mb-none">
               Puoi averne una sola attiva per volta.
             </p>
           </div>
-          <q-badge
-            rounded
-            class="bg-positive-soft text-positive-strong public-status-badge"
-          >
-            <q-icon name="check_circle" size="14px" aria-hidden="true" />
-            <span>Attiva</span>
-          </q-badge>
+          <q-badge color="primary" label="Attiva" />
         </div>
 
-        <dl class="public-summary-list">
-          <div class="public-summary-row">
+        <dl class="summary-list">
+          <div class="summary-row">
             <dt>Giorno</dt>
             <dd>{{ activeBookingDayLabel || '—' }}</dd>
           </div>
-          <div class="public-summary-row">
+          <div class="summary-row">
             <dt>Ora</dt>
             <dd>{{ store.existingBooking.time || '—' }}</dd>
           </div>
-          <div class="public-summary-row">
+          <div class="summary-row">
             <dt>{{ activeBookingFamiglie.length > 1 ? 'Famiglie' : 'Famiglia' }}</dt>
             <dd>
               <template v-if="activeBookingFamiglie.length">
@@ -203,21 +187,22 @@
       <q-card
         v-if="!store.email"
         ref="emailCard"
-        class="banco-card public-card public-section email-card"
+        class="banco-card email-card q-pa-md q-mb-md"
         aria-labelledby="email-title"
       >
         <div class="row items-center no-wrap">
           <q-icon
             name="mark_email_unread"
+            color="primary"
             size="28px"
-            class="text-primary-strong q-mr-sm"
+            class="q-mr-sm"
             aria-hidden="true"
           />
-          <div class="col" style="min-width: 0">
-            <h2 id="email-title" class="public-section-title">
+          <div>
+            <h2 id="email-title" class="text-h6 text-primary q-my-none">
               Inizia da qui
             </h2>
-            <p class="public-large q-mt-xs q-mb-none">
+            <p class="text-body1 text-ink q-mb-none">
               La prima volta inserisci la tua email
             </p>
           </div>
@@ -234,14 +219,13 @@
             inputmode="email"
             outlined
             color="primary"
-            class="public-field"
             :error="Boolean(emailError)"
             :error-message="emailError"
             :disable="submittingEmail"
             @update:model-value="emailError = ''"
           >
             <template #prepend>
-              <q-icon name="mail" class="text-muted" aria-hidden="true" />
+              <q-icon name="mail" aria-hidden="true" />
             </template>
           </q-input>
 
@@ -261,71 +245,61 @@
 
       <q-card
         v-else
-        class="banco-card public-card public-section identity-card"
+        class="banco-card identity-card q-pa-md q-mb-md"
         aria-labelledby="identity-title"
       >
         <div class="row items-center no-wrap q-gutter-x-sm">
           <q-icon
             name="mark_email_read"
+            color="primary"
             size="24px"
-            class="text-primary-strong"
             aria-hidden="true"
           />
-          <h2 id="identity-title" class="col public-meta q-my-none">
+          <h2 id="identity-title" class="col text-caption text-muted q-my-none">
             Stai prenotando come
           </h2>
           <q-btn
             flat
+            dense
             no-caps
             color="primary"
             label="Cambia"
             aria-label="Cambia email"
-            class="text-primary-strong identity-change"
+            class="identity-change"
             @click="changeEmail"
           />
         </div>
-        <div class="identity-email public-large text-weight-bold break-email q-mt-xs">
+        <div class="identity-email text-body2 text-weight-medium break-email q-mt-xs">
           {{ store.email }}
         </div>
-        <div
-          v-if="store.volunteer"
-          class="public-meta public-inline-status text-primary-strong q-mt-sm"
-        >
-          <q-icon name="verified" size="18px" aria-hidden="true" />
-          <span>
-            Email riconosciuta
-            <span v-if="store.volunteer.stato === 'da_verificare'">
-              · da verificare da parte del banco
-            </span>
+        <div v-if="store.volunteer" class="text-caption text-primary q-mt-xs">
+          <q-icon name="verified" size="14px" aria-hidden="true" />
+          Email riconosciuta
+          <span v-if="store.volunteer.stato === 'da_verificare'">
+            · da verificare da parte del banco
           </span>
         </div>
         <div
           v-else-if="store.loadingSlots"
-          class="public-meta public-inline-status q-mt-sm"
+          class="text-caption text-muted q-mt-xs"
         >
-          <q-spinner-dots size="16px" aria-hidden="true" />
-          <span>Verifica dell'email in corso…</span>
+          <q-spinner-dots size="14px" class="q-mr-xs" aria-hidden="true" />
+          Verifica dell'email in corso…
         </div>
-        <div
-          v-else
-          class="public-meta public-inline-status text-warning-strong q-mt-sm"
-        >
-          <q-icon name="info" size="18px" aria-hidden="true" />
-          <span>
-            Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.
-          </span>
+        <div v-else class="text-caption text-warning-strong q-mt-xs">
+          Email non ancora registrata: puoi prenotare lo stesso. Se conosci il codice famiglia, inseriscilo.
         </div>
       </q-card>
 
       <q-card
         v-if="store.email && (!store.loadingSlots || store.volunteer)"
-        class="banco-card public-card public-section assistito-card"
+        class="banco-card assistito-card q-pa-md q-mb-md"
         aria-labelledby="assistito-title"
       >
-        <h2 id="assistito-title" class="public-section-title">
+        <h2 id="assistito-title" class="text-h6 text-primary q-my-none">
           Chi ritira
         </h2>
-        <p class="public-meta q-mt-xs q-mb-md">
+        <p class="text-caption text-muted q-mb-md">
           {{ hasAssignedAssistiti
             ? 'Le famiglie sono già selezionate: togli la spunta a quelle che non ritirano. Se non ne resta nessuna, il banco assocerà la famiglia al ritiro.'
             : 'Se non conosci il codice, lascia vuoto: il banco assocerà la famiglia al ritiro.' }}
@@ -341,16 +315,8 @@
               @update:model-value="onFamilySelection"
             />
           </div>
-          <q-banner
-            v-if="assistitoError"
-            class="banco-error-banner q-mt-sm"
-            rounded
-            role="alert"
-          >
-            <template #avatar>
-              <q-icon name="error_outline" aria-hidden="true" />
-            </template>
-            <div class="public-body">{{ assistitoError }}</div>
+          <q-banner v-if="assistitoError" class="banco-error-banner q-mt-sm" rounded dense>
+            {{ assistitoError }}
           </q-banner>
         </template>
 
@@ -362,7 +328,6 @@
             placeholder="es. FAM-001"
             outlined
             color="primary"
-            class="public-field"
             maxlength="32"
             autocomplete="off"
             autocapitalize="characters"
@@ -371,7 +336,7 @@
             @update:model-value="assistitoError = ''"
           >
             <template #prepend>
-              <q-icon name="badge" class="text-muted" aria-hidden="true" />
+              <q-icon name="badge" aria-hidden="true" />
             </template>
           </q-input>
         </template>
@@ -379,31 +344,21 @@
 
       <PublicMonthCalendar
         v-model="store.calendarMonth"
-        class="public-section"
         :days="store.calendarDays"
         :selected-date="selectedDate"
-        :loading="store.calendarLoading || (store.loadingSlots && !store.calendarDays.length)"
         @select="selectDay"
         @update:model-value="changeMonth"
       />
 
-      <q-banner
-        v-if="store.calendarError"
-        class="banco-error-banner q-mb-md"
-        rounded
-        role="alert"
-      >
-        <template #avatar>
-          <q-icon name="event_busy" aria-hidden="true" />
-        </template>
-        <div class="public-body">{{ store.calendarError }}</div>
+      <q-banner v-if="store.calendarError" class="banco-error-banner q-mb-md" rounded role="alert">
+        {{ store.calendarError }}
       </q-banner>
 
       <div ref="dayDetail" class="day-detail">
-        <q-card v-if="dayOptions.length > 1" class="banco-card public-card q-mb-md">
+        <q-card v-if="dayOptions.length > 1" class="banco-card q-pa-md q-mb-md">
           <q-btn-dropdown
             v-model="dayMenuOpen"
-            class="event-menu-trigger full-width public-action"
+            class="event-menu-trigger full-width"
             outline
             no-caps
             color="primary"
@@ -425,7 +380,7 @@
                   <q-icon
                     v-if="option.type === 'booking'"
                     name="schedule"
-                    class="text-primary-strong"
+                    color="primary"
                     aria-hidden="true"
                   />
                   <span
@@ -436,14 +391,13 @@
                   />
                 </q-item-section>
                 <q-item-section>
-                  <q-item-label class="public-body text-weight-bold">{{ option.label }}</q-item-label>
-                  <q-item-label class="public-meta">{{ option.caption }}</q-item-label>
+                  <q-item-label class="text-weight-medium">{{ option.label }}</q-item-label>
+                  <q-item-label caption>{{ option.caption }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
                   <q-icon
                     v-if="activeOption?.key === option.key"
                     name="check"
-                    class="text-primary-strong"
                     aria-hidden="true"
                   />
                 </q-item-section>
@@ -461,29 +415,23 @@
           @cancel="openCancel"
         />
 
-        <q-card v-if="activeEvent" class="banco-card public-card q-mb-md">
+        <q-card v-if="activeEvent" class="banco-card q-pa-md q-mb-md">
           <div
             :id="`event-${activeEvent.id}`"
             class="public-event"
             :style="{ borderLeftColor: eventColor(activeEvent) }"
           >
             <div class="row items-start no-wrap q-gutter-sm">
-              <span
-                class="event-dot"
-                :style="{ background: eventColor(activeEvent) }"
-                aria-hidden="true"
-              />
+              <span class="event-dot" :style="{ background: eventColor(activeEvent) }" aria-hidden="true" />
               <div class="col" style="min-width: 0">
-                <h3 class="public-event__title">{{ activeEvent.titolo }}</h3>
-                <div class="public-meta q-mt-xs">
+                <div class="text-subtitle1 text-weight-medium text-ink">{{ activeEvent.titolo }}</div>
+                <div class="text-caption text-muted q-mt-xs">
                   {{ formatDateLabel(activeEvent.data) }} · {{ activeEvent.ora_inizio }}<span v-if="activeEvent.ora_fine">–{{ activeEvent.ora_fine }}</span>
                   <span v-if="activeEvent.luogo"> · {{ activeEvent.luogo }}</span>
                 </div>
-                <div v-if="activeEvent.descrizione" class="public-body q-mt-xs">
-                  {{ activeEvent.descrizione }}
-                </div>
+                <div v-if="activeEvent.descrizione" class="text-body2 text-ink q-mt-xs">{{ activeEvent.descrizione }}</div>
                 <div class="row items-center q-gutter-sm q-mt-sm">
-                  <span class="public-meta">
+                  <span class="text-caption text-muted">
                     {{ activeEvent.iscritti }} {{ activeEvent.iscritti === 1 ? 'iscritto' : 'iscritti' }}
                   </span>
                   <q-btn
@@ -493,7 +441,7 @@
                     color="primary"
                     icon="how_to_reg"
                     label="Partecipo"
-                    class="public-compact-action"
+                    size="sm"
                     :loading="store.signingEventId === activeEvent.id"
                     @click="joinEvent(activeEvent)"
                   />
@@ -504,34 +452,23 @@
                     color="negative"
                     icon="cancel"
                     label="Annulla iscrizione"
-                    class="public-compact-action"
+                    size="sm"
                     :loading="store.signingEventId === activeEvent.id"
                     @click="leaveEvent(activeEvent)"
                   />
-                  <q-badge
-                    v-if="activeEvent.iscritto"
-                    rounded
-                    class="bg-positive-soft text-positive-strong public-status-badge"
-                  >
-                    <q-icon name="check_circle" size="14px" aria-hidden="true" />
-                    <span>Sei iscritto</span>
-                  </q-badge>
+                  <q-badge v-if="activeEvent.iscritto" class="bg-positive-soft text-positive-strong" label="Sei iscritto" />
                 </div>
               </div>
             </div>
           </div>
         </q-card>
 
-        <EmptyState
-          v-if="selectedDate && !dayOptions.length"
-          icon="event_busy"
-          :title="emptyDayTitle"
-          :description="emptyDayDescription"
-          class="q-mb-md"
-        />
+        <q-card v-if="selectedDate && !dayOptions.length" class="banco-card q-pa-md q-mb-md">
+          <div class="text-body2 text-muted">{{ emptyDayMessage }}</div>
+        </q-card>
       </div>
 
-      <footer class="public-footer public-meta text-center q-mt-lg">
+      <footer class="public-footer text-center text-caption text-muted q-mt-lg">
         <p class="q-mb-none">
           Per assistenza contatta i volontari del banco.
         </p>
@@ -568,10 +505,8 @@ import { useAuthStore } from 'src/stores/auth'
 import { usePublicBookingStore } from 'src/stores/publicBooking'
 import PublicMonthCalendar from 'src/components/Public/PublicMonthCalendar.vue'
 import BookingSlotPicker from 'src/components/Public/BookingSlotPicker.vue'
-import EmptyState from 'src/components/Staff/EmptyState.vue'
 import { eventColor } from 'src/utils/theme'
 import { todayISO } from 'src/utils/format'
-import { scrollBehavior } from 'src/utils/motion'
 import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue'
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import {
@@ -675,16 +610,6 @@ const emptyDayMessage = computed(() => {
   }
   return 'Nessun appuntamento in questo giorno.'
 })
-
-const emptyDayTitle = computed(() => {
-  const day = selectedDay.value
-  if (day && (day.slots || []).length && !hasAvailableSlot(day)) {
-    return 'Prenotazioni non ancora aperte'
-  }
-  return 'Nessun appuntamento'
-})
-
-const emptyDayDescription = computed(() => emptyDayMessage.value)
 
 const activeOption = computed(() => {
   const options = dayOptions.value
@@ -831,7 +756,7 @@ async function focusSuccess() {
   await nextTick()
   const element = successBanner.value?.$el
   if (!element) return
-  element.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+  element.scrollIntoView({ behavior: 'smooth', block: 'center' })
   element.focus?.()
 }
 
@@ -905,7 +830,7 @@ async function reload() {
 
 async function scrollToDayDetail() {
   await nextTick()
-  dayDetail.value?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+  dayDetail.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 async function selectDay(dayOrDate) {
@@ -942,7 +867,7 @@ async function openConfirm(slot) {
       timeout: 3000
     })
     await nextTick()
-    emailCard.value?.$el?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+    emailCard.value?.$el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     emailInput.value?.focus()
     return
   }
@@ -996,7 +921,7 @@ async function requireEmailForEvent() {
     timeout: 3000
   })
   await nextTick()
-  emailCard.value?.$el?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+  emailCard.value?.$el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   emailInput.value?.focus()
   return false
 }
@@ -1040,183 +965,129 @@ onMounted(async () => {
 <style scoped>
 .public-booking {
   min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--banco-background);
+  background: var(--banco-bg);
 }
 
 .public-container {
   width: 100%;
-  max-width: 560px;
+  max-width: 920px;
   margin: 0 auto;
-  padding-right: 16px;
-  padding-left: 16px;
-}
-
-.public-hero {
-  border-radius: 0 0 24px 24px;
-  box-shadow: var(--banco-shadow);
-}
-
-.public-hero__inner {
-  padding-top: 24px;
-  padding-bottom: 24px;
-}
-
-.public-hero__heading {
-  min-width: 0;
-}
-
-.public-hero__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 12px;
-  background: var(--banco-white-18);
-  color: var(--banco-on-hero);
-}
-
-.public-hero__title {
-  color: var(--banco-on-hero);
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.public-hero__subtitle {
-  color: var(--banco-on-hero);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.public-hero__text {
-  max-width: 46ch;
-  color: var(--banco-on-hero);
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.public-hero__action {
-  min-width: 44px;
-  min-height: 44px;
-  color: var(--banco-on-hero) !important;
-  background: var(--banco-white-18);
-}
-
-.public-hero__action:focus-visible {
-  outline-color: var(--banco-on-hero) !important;
-}
-
-.public-main {
-  padding-top: 24px;
-  padding-bottom: 40px;
-}
-
-.public-section {
-  margin-bottom: 24px;
-}
-
-.public-card {
-  padding: 16px;
-}
-
-.email-card {
-  box-shadow: var(--banco-shadow-sm);
-}
-
-.identity-change {
-  flex: 0 0 auto;
-  min-height: 44px;
-}
-
-.identity-email {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.public-inline-status {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.public-inline-status :deep(.q-icon),
-.public-inline-status :deep(.q-spinner) {
-  flex: 0 0 auto;
-  margin-top: 1px;
-}
-
-.family-options {
-  display: grid;
-  gap: 4px;
-}
-
-.family-options :deep(.q-checkbox) {
-  min-height: 44px;
-  align-items: center;
-}
-
-.family-options :deep(.q-checkbox__label) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.public-field :deep(.q-field__native),
-.public-field :deep(.q-field__input) {
-  font-size: 1rem;
-}
-
-.public-action {
-  min-height: 48px;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.public-compact-action {
-  min-height: 44px;
-  font-size: 1rem;
-}
-
-.public-event {
-  border: 1px solid var(--banco-border);
-  border-left: 5px solid var(--banco-primary);
-  border-radius: 16px;
-  padding: 16px;
-  background: var(--banco-surface);
-}
-
-.public-event__title {
-  margin: 0;
-  color: var(--banco-ink);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.event-dot {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 auto;
-  margin-top: 6px;
-  border-radius: 50%;
 }
 
 .day-detail {
   scroll-margin-top: 12px;
 }
 
+.public-hero {
+  background: linear-gradient(135deg, var(--banco-primary-dark), var(--banco-primary));
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 8px 22px var(--banco-shadow);
+}
+
+.hero-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  background: var(--banco-white-18);
+}
+
+.public-hero__text {
+  max-width: 640px;
+  opacity: 0.94;
+}
+
+.email-card {
+  border: 1px solid var(--banco-border);
+  box-shadow: 0 12px 30px var(--banco-shadow-sm);
+}
+
+.identity-card,
+.assistito-card,
+.active-booking {
+  border: 1px solid var(--banco-border);
+}
+
+.family-options {
+  display: grid;
+  gap: 2px;
+}
+
+.family-options :deep(.q-checkbox__label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.break-email {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.identity-email {
+  max-width: 100%;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.identity-change {
+  flex: 0 0 auto;
+  min-height: 40px;
+}
+
+.summary-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  background: var(--banco-primary-soft);
+  border-radius: 10px;
+}
+
+.summary-row dt {
+  color: var(--banco-muted);
+  font-size: 0.82rem;
+}
+
+.summary-row dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.public-action {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+.public-event {
+  border: 1px solid var(--banco-border);
+  border-left: 5px solid var(--banco-primary);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--banco-surface);
+}
+
+.event-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  margin-top: 6px;
+}
+
 .public-footer {
-  max-width: 46ch;
+  max-width: 620px;
   margin-right: auto;
   margin-left: auto;
   line-height: 1.5;
@@ -1226,54 +1097,32 @@ onMounted(async () => {
   box-shadow: 0 0 0 3px var(--banco-focus-ring);
 }
 
-.public-booking :deep(.q-banner__content) {
-  min-width: 0;
-}
-
 .public-booking :deep(.q-banner__actions) {
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
-@media (min-width: 600px) {
-  .public-container {
-    padding-right: 24px;
-    padding-left: 24px;
+@media (max-width: 599px) {
+  .public-hero {
+    padding-top: 24px;
+    padding-bottom: 24px;
+    border-radius: 0 0 22px 22px;
   }
 
-  .public-hero__inner {
-    padding-top: 32px;
-    padding-bottom: 32px;
+  .hero-icon {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border-radius: 13px;
   }
 
-  .public-hero__title {
-    font-size: 2.25rem;
-    line-height: 1.1;
+  .summary-row {
+    flex-direction: column;
+    gap: 2px;
   }
 
-  .public-hero__subtitle {
-    font-size: 1.125rem;
-  }
-
-  .public-hero__text {
-    font-size: 1.0625rem;
-  }
-
-  .public-main {
-    padding-top: 32px;
-    padding-bottom: 48px;
-  }
-
-  .public-section {
-    margin-bottom: 32px;
-  }
-
-  .public-card {
-    padding: 20px;
-  }
-
-  .public-event {
-    padding: 20px;
+  .summary-row dd {
+    text-align: left;
   }
 }
 </style>
