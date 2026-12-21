@@ -1,7 +1,7 @@
 <template>
   <div class="fullscreen flex flex-center bg-surface-alt">
     <q-card class="banco-card q-pa-lg" style="width: min(420px, 92vw)">
-      <div class="text-h5 text-weight-bold text-primary q-mb-xs">Banco di Solidarietà</div>
+      <div class="text-h5 text-weight-bold text-primary q-mb-xs">{{ bankInfo.bankName }}</div>
       <div class="text-body2 text-muted q-mb-lg">Accesso staff</div>
 
       <q-form @submit.prevent="submit">
@@ -43,19 +43,25 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
+import { useBankInfoStore } from 'src/stores/bankInfo'
 import { apiErrorMessage } from 'src/utils/staff'
 import { isPasskeySupported } from 'src/utils/webauthn'
 
 const auth = useAuthStore()
+const bankInfo = useBankInfoStore()
 const router = useRouter()
 const route = useRoute()
 const LAST_EMAIL_KEY = 'banco_last_email'
 const email = ref(localStorage.getItem(LAST_EMAIL_KEY) || '')
 const password = ref('')
 const passkeySupported = isPasskeySupported()
+
+onMounted(() => {
+  bankInfo.load()
+})
 
 function rememberEmail(value) {
   localStorage.setItem(LAST_EMAIL_KEY, value.trim().toLowerCase())

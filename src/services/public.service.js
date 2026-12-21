@@ -1,6 +1,14 @@
 import api from 'src/services/api'
 
 /**
+ * Informazioni pubbliche del banco (nome e luogo di ritiro).
+ * Non richiede autenticazione.
+ */
+export function getPublicInfo() {
+  return api.get('/banco-api/public/info')
+}
+
+/**
  * Slot pubblici del link unico del banco.
  * L'email è facoltativa: serve al backend per restituire volontario e
  * prenotazione attiva, ma il calendario può essere letto anche senza.
