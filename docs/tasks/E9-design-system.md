@@ -15,8 +15,8 @@
 | E9-04 | Allineamento componenti condivisi | frontend-quasar | E9-02, E9-03 | Fatto (PR #38) |
 | E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Fatto (PR #40) |
 | E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Fatto (PR #42) |
-| E9-08 | Fix accessibilità pilota: bordi interattivi e focus dialogo | frontend-quasar | E9-06 | Pronto |
-| E9-07 | Documentazione e allineamento regole | architect | E9-08 | Pronto |
+| E9-08 | Fix accessibilità pilota: bordi interattivi e focus dialogo | frontend-quasar | E9-06 | Fatto (PR #44) |
+| E9-07 | Documentazione e allineamento regole | architect | E9-08 | In corso |
 
 Ordine di esecuzione: E9-02 → E9-03 → E9-04 → E9-05 → E9-06 → E9-08 → E9-07.
 Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
@@ -28,6 +28,7 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 - **E9-04** (PR #38): allineati `PageHeader`, `EntityCard`, `StatCard`, `StatusBadge` (icona per ogni stato in `src/utils/staff.js`), `EmptyState`; classi condivise in `app.scss` per banner, focus ring, target 44px, safe-area e reduced motion; `vitest.config.js` abilita il plugin Vue per i test SFC; nuovo `tests/unit/shared-components.spec.js`. `EntityCard` dense mantiene padding 12/16px (lista distribuzione).
 - **E9-05** (PR #40): pilota pubblico allineato a `DESIGN.md` (container 560px, celle calendario ≥44px, slot ≥56px, selezione con icona/forma, dialoghi full-screen su xs con footer sticky e safe-area, `role=status`/`alert`, tastiera ed `Esc`, `prefers-reduced-motion` via `src/utils/motion.js`); corrette `--banco-bg` e palette; nuovi test `publicComponents.spec.js`, `motion.spec.js`, E2E esteso a desktop e mobile 360px.
 - **E9-06** (PR #42): E2E del flusso pubblico esteso a desktop 1280 e mobile 360, tema chiaro e scuro, tastiera, zoom 200%, reduced motion, ruoli status/alert; fixture temporanea con cleanup per il test evento; nuovo test `tests/unit/publicContrast.spec.js`; checklist contrasto in `docs/testing.md`. Difetti aperti → **E9-08**.
+- **E9-08** (PR #44): nuovo token `--banco-border-interactive` (#6b838c chiaro, #6d8a94 scuro, ≥3:1 su surface/background/surface-alt), applicato a calendario e slot; utility `src/utils/focusTrap.js` per confinare il Tab nei dialoghi pubblico; test unit `focusTrap.spec.js`, contrasto ed E2E aggiornati; `docs/DESIGN.md` e `docs/testing.md` aggiornati. Difetti E9-06 chiusi.
 - **Per E9-06**: il dataset demo locale non aveva eventi "Scarico camion" nel mese corrente: risolto con fixture temporanea via API staff (solo se ci sono credenziali staff, altrimenti resta il dataset demo). Toast di conferma Quasar può sovrapporsi al dialogo se si apre subito uno slot (comportamento preesistente).
 
 ## Rischi
@@ -217,18 +218,18 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 **Agente:** frontend-quasar
 **Epic:** E9
 **Dipendenze:** E9-06
-**Stato:** pronto
+**Stato:** fatto (PR #44)
 **Contesto:** il QA di E9-06 ha segnalato due difetti nel flusso pubblico `/prenota`, non corretti perché fuori scope `src/**`:
 1. **Media — bordi interattivi sotto 3:1 (WCAG 1.4.11)**: `PublicMonthCalendar.vue` (`.public-calendar-day`), `BookingSlotPicker.vue` (`.slot-button`) e token `--banco-border` hanno rapporto 1.19–1.36:1 (chiaro) e 1.37–1.70:1 (scuro) sui controlli cliccabili; testo e stato selezionato sono leggibili ma il confine del controllo non raggiunge 3:1.
 2. **Bassa — focus su `body` per un Tab nel dialogo**: in `BookingConfirmDialog.vue` / `BookingCancelDialog.vue` (QDialog), con focus su "Conferma prenotazione", un Tab porta `activeElement` su `body` senza focus visibile per un passo; il Tab successivo rientra su "Indietro". I controlli sottostanti non vengono raggiunti.
 **Obiettivo:** chiudere i due difetti di accessibilità nel flusso pubblico e aggiornare le evidenze di test.
 **Criteri di accettazione:**
-- [ ] nuovo token semantico per il bordo dei controlli interattivi (es. `--banco-border-interactive`) con contrasto ≥3:1 rispetto alle superfici adiacenti in tema chiaro e scuro, usato da celle calendario e slot (e da altri controlli interattivi del pilota che ne hanno bisogno);
-- [ ] nessuna modifica ai colori letterali fuori da `src/css/app.scss`; token documentato in `docs/DESIGN.md` §2 e §4;
-- [ ] nel dialogo di conferma e di annullamento il Tab resta intrappolato nel dialogo (nessun focus su `body`), con ordine logico e focus visibile; Shift+Tab e `Esc` corretti;
-- [ ] test: contrasto automatico del nuovo token (aggiornare `tests/unit/publicContrast.spec.js`), E2E tastiera aggiornato in `tests/e2e/public-booking.spec.js` per verificare che nessun Tab porti il focus su `body`;
-- [ ] `docs/testing.md` aggiornato con la checklist contrasto (nuova riga bordo interattivo);
-- [ ] nessuna modifica a endpoint, payload, logica di dominio, pagine staff, schema/permessi/backend.
+- [x] nuovo token semantico per il bordo dei controlli interattivi (es. `--banco-border-interactive`) con contrasto ≥3:1 rispetto alle superfici adiacenti in tema chiaro e scuro, usato da celle calendario e slot (e da altri controlli interattivi del pilota che ne hanno bisogno);
+- [x] nessuna modifica ai colori letterali fuori da `src/css/app.scss`; token documentato in `docs/DESIGN.md` §2 e §4;
+- [x] nel dialogo di conferma e di annullamento il Tab resta intrappolato nel dialogo (nessun focus su `body`), con ordine logico e focus visibile; Shift+Tab e `Esc` corretti;
+- [x] test: contrasto automatico del nuovo token (aggiornare `tests/unit/publicContrast.spec.js`), E2E tastiera aggiornato in `tests/e2e/public-booking.spec.js` per verificare che nessun Tab porti il focus su `body`;
+- [x] `docs/testing.md` aggiornato con la checklist contrasto (nuova riga bordo interattivo);
+- [x] nessuna modifica a endpoint, payload, logica di dominio, pagine staff, schema/permessi/backend.
 **Fuori scope:** ridisegno delle pagine, altri difetti estetici, sicurezza del link pubblico, nuove dipendenze npm.
 **Aree/file:** `src/components/Public/PublicMonthCalendar.vue`, `BookingSlotPicker.vue`, `BookingConfirmDialog.vue`, `BookingCancelDialog.vue`, `src/css/app.scss`, `tests/unit/publicContrast.spec.js`, `tests/e2e/public-booking.spec.js`, `docs/DESIGN.md`, `docs/testing.md`.
 **Test richiesti:**
