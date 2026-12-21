@@ -10,7 +10,7 @@
 | ID | Task | Agente | Dipende da | Stato |
 |---|---|---|---|---|
 | E9-01 | DESIGN.md, board riferimenti, task packet | project-manager | — | Fatto (in PR) |
-| E9-02 | Manrope self-hosted + token chiaro/scuro | frontend-quasar | E9-01 | Pronto |
+| E9-02 | Manrope self-hosted + token chiaro/scuro | frontend-quasar | E9-01 | Fatto (PR #34) |
 | E9-03 | Tema scuro con selettore Sistema/Chiaro/Scuro | frontend-quasar | E9-02 | Pronto |
 | E9-04 | Allineamento componenti condivisi | frontend-quasar | E9-02, E9-03 | Pronto |
 | E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Pronto |
@@ -19,6 +19,12 @@
 
 Ordine di esecuzione: E9-02 → E9-03 → E9-04 → E9-05 → E9-06 → E9-07.
 Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
+
+## Note emerse dall'implementazione
+
+- **E9-02** (PR #34): Manrope Variable subset latino in `public/fonts/manrope-latin-variable.woff2` (24 KB) con `OFL.txt`; precache PWA coperto dai `globPatterns` esistenti (`woff2`), `vite.config.js` invariato; `theme-colors.mjs` continua a leggere il tema chiaro.
+- **Per E9-03**: `ImpostazioniPage.vue` usa `var(--banco-primary-dark)` come colore testo; va sostituito con `var(--banco-primary-strong)`.
+- **Per E9-05**: `PublicBookingPage.vue` usa `var(--banco-bg)` (token inesistente); va corretto durante il pilota.
 
 ## Rischi
 
@@ -59,19 +65,19 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 **Agente:** frontend-quasar
 **Epic:** E9
 **Dipendenze:** E9-01
-**Stato:** pronto
+**Stato:** fatto (PR #34)
 **Contesto:** `src/css/app.scss` è l'unica fonte dei colori; oggi il blocco `body.body--dark` ripete i valori del tema chiaro e non esiste un font self-hosted (si usa `Segoe UI`/system). `scripts/theme-colors.mjs` e `scripts/generate-icons.mjs` leggono token precisi da `app.scss`.
 **Obiettivo:** introdurre Manrope Variable self-hosted e i token semantici completi per tema chiaro e scuro, senza cambiare layout né logica.
 **User story:** come utilizzatore voglio un'interfaccia coerente e leggibile in chiaro e scuro, con un carattere caldo e definito, anche offline.
 **Criteri di accettazione:**
-- [ ] Manrope Variable (licenza SIL OFL) in `public/fonts/` come `.woff2` subset latino, con file di licenza; nessuna CDN esterna;
-- [ ] `@font-face` in `src/css/app.scss` (pesi 200–800, `font-display: swap`), preload in `index.html`, fallback `'Segoe UI', system-ui, -apple-system, sans-serif`;
-- [ ] il font è incluso nel precache PWA (verificare `vite.config.js`);
-- [ ] tema chiaro: valori attuali confermati; aggiunti `--banco-primary-strong`, `--banco-hero-from`, `--banco-hero-to`, `--banco-on-hero`;
-- [ ] tema scuro: tutti i token di `docs/DESIGN.md` §2 sotto `body.body--dark`, con ombre e focus ring scuri;
-- [ ] `--q-*` mappati correttamente in entrambi i temi;
-- [ ] `scripts/theme-colors.mjs` continua a funzionare senza modifiche ai nomi dei token letti;
-- [ ] nessun colore letterale fuori da `src/css/app.scss`.
+- [x] Manrope Variable (licenza SIL OFL) in `public/fonts/` come `.woff2` subset latino, con file di licenza; nessuna CDN esterna;
+- [x] `@font-face` in `src/css/app.scss` (pesi 200–800, `font-display: swap`), preload in `index.html`, fallback `'Segoe UI', system-ui, -apple-system, sans-serif`;
+- [x] il font è incluso nel precache PWA (verificare `vite.config.js`);
+- [x] tema chiaro: valori attuali confermati; aggiunti `--banco-primary-strong`, `--banco-hero-from`, `--banco-hero-to`, `--banco-on-hero`;
+- [x] tema scuro: tutti i token di `docs/DESIGN.md` §2 sotto `body.body--dark`, con ombre e focus ring scuri;
+- [x] `--q-*` mappati correttamente in entrambi i temi;
+- [x] `scripts/theme-colors.mjs` continua a funzionare senza modifiche ai nomi dei token letti;
+- [x] nessun colore letterale fuori da `src/css/app.scss`.
 **Fuori scope:** selettore del tema (E9-03), modifiche a pagine/componenti, nuove dipendenze npm, cambio dei valori del tema chiaro salvo i token aggiunti.
 **Aree/file:** `public/fonts/**`, `index.html`, `src/css/app.scss`, `vite.config.js`, `tests/unit/theme.spec.js`.
 **Test richiesti:**
