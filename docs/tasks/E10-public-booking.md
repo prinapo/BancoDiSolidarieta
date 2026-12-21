@@ -27,7 +27,7 @@
 |---|---|---|---|---|
 | E10-01 | Info pubbliche del banco (`GET /public/info`) | backend-directus | — | Fatto (PR #50) |
 | E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | Fatto (PR #52) |
-| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Fatto |
+| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Fatto (PR #54) |
 | E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Pronto |
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Pronto |
 | E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-05 + OK umano | In attesa |
