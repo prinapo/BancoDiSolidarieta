@@ -29,8 +29,9 @@
 | E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | Fatto (PR #52) |
 | E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Fatto (PR #54) |
 | E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Fatto (PR #55) |
-| E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Pronto |
-| E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-05 + OK umano | In attesa |
+| E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Fatto (PR #56) |
+| E10-07 | Fix restituzione focus alla chiusura dei modali | frontend-quasar | E10-05 | Pronto |
+| E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-07 + OK umano | In attesa |
 
 ## Note emerse dall'implementazione
 
@@ -38,6 +39,7 @@
 - **E10-02** (PR #52): nuovo store `src/stores/bankInfo.js` + servizio `getPublicInfo` (fallback `Banco di Solidarietà`/`""`), nome banco dinamico in `MainLayout`, `LoginPage`, header pubblico e `document.title`; header pubblico unificato senza menu; "Prenota il tuo ritiro" con icona info → modale istruzioni + luogo di ritiro; riga identità compatta `email · Cambia` (rimosse "Stai prenotando come" e "Email riconosciuta"); primo accesso con campo email e calendario nascosto finché manca l'email. Contenitore desktop ripristinato a **920px** come pre-E9 (correzione a un errore iniziale del task packet).
 - **E10-03**: nuovo componente `src/components/Public/PublicAssistitiCard.vue`; titolo card **Assistiti**; istruzioni rimosse dal corpo e spostate in `q-dialog` accessibile (icona info con `aria-label`, chiusura con Esc, X e "Ho capito"); lista famiglie compatta con `q-option-group`/checkbox dense, righe da 44px, testo che va a capo e nessun overflow a 360px; per volontario riconosciuto senza famiglie il blocco Assistiti e il campo "Codice assistito" sono nascosti (si prosegue a Data/Ora); per email non riconosciuta resta il campo "Codice assistito (opzionale)" dentro Assistiti (comportamento di prenotazione invariato). Utility pure `hasAssignedAssistiti`/`showAssistitiBlock`/`assistitiInstructions` testate in `tests/unit/publicBooking.spec.js`; componente testato in `tests/unit/publicAssistitiCard.spec.js` (Vitest jsdom con plugin Vue/Quasar in `vitest.config.js`); E2E aggiornati in `tests/e2e/public-booking.spec.js` con fixture usa-e-getta per i casi volontario con/senza famiglie.
 - **E10-04** (PR #55): titolo calendario **Data**; celle giorno e bottoni orario quadrati (`aspect-ratio: 1 / 1`) con classi condivise `.public-square-grid`/`.public-square-cell` in `src/css/app.scss` (7 colonne, stesso gap/bordo/raggio); cella 44.56px a 360px (gutter mobile 8px + card padding 10px) e 117.14px a 1280px, nessuno scroll orizzontale, contenitore desktop 920px invariato. Titolo orari **Ora · <data>** tramite utility `slotPickerTitle` (label data senza anno, testata in `tests/unit/publicBooking.spec.js`), rimossa la scritta "slot da 3 minuti"; testo orario `font-weight: 500`. E2E aggiornati (`Data`, `Ora · …`) con nuovo test misure celle a 360px/1280px.
+- **E10-05** (PR #56): E2E pubblici resi deterministici (10/10 in locale): selezione famiglie per etichetta, fixture temporanea evento con cleanup, verifica accessibilità modali (role dialog, aria-modal, focus, Esc), testi aggiornati (assenza vecchi testi), misure 360px/1280px; `docs/testing.md` aggiornato. Difetto segnalato → **E10-07**: chiudendo i modali info/Assistiti con X o "Ho capito" il focus non torna al trigger (con Esc sì).
 - **Per E10-06**: il deploy in development deve includere anche l'estensione backend `banco-api` su `api-dev.bdsgp2.org` (rebuild/restart del container Directus di development), altrimenti `/public/info` non esiste in dev.
 
 ## Rischi
@@ -157,16 +159,38 @@
 **Contesto:** dopo le modifiche a header, email, Assistiti, calendario e orari serve evidenza che il flusso pubblico resta corretto e accessibile.
 **Obiettivo:** aggiornare/estendere i test del flusso pubblico e produrre evidenze per mobile 360px e desktop.
 **Criteri di accettazione:**
-- [ ] E2E del flusso pubblico verdi: primo accesso con email, email salvata con Cambia, volontario con famiglie, senza famiglie, non riconosciuto, prenotazione e annullamento;
-- [ ] verifica 360px e 1280px: nessuno scroll orizzontale, celle giorno e orari quadrate, target ≥44px;
-- [ ] verifica testi: "Data", "Ora" con data, nessuna occorrenza di "slot da 3 minuti" / "Stai prenotando come" / "Email riconosciuta" / "Chi ritira";
-- [ ] nessun test rimosso o indebolito; suite unit/E2E verde;
-- [ ] difetti riportati al PM con passi di riproduzione e severità.
+- [x] E2E del flusso pubblico verdi: primo accesso con email, email salvata con Cambia, volontario con famiglie, senza famiglie, non riconosciuto, prenotazione e annullamento;
+- [x] verifica 360px e 1280px: nessuno scroll orizzontale, celle giorno e orari quadrate, target ≥44px;
+- [x] verifica testi: "Data", "Ora" con data, nessuna occorrenza di "slot da 3 minuti" / "Stai prenotando come" / "Email riconosciuta" / "Chi ritira";
+- [x] nessun test rimosso o indebolito; suite unit/E2E verde;
+- [x] difetti riportati al PM con passi di riproduzione e severità.
 **Fuori scope:** modifiche a codice applicativo, deploy.
 **Aree/file:** `tests/e2e/public-booking.spec.js`, `tests/e2e/support/**`, `tests/unit/**`.
 **Test richiesti:** come sopra; evidenze in PR.
 **Permessi/ruoli:** nessuna modifica.
 **Rischi:** R2, R4.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E10-07 — Fix restituzione focus alla chiusura dei modali
+
+**Agente:** frontend-quasar
+**Epic:** E10
+**Dipendenze:** E10-05
+**Stato:** pronto
+**Contesto:** il QA di E10-05 ha trovato un difetto di accessibilità (severità bassa): chiudendo con X o "Ho capito" i modali informazioni e Assistiti in `/prenota`, il focus non torna al pulsante che li ha aperti (`document.activeElement` è `span.q-focus-helper`); con Esc torna correttamente.
+**Obiettivo:** restituire il focus al trigger alla chiusura dei modali con qualsiasi mezzo (X, "Ho capito"/conferma, Esc, click fuori se previsto).
+**Criteri di accettazione:**
+- [ ] chiusura del modale info e del modale Assistiti con X, "Ho capito" e Esc riporta il focus al pulsante trigger;
+- [ ] nessuna modifica a contenuti, testi, logica di prenotazione;
+- [ ] test E2E aggiornato per coprire X/"Ho capito" oltre a Esc;
+- [ ] `npm run lint`, `npm test`, `npm run build:dev` verdi.
+**Fuori scope:** altri modali, header, calendario, backend.
+**Aree/file:** `src/pages/PublicBookingPage.vue`, `src/components/Public/PublicAssistitiCard.vue`, `tests/e2e/public-booking.spec.js`.
+**Test richiesti:** E2E focus return per X e "Ho capito" su entrambi i modali.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** bassi.
 **Definition of Ready:** sì. **DoD:** `AGENTS.md`.
 
 ---
