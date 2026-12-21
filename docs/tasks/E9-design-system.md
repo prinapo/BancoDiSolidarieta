@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | E9-01 | DESIGN.md, board riferimenti, task packet | project-manager | — | Fatto (in PR) |
 | E9-02 | Manrope self-hosted + token chiaro/scuro | frontend-quasar | E9-01 | Fatto (PR #34) |
-| E9-03 | Tema scuro con selettore Sistema/Chiaro/Scuro | frontend-quasar | E9-02 | Pronto |
+| E9-03 | Tema scuro con selettore Sistema/Chiaro/Scuro | frontend-quasar | E9-02 | Fatto (PR #36) |
 | E9-04 | Allineamento componenti condivisi | frontend-quasar | E9-02, E9-03 | Pronto |
 | E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Pronto |
 | E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Pronto |
@@ -23,8 +23,9 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 ## Note emerse dall'implementazione
 
 - **E9-02** (PR #34): Manrope Variable subset latino in `public/fonts/manrope-latin-variable.woff2` (24 KB) con `OFL.txt`; precache PWA coperto dai `globPatterns` esistenti (`woff2`), `vite.config.js` invariato; `theme-colors.mjs` continua a leggere il tema chiaro.
-- **Per E9-03**: `ImpostazioniPage.vue` usa `var(--banco-primary-dark)` come colore testo; va sostituito con `var(--banco-primary-strong)`.
-- **Per E9-05**: `PublicBookingPage.vue` usa `var(--banco-bg)` (token inesistente); va corretto durante il pilota.
+- **E9-03** (PR #36): tema da `banco_theme` (`system`/`light`/`dark`), bootstrap inline in `index.html`, store `src/stores/theme.js`, utility `src/utils/themePreference.js`, `theme-colors.mjs` legge anche `themeColorsDark`; `ImpostazioniPage.vue` corretto a `--banco-primary-strong`.
+- **Per E9-04**: `StatCard` usa classi palette Quasar (`bg-*-1 text-*`), leggibili ma da allineare ai token `--banco-*`.
+- **Per E9-05**: `PublicBookingPage.vue` usa `var(--banco-bg)` (token inesistente); hero con gradiente `primary-dark → primary` e contrasto basso in scuro; componenti `Public/*` con selezione giorno e giorni non selezionati (`color="white"`) da allineare; `BookingSlotPicker` con `text-color="ink"` su `color="accent"`.
 
 ## Rischi
 
@@ -95,19 +96,19 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 **Agente:** frontend-quasar
 **Epic:** E9
 **Dipendenze:** E9-02
-**Stato:** pronto
+**Stato:** fatto (PR #36)
 **Contesto:** oggi non esiste un tema scuro reale né un modo per sceglierlo.
 **Obiettivo:** attivare il tema scuro seguendo il sistema all'avvio e permettere la scelta Sistema/Chiaro/Scuro da Impostazioni, senza lampi all'avvio.
 **User story:** come volontario voglio usare l'app in tema chiaro o scuro secondo le mie preferenze, e ritrovare la scelta al riavvio.
 **Criteri di accettazione:**
-- [ ] all'avvio il tema segue `prefers-color-scheme`;
-- [ ] in `ImpostazioniPage` esiste la scelta Sistema / Chiaro / Scuro (componente Quasar, accessibile da tastiera, etichetta italiana);
-- [ ] la scelta è persistita in `localStorage` con chiave `banco_theme` ed è applicata prima del mount (nessun flash del tema sbagliato);
-- [ ] `<meta name="theme-color">` si aggiorna con il tema attivo;
-- [ ] tema chiaro e scuro sono verificati su tutte le pagine esistenti, compresi calendario, badge, statistiche, dialoghi e menu;
-- [ ] colori personalizzati degli eventi "altro" restano leggibili (solo accento, nessuna modifica ai dati);
-- [ ] il logout non cancella la preferenza del tema;
-- [ ] nessuna nuova dipendenza npm.
+- [x] all'avvio il tema segue `prefers-color-scheme`;
+- [x] in `ImpostazioniPage` esiste la scelta Sistema / Chiaro / Scuro (componente Quasar, accessibile da tastiera, etichetta italiana);
+- [x] la scelta è persistita in `localStorage` con chiave `banco_theme` ed è applicata prima del mount (nessun flash del tema sbagliato);
+- [x] `<meta name="theme-color">` si aggiorna con il tema attivo;
+- [x] tema chiaro e scuro sono verificati su tutte le pagine esistenti, compresi calendario, badge, statistiche, dialoghi e menu;
+- [x] colori personalizzati degli eventi "altro" restano leggibili (solo accento, nessuna modifica ai dati);
+- [x] il logout non cancella la preferenza del tema;
+- [x] nessuna nuova dipendenza npm.
 **Fuori scope:** restyling di pagine, modifica ai token (E9-02), backend/Directus.
 **Aree/file:** `src/App.vue`, `src/main.js` o boot dedicato, `src/pages/ImpostazioniPage.vue`, eventuale store/composable del tema, `index.html`, `tests/unit/**`, `tests/e2e/**`.
 **Test richiesti:**
