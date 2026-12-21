@@ -88,6 +88,8 @@ body.body--light {
 
 /* Tema scuro */
 body.body--dark {
+  color-scheme: dark;
+
   /* Brand */
   --banco-primary: #f08a4b;
   --banco-primary-dark: #c9631f;
@@ -152,12 +154,51 @@ body.body--dark {
   --q-negative: var(--banco-negative);
   --q-warning: var(--banco-warning-ink);
   --q-info: var(--banco-info);
+  --q-dark: var(--banco-surface);
+  --q-dark-page: var(--banco-background);
 }
 
 body {
   background: var(--banco-background);
   color: var(--banco-ink);
   font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Il selettore body.body--dark di Quasar ha specificità maggiore su body. */
+body.body--light,
+body.body--dark {
+  background: var(--banco-background);
+  color: var(--banco-ink);
+}
+
+/* Componenti Quasar in tema scuro: superficie e testo dalla palette banco. */
+body.body--dark .q-dark {
+  background: var(--banco-surface);
+  color: var(--banco-ink);
+}
+
+body.body--dark .q-btn.bg-primary,
+body.body--dark .q-btn.bg-positive,
+body.body--dark .q-btn.bg-negative,
+body.body--dark .q-btn.bg-warning {
+  color: var(--banco-on-primary) !important;
+}
+
+body.body--dark .q-badge {
+  color: var(--banco-on-primary);
+}
+
+body.body--dark .q-date__header,
+body.body--dark .q-time__header {
+  color: var(--banco-on-primary);
+}
+
+body.body--dark .q-notification.bg-primary,
+body.body--dark .q-notification.bg-positive,
+body.body--dark .q-notification.bg-negative,
+body.body--dark .q-notification.bg-info,
+body.body--dark .q-notification.bg-warning {
+  color: var(--banco-on-primary) !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -202,6 +243,10 @@ body {
 
 .text-ink {
   color: var(--banco-ink) !important;
+}
+
+.text-on-primary {
+  color: var(--banco-on-primary) !important;
 }
 
 .text-primary-soft {

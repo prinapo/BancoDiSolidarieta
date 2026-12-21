@@ -288,6 +288,7 @@ describe('logout', () => {
     auth.user = USER
     auth.level = 'admin'
     globalThis.localStorage.setItem('banco_level', 'admin')
+    globalThis.localStorage.setItem('banco_theme', 'dark')
 
     await auth.logout()
 
@@ -297,6 +298,7 @@ describe('logout', () => {
     expect(auth.user).toBeNull()
     expect(auth.level).toBeNull()
     expect(globalThis.localStorage.getItem('banco_level')).toBeNull()
+    expect(globalThis.localStorage.getItem('banco_theme')).toBe('dark')
     expect(clearTokens).toHaveBeenCalled()
   })
 })
