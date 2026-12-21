@@ -39,6 +39,21 @@ import {
 } from '../notifications.js';
 
 export default function registerPublicRoutes(router, context, route) {
+  // -------------------------------------------------- GET /public/info
+  // Espone solo nome banco e luogo di ritiro: nessun altro dato delle
+  // impostazioni (email admin, slug, template, ecc.).
+  router.get(
+    '/public/info',
+    route(async (req, res) => {
+      const schema = await context.getSchema();
+      const settings = await readSettings(context, schema);
+      res.json({
+        bankName: settings.bankName || 'Banco di Solidarietà',
+        pickupLocation: settings.pickupLocation || '',
+      });
+    }),
+  );
+
   // -------------------------------------------------- GET /public/slots
   router.get(
     '/public/slots',

@@ -56,6 +56,27 @@ dispositivi). Contratto e configurazione in
 
 ## Endpoint pubblici (link unico)
 
+### `GET /api/banco-api/public/info`
+
+Endpoint pubblico senza autenticazione. Restituisce solo le informazioni
+pubbliche del banco, lette dalle impostazioni (`nome_banco`, `luogo_ritiro`):
+
+```json
+{
+  "bankName": "Banco di Solidarietà",
+  "pickupLocation": "Via Roma 1, Bologna"
+}
+```
+
+Campi:
+
+- `bankName`: nome del banco; fallback `Banco di Solidarietà` se mancante;
+- `pickupLocation`: luogo di ritiro; fallback `""` se mancante.
+
+Nessun altro dato delle impostazioni viene esposto (niente `admin_email`,
+slug, template email o altri campi). La risposta non imposta intestazioni di
+cache, come gli altri endpoint pubblici.
+
 ### `GET /api/banco-api/public/slots?email=<email>`
 
 Restituisce solo gli appuntamenti nei prossimi **10 giorni**.
