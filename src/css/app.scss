@@ -503,5 +503,160 @@ textarea:disabled {
   overflow: auto;
   border: 1px solid var(--banco-border);
   border-radius: 14px;
+  background: var(--banco-surface);
+  color: var(--banco-ink);
   box-shadow: var(--banco-shadow);
+}
+
+.event-menu-popup .q-item {
+  min-height: 56px;
+}
+
+/* --------------------------------------------------------------------------
+   Flusso pubblico di prenotazione
+   -------------------------------------------------------------------------- */
+
+.public-section-title {
+  margin: 0;
+  color: var(--banco-primary-strong);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.public-dialog-title {
+  margin: 0;
+  color: var(--banco-primary-strong);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.public-meta {
+  color: var(--banco-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.public-body {
+  color: var(--banco-ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.public-large {
+  color: var(--banco-ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.public-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.public-summary-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.public-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  background: var(--banco-primary-soft);
+  border-radius: 12px;
+}
+
+.public-summary-row--danger {
+  background: var(--banco-negative-soft);
+}
+
+.public-summary-row dt {
+  color: var(--banco-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.public-summary-row dd {
+  margin: 0;
+  color: var(--banco-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.public-dialog-header {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--banco-border);
+}
+
+.public-dialog-body {
+  padding: 16px;
+}
+
+.public-dialog-footer {
+  flex-wrap: wrap;
+}
+
+.q-dialog__inner--minimized > .entity-dialog-card {
+  max-width: min(680px, 94vw);
+  border-radius: 16px;
+}
+
+@media (min-width: 600px) {
+  .public-section-title {
+    font-size: 1.25rem;
+  }
+
+  .public-dialog-title {
+    font-size: 1.625rem;
+  }
+
+  .public-large {
+    font-size: 1.125rem;
+  }
+
+  .public-dialog-header {
+    padding: 20px 20px 16px;
+  }
+
+  .public-dialog-body {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 599px) {
+  .public-summary-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .public-summary-row dd {
+    text-align: left;
+  }
+
+  .public-dialog-header {
+    padding-top: calc(16px + env(safe-area-inset-top));
+  }
+
+  .public-dialog-footer .q-btn {
+    flex: 1 1 160px;
+  }
 }

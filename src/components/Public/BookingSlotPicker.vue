@@ -1,27 +1,28 @@
 <template>
-  <q-card class="banco-card slot-picker q-pa-md q-mb-md" aria-labelledby="slot-picker-title">
-    <div class="q-mb-sm">
-      <h2 id="slot-picker-title" class="text-h6 text-primary q-my-none">
+  <q-card
+    class="banco-card slot-picker q-mb-md"
+    :aria-busy="loading ? 'true' : 'false'"
+    aria-labelledby="slot-picker-title"
+  >
+    <div class="q-mb-md">
+      <h2 id="slot-picker-title" class="public-section-title">
         Scegli l'orario
       </h2>
-      <p class="text-caption text-muted q-mb-none">
+      <p class="public-meta q-mb-none q-mt-xs">
         {{ dayLabel(day) }} · slot da 3 minuti
       </p>
     </div>
 
     <div v-if="loading && !day.slots.length" class="booking-grid" aria-hidden="true">
-      <q-skeleton v-for="n in 14" :key="n" height="58px" class="slot-skeleton" />
+      <q-skeleton v-for="n in 14" :key="n" height="56px" class="slot-skeleton" />
     </div>
 
-    <div v-else-if="!day.slots.length" class="empty-state">
-      <q-icon name="schedule" size="32px" class="text-muted" aria-hidden="true" />
-      <div class="text-body1 text-weight-medium q-mt-sm">
-        Nessun orario in questo giorno
-      </div>
-      <p class="text-body2 text-muted q-mb-none">
-        Scegli un altro giorno dal calendario.
-      </p>
-    </div>
+    <EmptyState
+      v-else-if="!day.slots.length"
+      icon="schedule"
+      title="Nessun orario in questo giorno"
+      description="Scegli un altro giorno dal calendario."
+    />
 
     <div v-else class="booking-grid" role="group" aria-label="Orari disponibili">
       <q-btn
@@ -35,24 +36,45 @@
         no-caps
         unelevated
         :disable="!isSlotAvailable(slot) && !isMine(slot)"
-        :color="isMine(slot) ? 'accent' : isSlotAvailable(slot) ? 'primary' : 'surface-alt'"
-        :text-color="isMine(slot) ? 'ink' : isSlotAvailable(slot) ? 'white' : 'muted'"
         :aria-label="slotAriaLabel(slot)"
+        :aria-pressed="isMine(slot) ? 'true' : 'false'"
         @click="handleSlot(slot)"
       >
-        <span class="slot-time">{{ slot.time }}</span>
+        <span class="slot-button__content">
+          <q-icon
+            v-if="isMine(slot)"
+            name="check_circle"
+            size="16px"
+            class="slot-button__check"
+            aria-hidden="true"
+          />
+          <span class="slot-time">{{ slot.time }}</span>
+        </span>
       </q-btn>
     </div>
 
-    <div class="slot-legend" aria-hidden="true">
-      <span><span class="legend-dot legend-dot--free"></span>Disponibile</span>
-      <span><span class="legend-dot legend-dot--full"></span>Non disponibile</span>
-      <span><span class="legend-dot legend-dot--mine"></span>La tua prenotazione</span>
+    <div class="slot-legend public-meta">
+      <span class="slot-legend__item">
+        <span class="legend-swatch legend-swatch--free" aria-hidden="true" /> Disponibile
+      </span>
+      <span class="slot-legend__item">
+        <span class="legend-swatch legend-swatch--full" aria-hidden="true" /> Non disponibile
+      </span>
+      <span class="slot-legend__item">
+        <q-icon
+          name="check_circle"
+          size="14px"
+          class="legend-check"
+          aria-hidden="true"
+        />
+        La tua prenotazione
+      </span>
     </div>
   </q-card>
 </template>
 
 <script setup>
+import EmptyState from 'src/components/Staff/EmptyState.vue'
 import { dayLabel, isSameBooking, isSlotAvailable } from './publicBookingUtils'
 
 const props = defineProps({
@@ -92,20 +114,39 @@ function slotAriaLabel(slot) {
 </script>
 
 <style scoped>
+.slot-picker {
+  padding: 16px;
+}
+
 .booking-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 8px;
 }
 
 .slot-skeleton {
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .slot-button {
-  min-height: 58px;
-  border-radius: 10px;
-  padding: 2px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--banco-border);
+  border-radius: 12px;
+  background: var(--banco-surface);
+  color: var(--banco-ink);
+  box-shadow: none;
+}
+
+.slot-button:not(.q-btn--disabled):hover {
+  border-color: var(--banco-primary);
+  background: var(--banco-primary-soft);
+  color: var(--banco-primary-strong);
+}
+
+.slot-button:focus-visible {
+  outline: 3px solid var(--banco-primary);
+  outline-offset: 2px;
 }
 
 .slot-button :deep(.q-btn__content) {
@@ -117,23 +158,44 @@ function slotAriaLabel(slot) {
 }
 
 .slot-button--full {
-  box-shadow: inset 0 0 0 1px var(--banco-border);
+  border-color: var(--banco-border);
+  background: var(--banco-surface-alt);
+  color: var(--banco-muted);
 }
 
 .slot-button--mine {
-  box-shadow: 0 0 0 2px var(--banco-accent) inset;
+  border: 2px solid var(--banco-accent);
+  background: var(--banco-accent-soft);
+  color: var(--banco-ink);
+  padding: 7px 9px;
+  box-shadow: none;
 }
 
-.slot-button:focus-visible {
-  outline: 3px solid var(--banco-accent);
-  outline-offset: 2px;
+.slot-button--mine:not(.q-btn--disabled):hover {
+  border-color: var(--banco-accent);
+  background: var(--banco-accent-soft);
+  color: var(--banco-ink);
+}
+
+.slot-button__content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.slot-button__check {
+  flex: 0 0 auto;
+  color: var(--banco-accent);
 }
 
 .slot-time {
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .slot-legend {
@@ -142,54 +204,45 @@ function slotAriaLabel(slot) {
   gap: 8px 14px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 2px solid var(--banco-accent-15);
-  font-size: 0.76rem;
-  color: var(--banco-muted);
+  border-top: 1px solid var(--banco-border);
 }
 
-.legend-dot {
+.slot-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 5px;
-  border-radius: 50%;
-  vertical-align: middle;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border-radius: 4px;
 }
 
-.legend-dot--free {
-  background: var(--banco-primary);
+.legend-swatch--free {
+  border: 2px solid var(--banco-primary);
+  background: var(--banco-surface);
 }
 
-.legend-dot--full {
+.legend-swatch--full {
+  border: 1px solid var(--banco-border);
   background: var(--banco-surface-alt);
-  box-shadow: inset 0 0 0 1px var(--banco-border);
 }
 
-.legend-dot--mine {
-  background: var(--banco-accent);
+.legend-check {
+  flex: 0 0 auto;
+  color: var(--banco-accent);
 }
 
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 8px 4px;
-}
+@media (min-width: 600px) {
+  .slot-picker {
+    padding: 20px;
+  }
 
-@media (max-width: 599px) {
   .booking-grid {
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-    gap: 6px;
-  }
-
-  .slot-button {
-    min-height: 52px;
-    border-radius: 10px;
-    padding: 0;
-  }
-
-  .slot-time {
-    font-size: 0.9rem;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   }
 }
 </style>
