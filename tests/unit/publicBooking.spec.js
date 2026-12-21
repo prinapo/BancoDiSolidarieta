@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_SLOT_MAX,
   adjacentAvailableSlots,
+  assistitiInstructions,
   assistitoLabel,
   availableSlotCount,
   availableSlotLabel,
@@ -10,8 +11,10 @@ import {
   defaultFamilyCodes,
   firstAvailableDate,
   formatDateLabel,
+  hasAssignedAssistiti,
   isSameBooking,
   isSlotAvailable,
+  showAssistitiBlock,
   slotBooked,
   slotMax,
   slotRangeLabel
@@ -118,6 +121,63 @@ describe('etichette pubbliche', () => {
     ).toEqual(['FAM-006'])
     expect(defaultFamilyCodes(assistiti, { famiglie: [] })).toEqual([])
     expect(defaultFamilyCodes([], null)).toEqual([])
+  })
+})
+
+describe('blocco Assistiti', () => {
+  const recognizedWithFamilies = {
+    assistiti: [{ codice: 'FAM-001', nome_referente: 'Famiglia Rossi' }]
+  }
+  const recognizedWithoutFamilies = { assistiti: [] }
+
+  it('riconosce un volontario con famiglie assegnate', () => {
+    expect(hasAssignedAssistiti(recognizedWithFamilies)).toBe(true)
+    expect(hasAssignedAssistiti(recognizedWithoutFamilies)).toBe(false)
+    expect(hasAssignedAssistiti(null)).toBe(false)
+    expect(hasAssignedAssistiti({})).toBe(false)
+  })
+
+  it('mostra il blocco per volontario con famiglie, senza famiglie e non riconosciuto', () => {
+    expect(
+      showAssistitiBlock({
+        email: 'mario@example.org',
+        loadingSlots: false,
+        volunteer: recognizedWithFamilies
+      })
+    ).toBe(true)
+    expect(
+      showAssistitiBlock({
+        email: 'chiara@example.org',
+        loadingSlots: false,
+        volunteer: recognizedWithoutFamilies
+      })
+    ).toBe(false)
+    expect(
+      showAssistitiBlock({
+        email: 'nuova@example.org',
+        loadingSlots: false,
+        volunteer: null
+      })
+    ).toBe(true)
+  })
+
+  it('nasconde il blocco senza email o durante il caricamento iniziale senza volontario', () => {
+    expect(showAssistitiBlock({ email: '', volunteer: recognizedWithFamilies })).toBe(false)
+    expect(showAssistitiBlock({ email: 'nuova@example.org', loadingSlots: true })).toBe(false)
+    expect(
+      showAssistitiBlock({
+        email: 'mario@example.org',
+        loadingSlots: true,
+        volunteer: recognizedWithFamilies
+      })
+    ).toBe(true)
+  })
+
+  it('fornisce le istruzioni per famiglie assegnate e per codice assistito', () => {
+    expect(assistitiInstructions(true)).toContain('togli la spunta')
+    expect(assistitiInstructions(true)).toContain('Se non ne resta nessuna')
+    expect(assistitiInstructions(false)).toContain('Se non conosci il codice')
+    expect(assistitiInstructions(false)).toContain('lascia vuoto')
   })
 })
 

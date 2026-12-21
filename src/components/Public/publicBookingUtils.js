@@ -68,6 +68,30 @@ export function bookingFamiglie(booking) {
   return booking.assistito ? [booking.assistito] : []
 }
 
+export function hasAssignedAssistiti(volunteer) {
+  return (volunteer?.assistiti || []).length > 0
+}
+
+/**
+ * Visibilità del blocco Assistiti:
+ * - email non riconosciuta: visibile (codice assistito scelto dal volontario);
+ * - email riconosciuta con famiglie: visibile con la lista;
+ * - email riconosciuta senza famiglie: nascosto, si prosegue a Data/Ora.
+ * Durante il primo caricamento senza volontario noto resta nascosto come prima.
+ */
+export function showAssistitiBlock({ email, loadingSlots = false, volunteer = null } = {}) {
+  if (!email) return false
+  if (loadingSlots && !volunteer) return false
+  if (!volunteer) return true
+  return hasAssignedAssistiti(volunteer)
+}
+
+export function assistitiInstructions(hasAssignedFamilies) {
+  return hasAssignedFamilies
+    ? 'Le famiglie sono già selezionate: togli la spunta a quelle che non ritirano. Se non ne resta nessuna, il banco assocerà la famiglia al ritiro.'
+    : 'Se non conosci il codice, lascia vuoto: il banco assocerà la famiglia al ritiro.'
+}
+
 /**
  * Codici da spuntare di default nella lista famiglie:
  * - se c'è una prenotazione attiva, le sue famiglie;

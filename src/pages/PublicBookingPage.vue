@@ -268,56 +268,16 @@
         />
       </div>
 
-      <q-card
-        v-if="store.email && (!store.loadingSlots || store.volunteer)"
-        class="banco-card assistito-card q-pa-md q-mb-md"
-        aria-labelledby="assistito-title"
-      >
-        <h2 id="assistito-title" class="text-h6 text-primary q-my-none">
-          Chi ritira
-        </h2>
-        <p class="text-caption text-muted q-mb-md">
-          {{ hasAssignedAssistiti
-            ? 'Le famiglie sono già selezionate: togli la spunta a quelle che non ritirano. Se non ne resta nessuna, il banco assocerà la famiglia al ritiro.'
-            : 'Se non conosci il codice, lascia vuoto: il banco assocerà la famiglia al ritiro.' }}
-        </p>
-
-        <template v-if="hasAssignedAssistiti">
-          <div class="family-options" role="group" aria-label="Famiglie assegnate">
-            <q-option-group
-              :model-value="selectedCodes"
-              :options="assistitoOptions"
-              type="checkbox"
-              color="primary"
-              @update:model-value="onFamilySelection"
-            />
-          </div>
-          <q-banner v-if="assistitoError" class="banco-error-banner q-mt-sm" rounded dense>
-            {{ assistitoError }}
-          </q-banner>
-        </template>
-
-        <template v-else>
-          <q-input
-            ref="assistitoInput"
-            v-model="manualCode"
-            label="Codice assistito (opzionale)"
-            placeholder="es. FAM-001"
-            outlined
-            color="primary"
-            maxlength="32"
-            autocomplete="off"
-            autocapitalize="characters"
-            :error="Boolean(assistitoError)"
-            :error-message="assistitoError"
-            @update:model-value="assistitoError = ''"
-          >
-            <template #prepend>
-              <q-icon name="badge" aria-hidden="true" />
-            </template>
-          </q-input>
-        </template>
-      </q-card>
+      <PublicAssistitiCard
+        v-if="showAssistitiBlock"
+        :has-assigned-families="hasAssignedAssistiti"
+        :options="assistitoOptions"
+        :model-value="selectedCodes"
+        :manual-code="manualCode"
+        :error="assistitoError"
+        @update:model-value="onFamilySelection"
+        @update:manual-code="onManualCodeInput"
+      />
 
       <template v-if="store.email">
         <PublicMonthCalendar
@@ -541,6 +501,7 @@ import { eventColor } from 'src/utils/theme'
 import { todayISO } from 'src/utils/format'
 import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue'
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
+import PublicAssistitiCard from 'src/components/Public/PublicAssistitiCard.vue'
 import {
   assistitoLabel,
   bookingFamiglie,
@@ -548,7 +509,9 @@ import {
   defaultFamilyCodes,
   firstAvailableDate,
   formatDateLabel,
-  isSlotAvailable
+  hasAssignedAssistiti as volunteerHasAssistiti,
+  isSlotAvailable,
+  showAssistitiBlock as resolveShowAssistitiBlock
 } from 'src/components/Public/publicBookingUtils'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -597,7 +560,6 @@ const selectedCodes = ref([])
 const selectionTouched = ref(false)
 const manualCode = ref('')
 const assistitoError = ref('')
-const assistitoInput = ref(null)
 
 const pendingSlot = ref(null)
 const confirmOpen = ref(false)
@@ -677,8 +639,14 @@ const dayMenuLabel = computed(() => {
   return activeOption.value?.label || `Scegli cosa vedere (${dayOptions.value.length})`
 })
 
-const hasAssignedAssistiti = computed(
-  () => (store.volunteer?.assistiti || []).length > 0
+const hasAssignedAssistiti = computed(() => volunteerHasAssistiti(store.volunteer))
+
+const showAssistitiBlock = computed(() =>
+  resolveShowAssistitiBlock({
+    email: store.email,
+    loadingSlots: store.loadingSlots,
+    volunteer: store.volunteer
+  })
 )
 
 const assistitoOptions = computed(() =>
@@ -783,6 +751,11 @@ function onFamilySelection(value) {
   selectionTouched.value = true
   assistitoError.value = ''
   selectedCodes.value = Array.isArray(value) ? value : []
+}
+
+function onManualCodeInput(value) {
+  manualCode.value = value
+  assistitoError.value = ''
 }
 
 async function refreshSlots({ syncSelection = true } = {}) {
@@ -1039,7 +1012,6 @@ onMounted(async () => {
   box-shadow: 0 12px 30px var(--banco-shadow-sm);
 }
 
-.assistito-card,
 .active-booking {
   border: 1px solid var(--banco-border);
 }
@@ -1053,16 +1025,6 @@ onMounted(async () => {
   border: 1px solid var(--banco-border);
   border-radius: 12px;
   background: var(--banco-surface);
-}
-
-.family-options {
-  display: grid;
-  gap: 2px;
-}
-
-.family-options :deep(.q-checkbox__label) {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .break-email {
