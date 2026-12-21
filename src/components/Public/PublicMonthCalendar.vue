@@ -2,7 +2,7 @@
   <q-card class="banco-card public-calendar-card q-mb-md">
     <div class="row items-center justify-between q-mb-sm">
       <div>
-        <h2 class="text-h6 text-primary q-my-none">Calendario</h2>
+        <h2 class="text-h6 text-primary q-my-none">Data</h2>
       </div>
       <div class="row items-center q-gutter-xs calendar-nav">
         <q-btn flat dense round icon="chevron_left" aria-label="Mese precedente" class="calendar-nav-btn" @click="moveMonth(-1)" />
@@ -15,12 +15,12 @@
     <div class="calendar-weekdays">
       <div v-for="day in weekdays" :key="day" class="calendar-weekday">{{ day }}</div>
     </div>
-    <div class="calendar-grid">
+    <div class="calendar-grid public-square-grid">
       <button
         v-for="cell in cells"
         :key="cell.date"
         type="button"
-        class="public-calendar-day"
+        class="public-calendar-day public-square-cell"
         :class="{
           'public-calendar-day--outside': !cell.inMonth,
           'public-calendar-day--past': cell.isPast,
@@ -160,8 +160,7 @@ function dayAriaLabel(cell) {
   min-width: 44px;
 }
 
-.calendar-weekdays,
-.calendar-grid {
+.calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
@@ -175,12 +174,7 @@ function dayAriaLabel(cell) {
 }
 
 .public-calendar-day {
-  min-width: 44px;
-  min-height: 58px;
-  border: 1px solid var(--banco-border);
-  border-radius: 12px;
   background: var(--banco-surface);
-  padding: 6px;
   text-align: left;
   position: relative;
 }
@@ -283,15 +277,8 @@ function dayAriaLabel(cell) {
     padding: 10px;
   }
 
-  .calendar-weekdays,
-  .calendar-grid {
+  .calendar-weekdays {
     gap: 2px;
-  }
-
-  .public-calendar-day {
-    min-height: 48px;
-    padding: 4px 2px;
-    border-radius: 8px;
   }
 
   .calendar-day__number {

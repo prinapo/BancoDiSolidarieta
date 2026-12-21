@@ -27,7 +27,7 @@ export function availableSlotLabel(day) {
   return count === 1 ? '1 slot libero' : `${count} slot liberi`
 }
 
-export function formatDateLabel(dateString) {
+export function formatDateLabel(dateString, { includeYear = true } = {}) {
   if (!dateString) return ''
   const date = new Date(`${dateString}T12:00:00Z`)
   if (Number.isNaN(date.getTime())) return dateString
@@ -36,15 +36,24 @@ export function formatDateLabel(dateString) {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
+    ...(includeYear ? { year: 'numeric' } : {}),
     timeZone: 'Europe/Rome'
   }).format(date)
 
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-export function dayLabel(day) {
-  return day?.label || formatDateLabel(day?.date)
+export function dayLabel(day, options) {
+  return day?.label || formatDateLabel(day?.date, options)
+}
+
+/**
+ * Titolo del selettore orari: "Ora · lunedì 22 dicembre".
+ */
+export function slotPickerTitle(day) {
+  const label = dayLabel(day, { includeYear: false })
+  if (!label) return 'Ora'
+  return `Ora · ${label.charAt(0).toLowerCase()}${label.slice(1)}`
 }
 
 export function slotRangeLabel(slot) {

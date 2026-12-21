@@ -1,16 +1,15 @@
 <template>
-  <q-card class="banco-card slot-picker q-pa-md q-mb-md" aria-labelledby="slot-picker-title">
-    <div class="q-mb-sm">
-      <h2 id="slot-picker-title" class="text-h6 text-primary q-my-none">
-        Scegli l'orario
-      </h2>
-      <p class="text-caption text-muted q-mb-none">
-        {{ dayLabel(day) }} · slot da 3 minuti
-      </p>
-    </div>
+  <q-card class="banco-card slot-picker q-mb-md" aria-labelledby="slot-picker-title">
+    <h2 id="slot-picker-title" class="text-h6 text-primary q-my-none q-mb-sm">
+      {{ pickerTitle }}
+    </h2>
 
-    <div v-if="loading && !day.slots.length" class="booking-grid" aria-hidden="true">
-      <q-skeleton v-for="n in 14" :key="n" height="58px" class="slot-skeleton" />
+    <div
+      v-if="loading && !day.slots.length"
+      class="booking-grid public-square-grid"
+      aria-hidden="true"
+    >
+      <q-skeleton v-for="n in 14" :key="n" type="rect" class="slot-skeleton" />
     </div>
 
     <div v-else-if="!day.slots.length" class="empty-state">
@@ -23,11 +22,16 @@
       </p>
     </div>
 
-    <div v-else class="booking-grid" role="group" aria-label="Orari disponibili">
+    <div
+      v-else
+      class="booking-grid public-square-grid"
+      role="group"
+      aria-label="Orari disponibili"
+    >
       <q-btn
         v-for="slot in day.slots"
         :key="slot.time"
-        class="slot-button"
+        class="slot-button public-square-cell"
         :class="{
           'slot-button--mine': isMine(slot),
           'slot-button--full': !isSlotAvailable(slot) && !isMine(slot)
@@ -53,7 +57,12 @@
 </template>
 
 <script setup>
-import { dayLabel, isSameBooking, isSlotAvailable } from './publicBookingUtils'
+import { computed } from 'vue'
+import {
+  isSameBooking,
+  isSlotAvailable,
+  slotPickerTitle
+} from './publicBookingUtils'
 
 const props = defineProps({
   day: {
@@ -71,6 +80,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select', 'cancel'])
+
+const pickerTitle = computed(() => slotPickerTitle(props.day))
 
 function isMine(slot) {
   return isSameBooking(props.currentBooking, props.day.date, slot.time)
@@ -92,28 +103,37 @@ function slotAriaLabel(slot) {
 </script>
 
 <style scoped>
-.booking-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 8px;
+.slot-picker {
+  padding: 16px;
 }
 
 .slot-skeleton {
-  border-radius: 10px;
+  width: 100%;
+  height: auto !important;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
 }
 
 .slot-button {
-  min-height: 58px;
-  border-radius: 10px;
-  padding: 2px;
+  padding: 0;
 }
 
 .slot-button :deep(.q-btn__content) {
   width: 100%;
+  justify-content: center;
 }
 
 .slot-button.q-btn--disabled {
   opacity: 1;
+}
+
+.slot-button.bg-primary {
+  border-color: var(--banco-primary);
+}
+
+.slot-button.bg-accent {
+  border-color: var(--banco-accent);
 }
 
 .slot-button--full {
@@ -131,7 +151,7 @@ function slotAriaLabel(slot) {
 
 .slot-time {
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
 }
@@ -177,19 +197,16 @@ function slotAriaLabel(slot) {
 }
 
 @media (max-width: 599px) {
-  .booking-grid {
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-    gap: 6px;
+  .slot-picker {
+    padding: 10px;
   }
 
-  .slot-button {
-    min-height: 52px;
-    border-radius: 10px;
-    padding: 0;
+  .slot-skeleton {
+    border-radius: 8px;
   }
 
   .slot-time {
-    font-size: 0.9rem;
+    font-size: 0.8rem;
   }
 }
 </style>
