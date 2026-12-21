@@ -1,7 +1,7 @@
 # Epic E9 — Design system "caldo e rigoroso" (solo `banco`)
 
 **Data:** 2026-12-21
-**Stato epic:** in corso
+**Stato epic:** completato (PR #33–#47)
 **Direzione approvata dall'umano:** caldo e rigoroso (palette calda + griglia e gerarchia rigorose); solo `banco`; tema chiaro + scuro; font **Manrope** self-hosted; flusso pilota **prenotazione pubblica**.
 **Documenti di riferimento:** [`docs/DESIGN.md`](../DESIGN.md), [`docs/design-references.md`](../design-references.md).
 
@@ -16,7 +16,7 @@
 | E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Fatto (PR #40) |
 | E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Fatto (PR #42) |
 | E9-08 | Fix accessibilità pilota: bordi interattivi e focus dialogo | frontend-quasar | E9-06 | Fatto (PR #44) |
-| E9-07 | Documentazione e allineamento regole | architect | E9-08 | In corso |
+| E9-07 | Documentazione e allineamento regole | architect | E9-08 | Fatto (PR #46) |
 
 Ordine di esecuzione: E9-02 → E9-03 → E9-04 → E9-05 → E9-06 → E9-08 → E9-07.
 Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
@@ -28,6 +28,7 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 - **E9-04** (PR #38): allineati `PageHeader`, `EntityCard`, `StatCard`, `StatusBadge` (icona per ogni stato in `src/utils/staff.js`), `EmptyState`; classi condivise in `app.scss` per banner, focus ring, target 44px, safe-area e reduced motion; `vitest.config.js` abilita il plugin Vue per i test SFC; nuovo `tests/unit/shared-components.spec.js`. `EntityCard` dense mantiene padding 12/16px (lista distribuzione).
 - **E9-05** (PR #40): pilota pubblico allineato a `DESIGN.md` (container 560px, celle calendario ≥44px, slot ≥56px, selezione con icona/forma, dialoghi full-screen su xs con footer sticky e safe-area, `role=status`/`alert`, tastiera ed `Esc`, `prefers-reduced-motion` via `src/utils/motion.js`); corrette `--banco-bg` e palette; nuovi test `publicComponents.spec.js`, `motion.spec.js`, E2E esteso a desktop e mobile 360px.
 - **E9-06** (PR #42): E2E del flusso pubblico esteso a desktop 1280 e mobile 360, tema chiaro e scuro, tastiera, zoom 200%, reduced motion, ruoli status/alert; fixture temporanea con cleanup per il test evento; nuovo test `tests/unit/publicContrast.spec.js`; checklist contrasto in `docs/testing.md`. Difetti aperti → **E9-08**.
+- **E9-07** (PR #46): `AGENTS.md` cita `DESIGN.md` tra i documenti da leggere e tra le regole UI; `docs/coding-standards.md` rimanda a `DESIGN.md`; `docs/architecture.md` aggiorna "Tema e colori" (token chiaro/scuro, `banco_theme`, bootstrap inline, `theme-*` store, `themeColorsDark`, Manrope self-hosted); `CHANGELOG.md` aggiornato con l'epic E9.
 - **E9-08** (PR #44): nuovo token `--banco-border-interactive` (#6b838c chiaro, #6d8a94 scuro, ≥3:1 su surface/background/surface-alt), applicato a calendario e slot; utility `src/utils/focusTrap.js` per confinare il Tab nei dialoghi pubblico; test unit `focusTrap.spec.js`, contrasto ed E2E aggiornati; `docs/DESIGN.md` e `docs/testing.md` aggiornati. Difetti E9-06 chiusi.
 - **Per E9-06**: il dataset demo locale non aveva eventi "Scarico camion" nel mese corrente: risolto con fixture temporanea via API staff (solo se ci sono credenziali staff, altrimenti resta il dataset demo). Toast di conferma Quasar può sovrapporsi al dialogo se si apre subito uno slot (comportamento preesistente).
 
@@ -247,18 +248,30 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 **Agente:** architect
 **Epic:** E9
 **Dipendenze:** E9-08
-**Stato:** pronto
+**Stato:** fatto (PR #46)
 **Contesto:** dopo l'implementazione, le regole devono rimandare a `DESIGN.md` come fonte unica.
 **Obiettivo:** allineare documentazione e istruzioni degli agenti al design system, senza modifiche al codice.
 **Criteri di accettazione:**
-- [ ] `AGENTS.md` cita `docs/DESIGN.md` tra i documenti da leggere e tra le regole di UI;
-- [ ] `docs/coding-standards.md` rimanda a `DESIGN.md` per tipografia, componenti e accessibilità;
-- [ ] `docs/architecture.md` aggiorna la sezione "Tema e colori" con token chiaro/scuro, selettore Sistema/Chiaro/Scuro, `banco_theme`, `theme-color` dinamico e `theme-colors.mjs`;
-- [ ] `CHANGELOG.md` aggiornato con l'epic;
-- [ ] nessuna contraddizione tra i documenti e `DESIGN.md`.
+- [x] `AGENTS.md` cita `docs/DESIGN.md` tra i documenti da leggere e tra le regole di UI;
+- [x] `docs/coding-standards.md` rimanda a `DESIGN.md` per tipografia, componenti e accessibilità;
+- [x] `docs/architecture.md` aggiorna la sezione "Tema e colori" con token chiaro/scuro, selettore Sistema/Chiaro/Scuro, `banco_theme`, `theme-color` dinamico e `theme-colors.mjs`;
+- [x] `CHANGELOG.md` aggiornato con l'epic;
+- [x] nessuna contraddizione tra i documenti e `DESIGN.md`.
 **Fuori scope:** modifiche a codice, UI, schema Directus.
 **Aree/file:** `AGENTS.md`, `docs/coding-standards.md`, `docs/architecture.md`, `CHANGELOG.md`.
 **Test richiesti:** nessuno di codice; revisione umana.
 **Permessi/ruoli:** nessuna modifica.
 **Rischi:** nessuno rilevante.
 **Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Esito epic e prossimi passi (fuori scope E9)
+
+**Tutti i task E9-01..E9-08 sono fatti.** Evidenze: CI verde su ogni PR, `npm test` 23 file / 261 test, E2E pubblici 15/15 (desktop e mobile 360, chiaro e scuro), checklist contrasto in `docs/testing.md`, difetti E9-06 chiusi in E9-08.
+
+Prossimi passi consigliati (da pianificare a parte):
+- applicare `DESIGN.md` alle pagine staff (distribuzione, assistiti, calendario, statistiche, volontari) con un pilota dedicato;
+- allineare `PublicBookingPage` o altre pagine residue eventualmente rimaste con stili legacy;
+- estendere lo stesso metodo alle altre app (`volontari`, `ricette`, `maigret`) partendo da `ricette/docs/UI.md`;
+- riprendere i problemi di sicurezza di `Global/analysis/banco.md` (link pubblico con email come credenziale, refresh token in `localStorage`, MFA admin).
