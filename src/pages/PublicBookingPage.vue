@@ -2,6 +2,15 @@
   <q-layout view="lHh Lpr lFf">
     <q-header elevated class="bg-primary">
       <q-toolbar class="app-toolbar">
+        <q-btn
+          v-if="showMenu"
+          flat
+          dense
+          round
+          icon="menu"
+          aria-label="Menu"
+          @click="toggleDrawer"
+        />
         <q-toolbar-title class="app-title">
           <span class="app-title__brand">{{ bankInfo.bankName }}</span>
         </q-toolbar-title>
@@ -18,6 +27,8 @@
         />
       </q-toolbar>
     </q-header>
+
+    <AppMenuDrawer v-if="showMenu" v-model="drawer" :groups="menuGroups" />
 
     <q-page-container>
       <q-page class="public-booking">
@@ -507,6 +518,8 @@ import { todayISO } from 'src/utils/format'
 import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue'
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import PublicAssistitiCard from 'src/components/Public/PublicAssistitiCard.vue'
+import AppMenuDrawer from 'src/components/Common/AppMenuDrawer.vue'
+import { useAppMenu } from 'src/composables/useAppMenu'
 import { useDialogFocusReturn } from 'src/composables/useDialogFocusReturn'
 import {
   assistitoLabel,
@@ -526,6 +539,7 @@ const store = usePublicBookingStore()
 const bankInfo = useBankInfoStore()
 const auth = useAuthStore()
 const router = useRouter()
+const { drawer, menuGroups, showMenu, toggleDrawer } = useAppMenu()
 const isDemoEnvironment = import.meta.env.MODE !== 'production'
 
 watch(

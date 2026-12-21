@@ -3,13 +3,13 @@
     <q-header elevated class="bg-primary">
       <q-toolbar class="app-toolbar">
         <q-btn
-          v-if="!auth.isVolunteer"
+          v-if="showMenu"
           flat
           dense
           round
           icon="menu"
           aria-label="Menu"
-          @click="drawer = !drawer"
+          @click="toggleDrawer"
         />
         <q-toolbar-title class="app-title">
           <span class="app-title__brand">{{ bankInfo.bankName }}</span>
@@ -28,31 +28,7 @@
       </q-toolbar>
     </q-header>
 
-    <q-drawer
-      v-if="!auth.isVolunteer"
-      v-model="drawer"
-      show-if-above
-      bordered
-      :width="260"
-    >
-      <template v-for="(group, index) in menuGroups" :key="group.key">
-        <q-separator v-if="index > 0" spaced />
-        <div
-          v-if="group.label"
-          class="menu-group-label q-px-md q-pt-sm q-pb-xs text-caption text-muted"
-        >
-          {{ group.label }}
-        </div>
-        <q-list padding>
-          <q-item v-for="item in group.items" :key="item.to" clickable :to="item.to" exact>
-            <q-item-section avatar>
-              <q-icon :name="item.icon" />
-            </q-item-section>
-            <q-item-section>{{ item.label }}</q-item-section>
-          </q-item>
-        </q-list>
-      </template>
-    </q-drawer>
+    <AppMenuDrawer v-if="showMenu" v-model="drawer" :groups="menuGroups" />
 
     <q-page-container>
       <router-view />
@@ -61,41 +37,26 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
 import { useBankInfoStore } from 'src/stores/bankInfo'
 import { APP_VERSION } from 'src/utils/version'
+import AppMenuDrawer from 'src/components/Common/AppMenuDrawer.vue'
+import { useAppMenu } from 'src/composables/useAppMenu'
 import {
-  MENU_GROUP_LABELS,
   canAccess,
   isVolunteerBlocked,
   levelLabel,
-  menuItemsFor,
   normalizeLevel
 } from 'src/utils/roles'
 
-const drawer = ref(false)
+const { drawer, menuGroups, showMenu, toggleDrawer } = useAppMenu()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const bankInfo = useBankInfoStore()
 const appVersion = APP_VERSION
-
-const menu = computed(() => menuItemsFor(auth.level))
-const menuGroups = computed(() => {
-  const groups = []
-  for (const item of menu.value) {
-    const key = item.group || 'altro'
-    const last = groups[groups.length - 1]
-    if (last && last.key === key) {
-      last.items.push(item)
-    } else {
-      groups.push({ key, label: MENU_GROUP_LABELS[key] || '', items: [item] })
-    }
-  }
-  return groups
-})
 
 async function logout() {
   await auth.logout()
@@ -136,13 +97,6 @@ onMounted(async () => {
 .level-badge {
   font-size: 10px;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.menu-group-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 </style>
