@@ -1,7 +1,7 @@
 # Epic E10 — Correzioni pagina pubblica `/prenota` (base pre-E9)
 
 **Data:** 2026-12-21
-**Stato epic:** completato
+**Stato epic:** in corso (E10-08)
 **Base:** `main` dopo revert E9 (`b7fda7b`, albero identico a `31f07b0`). La UI E9 è parcheggiata nel branch `archive/e9-design`. Development mostra la build pre-E9.
 **Richiesta:** feedback diretto dell'umano sulla pagina pubblica `/prenota`. Si procede un pezzo alla volta, con PR piccole e verifica su development solo dopo OK.
 
@@ -32,6 +32,7 @@
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Fatto (PR #56) |
 | E10-07 | Fix restituzione focus alla chiusura dei modali | frontend-quasar | E10-05 | Fatto (PR #58) |
 | E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-07 + OK umano | Fatto |
+| E10-08 | Menu nell'header pubblico per utenti loggati | frontend-quasar | E10-06 | Pronto |
 
 ## Note emerse dall'implementazione
 
@@ -218,3 +219,28 @@
 ## Esito epic E10
 
 Tutti i task E10-01..E10-07 e il deploy development sono completati. Evidenze: CI verde su ogni PR, 21 file / 168 test unit, E2E pubblici 10/10 in locale, smoke test development superato. Stato live su `https://development.bdsgp2.org/prenota`.
+
+---
+
+## Task E10-08 — Menu nell'header pubblico per utenti loggati
+
+**Agente:** frontend-quasar
+**Epic:** E10
+**Dipendenze:** E10-06
+**Stato:** pronto
+**Contesto:** dopo E10-02 l'header pubblico usa la stessa barra delle pagine staff ma senza menu. L'umano chiede che l'header sia sempre lo stesso: il menu (pulsante hamburger + drawer) deve esserci quando un utente è loggato e non apparire se non è loggato.
+**Obiettivo:** mostrare nell'header di `/prenota` lo stesso menu delle pagine staff quando l'utente è autenticato con voci di menu, senza duplicare la logica.
+**Criteri di accettazione:**
+- [ ] su `/prenota` da non loggato: nessun pulsante menu e nessun drawer;
+- [ ] su `/prenota` da utente staff loggato (livello con voci di menu, come in `MainLayout`): pulsante menu visibile che apre lo stesso drawer con le stesse voci/gruppi del `MainLayout`; navigazione verso le pagine funzionante; breakpoint show-if-above coerente con `MainLayout`;
+- [ ] header visivamente uguale tra pagine staff e pagina pubblica (stessa barra, nome banco, ecc.); restano invariati accesso staff a destra e banner del volontario;
+- [ ] logica menu/drawer condivisa tra `MainLayout.vue` e `PublicBookingPage.vue` (estrarre componente condiviso o composable, niente duplicazione);
+- [ ] volontario loggato: comportamento invariato (nessun menu se `MainLayout` non lo mostra per i volontari);
+- [ ] test esistenti aggiornati/aggiunti (non loggato senza menu; staff loggato con menu e navigazione; menu staff invariato), senza indebolirli;
+- [ ] `npm run lint`, `npm test`, `npm run build:dev` verdi.
+**Fuori scope:** modifiche alle voci di menu o ai permessi, altre pagine, backend.
+**Aree/file:** `src/pages/PublicBookingPage.vue`, `src/layouts/MainLayout.vue`, eventuale componente/composable condiviso, `src/utils/roles.js` (solo lettura), test collegati.
+**Test richiesti:** unit se si estrae logica; E2E su `/prenota` non loggato e loggato staff.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** bassi; verificare che il drawer su `/prenota` non copra/rompa il layout pubblico.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
