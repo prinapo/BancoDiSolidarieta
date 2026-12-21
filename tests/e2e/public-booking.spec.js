@@ -146,6 +146,77 @@ async function cancelLeftoverBooking(request, email) {
   }
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Fixture evento usa-e-getta su un giorno con slot liberi (visibile quindi nel
+ * calendario pubblico della finestra corrente), con cleanup via API staff.
+ * Senza credenziali staff il test viene saltato esplicitamente.
+ */
+async function createTempEvent(request) {
+  const token = await loginStaff(request)
+  const headers = { Authorization: `Bearer ${token}` }
+
+  const slotsResponse = await request.get(`${API_URL}/banco-api/public/slots`)
+  expect(slotsResponse.status()).toBe(200)
+  const slotsPayload = await slotsResponse.json()
+  const day = (slotsPayload.days || []).find((item) =>
+    (item.slots || []).some((slot) => slot.available)
+  )
+  expect(day, 'serve un giorno con uno slot libero per la fixture evento').toBeTruthy()
+
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase()
+  const titolo = `Scarico camion E2E ${suffix}`
+  const ranges = [
+    ['18:00', '19:00'],
+    ['17:00', '18:00'],
+    ['16:00', '17:00'],
+    ['15:00', '16:00'],
+    ['14:00', '15:00'],
+    ['13:00', '14:00'],
+    ['12:00', '13:00'],
+    ['11:00', '12:00'],
+    ['10:00', '11:00'],
+    ['09:00', '10:00']
+  ]
+
+  let event = null
+  for (const [oraInizio, oraFine] of ranges) {
+    const response = await request.post(`${API_URL}/banco-api/staff/events`, {
+      headers,
+      data: {
+        titolo,
+        tipo: 'scarico_camion',
+        data: day.date,
+        ora_inizio: oraInizio,
+        ora_fine: oraFine,
+        colore: '',
+        luogo: 'Piazzale E2E'
+      }
+    })
+    if (response.status() === 201) {
+      event = (await response.json()).event
+      break
+    }
+    if (response.status() !== 409) {
+      throw new Error(`Creazione evento fixture fallita (${response.status()}): ${await response.text()}`)
+    }
+  }
+  expect(event, 'nessuna fascia oraria libera per la fixture evento').toBeTruthy()
+
+  return {
+    event,
+    date: day.date,
+    cleanup: async () => {
+      await request
+        .delete(`${API_URL}/banco-api/staff/events/${event.id}`, { headers })
+        .catch(() => {})
+    }
+  }
+}
+
 async function ensureBookingView(page) {
   const selector = page.locator('.q-btn-dropdown').filter({ hasText: 'Scegli cosa vedere' })
   const heading = page.getByRole('heading', { name: /^Ora · / })
@@ -204,6 +275,11 @@ test.describe('Prenotazione pubblica', () => {
       name: 'Come funziona la prenotazione'
     })
     await expect(instructions).toBeVisible()
+    await expect(instructions).toHaveAttribute('aria-modal', 'true')
+    await expect(instructions).toHaveAttribute('aria-labelledby', 'instructions-title')
+    await expect
+      .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))))
+      .toBe(true)
     await expect(instructions).toContainText(
       'Scegli un giorno dal calendario. Le prenotazioni dei ritiri sono aperte nei prossimi 10 giorni; gli eventi si possono prenotare dal loro giorno.'
     )
@@ -212,6 +288,7 @@ test.describe('Prenotazione pubblica', () => {
     }
     await page.keyboard.press('Escape')
     await expect(instructions).toBeHidden()
+    await expect(infoButton).toBeFocused()
 
     await infoButton.click()
     await expect(instructions).toBeVisible()
@@ -234,6 +311,7 @@ test.describe('Prenotazione pubblica', () => {
 
     // Email non censita: blocco Assistiti con codice assistito, istruzioni nel modale.
     await expect(page.getByRole('heading', { name: 'Chi ritira' })).toHaveCount(0)
+    await expect(page.getByText('Chi ritira')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Assistiti', exact: true })).toBeVisible()
     await expect(page.getByLabel('Codice assistito (opzionale)')).toBeVisible()
     await expect(page.getByText('Se non conosci il codice')).toHaveCount(0)
@@ -244,10 +322,16 @@ test.describe('Prenotazione pubblica', () => {
     })
     await assistitiInfo.click()
     await expect(assistitiDialog).toBeVisible()
+    await expect(assistitiDialog).toHaveAttribute('aria-modal', 'true')
+    await expect(assistitiDialog).toHaveAttribute('aria-labelledby', 'assistiti-instructions-title')
+    await expect
+      .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))))
+      .toBe(true)
     await expect(assistitiDialog).toContainText('Se non conosci il codice')
     await expect(assistitiDialog).toContainText('lascia vuoto')
     await page.keyboard.press('Escape')
     await expect(assistitiDialog).toBeHidden()
+    await expect(assistitiInfo).toBeFocused()
 
     await assistitiInfo.click()
     await expect(assistitiDialog).toBeVisible()
@@ -307,10 +391,14 @@ test.describe('Prenotazione pubblica', () => {
       const options = card.locator('.family-options .q-checkbox')
       await expect(options).toHaveCount(2)
       await expect(card.locator('.family-options .q-checkbox--dense')).toHaveCount(2)
-      await expect(options.nth(0)).toContainText('E2E Famiglia Uno')
-      await expect(options.nth(1)).toContainText('E2E Famiglia Due')
-      await expect(options.nth(0)).toHaveAttribute('aria-checked', 'true')
-      const optionBox = await options.nth(0).boundingBox()
+      // L'ordine restituito dall'API non è contrattuale: individua per etichetta.
+      const optionUno = options.filter({ hasText: 'E2E Famiglia Uno' })
+      const optionDue = options.filter({ hasText: 'E2E Famiglia Due' })
+      await expect(optionUno).toHaveCount(1)
+      await expect(optionDue).toHaveCount(1)
+      await expect(optionUno).toHaveAttribute('aria-checked', 'true')
+      await expect(optionDue).toHaveAttribute('aria-checked', 'true')
+      const optionBox = await optionUno.boundingBox()
       expect(optionBox?.height ?? 0).toBeGreaterThanOrEqual(44)
       const layout = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -319,8 +407,9 @@ test.describe('Prenotazione pubblica', () => {
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
 
       // La selezione esistente resta modificabile.
-      await options.nth(1).click()
-      await expect(options.nth(1)).toHaveAttribute('aria-checked', 'false')
+      await optionDue.click()
+      await expect(optionDue).toHaveAttribute('aria-checked', 'false')
+      await expect(optionUno).toHaveAttribute('aria-checked', 'true')
 
       // Icona info accanto al titolo: modale accessibile, chiusura con Esc/close/Ho capito.
       const infoButton = card.getByRole('button', { name: 'Istruzioni sugli assistiti' })
@@ -329,10 +418,16 @@ test.describe('Prenotazione pubblica', () => {
       })
       await infoButton.click()
       await expect(dialog).toBeVisible()
+      await expect(dialog).toHaveAttribute('aria-modal', 'true')
+      await expect(dialog).toHaveAttribute('aria-labelledby', 'assistiti-instructions-title')
+      await expect
+        .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))))
+        .toBe(true)
       await expect(dialog).toContainText('togli la spunta')
       await expect(dialog).toContainText('Se non ne resta nessuna')
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
+      await expect(infoButton).toBeFocused()
 
       await infoButton.click()
       await expect(dialog).toBeVisible()
@@ -371,69 +466,87 @@ test.describe('Prenotazione pubblica', () => {
     }
   })
 
-  test('cliccando un giorno con un evento mostra il blocco evento', async ({ page }) => {
-    await page.goto('/prenota')
-    await enterEmail(page, uniqueEmail('event'))
+  test('cliccando un giorno con un evento mostra il blocco evento', async ({ page, request }) => {
+    test.skip(
+      !hasStaffCredentials,
+      'Servono credenziali staff per creare un evento demo temporaneo.'
+    )
+    const fixture = await createTempEvent(request)
 
-    let eventDay = page.getByRole('button', { name: /Scarico camion/i }).first()
-    if ((await eventDay.count()) === 0) {
-      await page.getByRole('button', { name: 'Mese successivo' }).click()
-      await page.waitForTimeout(400)
-      eventDay = page.getByRole('button', { name: /Scarico camion/i }).first()
+    try {
+      await page.goto('/prenota')
+      await enterEmail(page, uniqueEmail('event'))
+
+      // La fixture è nel mese del primo giorno prenotabile, già mostrato dal calendario.
+      const eventDay = page
+        .getByRole('button', { name: new RegExp(escapeRegExp(fixture.event.titolo), 'i') })
+        .first()
+      await expect(eventDay).toBeVisible()
+      await eventDay.click()
+
+      const selector = page.locator('.q-btn-dropdown').filter({ hasText: 'Scegli cosa vedere' })
+      if (await selector.count()) {
+        const menu = page.locator('.event-menu-popup')
+        if (!(await menu.isVisible().catch(() => false))) await selector.click()
+        await expect(menu).toBeVisible()
+        await menu.getByText(fixture.event.titolo).click()
+      }
+
+      await expect(
+        page.locator('.public-event').filter({ hasText: fixture.event.titolo }).first()
+      ).toBeVisible()
+    } finally {
+      await fixture.cleanup()
     }
-
-    await expect(eventDay).toBeVisible()
-    await eventDay.click()
-
-    const selector = page.locator('.q-btn-dropdown').filter({ hasText: 'Scegli cosa vedere' })
-    if (await selector.count()) {
-      const menu = page.locator('.event-menu-popup')
-      if (!(await menu.isVisible().catch(() => false))) await selector.click()
-      await expect(menu).toBeVisible()
-      await menu.getByText('Scarico camion').click()
-    }
-
-    await expect(
-      page.locator('.public-event').filter({ hasText: 'Scarico camion' }).first()
-    ).toBeVisible()
   })
 
   test('con consegna ed evento mostra il selettore', async ({ page, request }) => {
-    const month = new Date()
-      .toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' })
-      .slice(0, 7)
-    const response = await request.get(
-      `${API_URL}/banco-api/public/calendar?month=${encodeURIComponent(month)}`
+    test.skip(
+      !hasStaffCredentials,
+      'Servono credenziali staff per creare un evento demo temporaneo.'
     )
-    expect(response.ok()).toBeTruthy()
-    const payload = await response.json()
-    const day = payload.days.find(
-      (item) => item.slots?.length && item.events?.length && item.date.startsWith(month)
-    )
-    test.skip(!day, 'nessun giorno demo con consegna ed evento nello stesso mese')
+    const fixture = await createTempEvent(request)
 
-    const event = day.events[0]
-    const escaped = event.titolo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    await page.goto('/prenota')
-    await enterEmail(page, uniqueEmail('selector'))
+    try {
+      const month = fixture.date.slice(0, 7)
+      const response = await request.get(
+        `${API_URL}/banco-api/public/calendar?month=${encodeURIComponent(month)}`
+      )
+      expect(response.ok()).toBeTruthy()
+      const payload = await response.json()
+      const day = payload.days.find(
+        (item) =>
+          item.date === fixture.date &&
+          item.slots?.some((slot) => slot.available) &&
+          item.events?.some((event) => event.id === fixture.event.id)
+      )
+      expect(day, 'il giorno della fixture deve avere consegne ed evento').toBeTruthy()
 
-    await page
-      .getByRole('button', { name: new RegExp(`consegne.*${escaped}|${escaped}.*consegne`, 'i') })
-      .first()
-      .click()
+      const event = day.events.find((item) => item.id === fixture.event.id)
+      const escaped = escapeRegExp(event.titolo)
+      await page.goto('/prenota')
+      await enterEmail(page, uniqueEmail('selector'))
 
-    await expect(page.locator('.q-btn-dropdown')).toContainText('Scegli cosa vedere')
-    await expect(page.locator('.slot-button')).toHaveCount(0)
-    await expect(page.locator('.public-event')).toHaveCount(0)
+      await page
+        .getByRole('button', { name: new RegExp(`consegne.*${escaped}|${escaped}.*consegne`, 'i') })
+        .first()
+        .click()
 
-    await page.locator('.event-menu-popup').getByText('Prenotazione consegna').click()
-    await expect(page.locator('.slot-button').first()).toBeVisible()
-    await expect(page.locator('.public-event')).toHaveCount(0)
+      await expect(page.locator('.q-btn-dropdown')).toContainText('Scegli cosa vedere')
+      await expect(page.locator('.slot-button')).toHaveCount(0)
+      await expect(page.locator('.public-event')).toHaveCount(0)
 
-    await page.locator('.q-btn-dropdown').click()
-    await page.locator('.event-menu-popup').getByText(event.titolo).click()
-    await expect(page.locator('.public-event').first()).toBeVisible()
-    await expect(page.locator('.slot-button')).toHaveCount(0)
+      await page.locator('.event-menu-popup').getByText('Prenotazione consegna').click()
+      await expect(page.locator('.slot-button').first()).toBeVisible()
+      await expect(page.locator('.public-event')).toHaveCount(0)
+
+      await page.locator('.q-btn-dropdown').click()
+      await page.locator('.event-menu-popup').getByText(event.titolo).click()
+      await expect(page.locator('.public-event').first()).toBeVisible()
+      await expect(page.locator('.slot-button')).toHaveCount(0)
+    } finally {
+      await fixture.cleanup()
+    }
   })
 
   test('layout pubblico: 920px su desktop, nessuno scroll orizzontale a 360px e 1280px', async ({ page }) => {
