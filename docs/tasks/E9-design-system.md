@@ -1,0 +1,223 @@
+# Epic E9 — Design system "caldo e rigoroso" (solo `banco`)
+
+**Data:** 2026-12-21
+**Stato epic:** in corso
+**Direzione approvata dall'umano:** caldo e rigoroso (palette calda + griglia e gerarchia rigorose); solo `banco`; tema chiaro + scuro; font **Manrope** self-hosted; flusso pilota **prenotazione pubblica**.
+**Documenti di riferimento:** [`docs/DESIGN.md`](../DESIGN.md), [`docs/design-references.md`](../design-references.md).
+
+## Avanzamento
+
+| ID | Task | Agente | Dipende da | Stato |
+|---|---|---|---|---|
+| E9-01 | DESIGN.md, board riferimenti, task packet | project-manager | — | Fatto (in PR) |
+| E9-02 | Manrope self-hosted + token chiaro/scuro | frontend-quasar | E9-01 | Pronto |
+| E9-03 | Tema scuro con selettore Sistema/Chiaro/Scuro | frontend-quasar | E9-02 | Pronto |
+| E9-04 | Allineamento componenti condivisi | frontend-quasar | E9-02, E9-03 | Pronto |
+| E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Pronto |
+| E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Pronto |
+| E9-07 | Documentazione e allineamento regole | architect | E9-06 | Pronto |
+
+Ordine di esecuzione: E9-02 → E9-03 → E9-04 → E9-05 → E9-06 → E9-07.
+Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
+
+## Rischi
+
+| ID | Rischio | Prob. | Impatto | Mitigazione |
+|---|---|---|---|---|
+| R1 | Font non disponibile offline o flash di testo non formattato | Media | Basso | `font-display: swap`, preload, subset latino, verifica precache PWA in E9-02 |
+| R2 | Il tema scuro rompe pagine non previste (calendario, colori evento personalizzati) | Media | Medio | E9-03 verifica tutte le pagine; colori evento solo come accento; nessun dato modificato |
+| R3 | Regressioni visive nelle pagine staff fuori dal pilota | Media | Medio | E9-02 mantiene invariati i valori del tema chiaro; E9-04 tocca solo componenti condivisi |
+| R4 | Test `theme.spec.js` o `scripts/theme-colors.mjs` rotti dai nuovi token | Bassa | Medio | Non rinominare i token letti dallo script; test unitari aggiornati in E9-02 |
+| R5 | Manrope manca di glifi usati (simboli, frecce) | Bassa | Basso | Fallback di sistema nella catena font; verifica visiva |
+| R6 | Accessibilità del pubblico peggiorata da restyling | Bassa | Alto | QA dedicato E9-06: tastiera, focus, contrasto, 200% zoom, chiaro/scuro |
+
+---
+
+## Task E9-01 — DESIGN.md, board riferimenti, task packet
+
+**Agente:** project-manager
+**Epic:** E9
+**Dipendenze:** —
+**Stato:** fatto (in PR)
+**Contesto:** l'app non ha un documento di design; le regole visive sono sparse tra `AGENTS.md`, `docs/coding-standards.md` e `src/css/app.scss`. L'umano ha scelto direzione caldo/rigoroso, solo `banco`, chiaro+scuro, Manrope, pilota prenotazione pubblica.
+**Obiettivo:** fissare fonte unica di design e backlog eseguibile dell'epic.
+**Fuori scope:** codice, modifiche a UI o schema.
+**Aree/file:** `docs/DESIGN.md`, `docs/design-references.md`, `docs/tasks/E9-design-system.md`.
+**Criteri di accettazione:**
+- [x] DESIGN.md con tema, palette chiaro/scuro con ruoli e contrasti, tipografia, componenti, spaziature, elevazione, do/don't, responsive, accessibilità, dark mode, guida agenti;
+- [x] board dei riferimenti con "cosa prendiamo / cosa non prendiamo";
+- [x] task packet completi con dipendenze e agenti unici.
+**Test richiesti:** revisione umana.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R1–R6 definiti sopra.
+**Definition of Ready:** sì. **Definition of Done:** vedi `AGENTS.md`.
+
+---
+
+## Task E9-02 — Manrope self-hosted e token chiaro/scuro
+
+**Agente:** frontend-quasar
+**Epic:** E9
+**Dipendenze:** E9-01
+**Stato:** pronto
+**Contesto:** `src/css/app.scss` è l'unica fonte dei colori; oggi il blocco `body.body--dark` ripete i valori del tema chiaro e non esiste un font self-hosted (si usa `Segoe UI`/system). `scripts/theme-colors.mjs` e `scripts/generate-icons.mjs` leggono token precisi da `app.scss`.
+**Obiettivo:** introdurre Manrope Variable self-hosted e i token semantici completi per tema chiaro e scuro, senza cambiare layout né logica.
+**User story:** come utilizzatore voglio un'interfaccia coerente e leggibile in chiaro e scuro, con un carattere caldo e definito, anche offline.
+**Criteri di accettazione:**
+- [ ] Manrope Variable (licenza SIL OFL) in `public/fonts/` come `.woff2` subset latino, con file di licenza; nessuna CDN esterna;
+- [ ] `@font-face` in `src/css/app.scss` (pesi 200–800, `font-display: swap`), preload in `index.html`, fallback `'Segoe UI', system-ui, -apple-system, sans-serif`;
+- [ ] il font è incluso nel precache PWA (verificare `vite.config.js`);
+- [ ] tema chiaro: valori attuali confermati; aggiunti `--banco-primary-strong`, `--banco-hero-from`, `--banco-hero-to`, `--banco-on-hero`;
+- [ ] tema scuro: tutti i token di `docs/DESIGN.md` §2 sotto `body.body--dark`, con ombre e focus ring scuri;
+- [ ] `--q-*` mappati correttamente in entrambi i temi;
+- [ ] `scripts/theme-colors.mjs` continua a funzionare senza modifiche ai nomi dei token letti;
+- [ ] nessun colore letterale fuori da `src/css/app.scss`.
+**Fuori scope:** selettore del tema (E9-03), modifiche a pagine/componenti, nuove dipendenze npm, cambio dei valori del tema chiaro salvo i token aggiunti.
+**Aree/file:** `public/fonts/**`, `index.html`, `src/css/app.scss`, `vite.config.js`, `tests/unit/theme.spec.js`.
+**Test richiesti:**
+- unit: token chiave presenti in chiaro e scuro; nessun colore letterale fuori da `app.scss`; verifica contrasto (≥4.5 testo, ≥3 UI) sui principali token di `DESIGN.md`;
+- e2e: nessuno (coperto in E9-03/E9-06);
+- manuale: font visibile a 360px anche con rete disattivata dopo il primo caricamento.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R1, R4, R5.
+**Definition of Ready:** sì (contesto, criteri, dipendenze, fuori scope, agente). **DoD:** `AGENTS.md`.
+
+---
+
+## Task E9-03 — Tema scuro con selettore Sistema/Chiaro/Scuro
+
+**Agente:** frontend-quasar
+**Epic:** E9
+**Dipendenze:** E9-02
+**Stato:** pronto
+**Contesto:** oggi non esiste un tema scuro reale né un modo per sceglierlo.
+**Obiettivo:** attivare il tema scuro seguendo il sistema all'avvio e permettere la scelta Sistema/Chiaro/Scuro da Impostazioni, senza lampi all'avvio.
+**User story:** come volontario voglio usare l'app in tema chiaro o scuro secondo le mie preferenze, e ritrovare la scelta al riavvio.
+**Criteri di accettazione:**
+- [ ] all'avvio il tema segue `prefers-color-scheme`;
+- [ ] in `ImpostazioniPage` esiste la scelta Sistema / Chiaro / Scuro (componente Quasar, accessibile da tastiera, etichetta italiana);
+- [ ] la scelta è persistita in `localStorage` con chiave `banco_theme` ed è applicata prima del mount (nessun flash del tema sbagliato);
+- [ ] `<meta name="theme-color">` si aggiorna con il tema attivo;
+- [ ] tema chiaro e scuro sono verificati su tutte le pagine esistenti, compresi calendario, badge, statistiche, dialoghi e menu;
+- [ ] colori personalizzati degli eventi "altro" restano leggibili (solo accento, nessuna modifica ai dati);
+- [ ] il logout non cancella la preferenza del tema;
+- [ ] nessuna nuova dipendenza npm.
+**Fuori scope:** restyling di pagine, modifica ai token (E9-02), backend/Directus.
+**Aree/file:** `src/App.vue`, `src/main.js` o boot dedicato, `src/pages/ImpostazioniPage.vue`, eventuale store/composable del tema, `index.html`, `tests/unit/**`, `tests/e2e/**`.
+**Test richiesti:**
+- unit: logica di risoluzione del tema (sistema/chiaro/scuro) e persistenza;
+- e2e: cambio tema da Impostazioni, ricarica pagina e verifica persistenza; verifica assenza di errori console;
+- manuale: controllo visivo di ogni pagina in chiaro e scuro a 360px e desktop.
+**Permessi/ruoli:** nessuna modifica; la scelta tema è locale all'utente.
+**Rischi:** R2, R3.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E9-04 — Allineamento componenti condivisi
+
+**Agente:** frontend-quasar
+**Epic:** E9
+**Dipendenze:** E9-02, E9-03
+**Stato:** pronto
+**Contesto:** i componenti condivisi (`PageHeader`, `EntityCard`, `StatCard`, `StatusBadge`, `EmptyState`) e le classi di `app.scss` devono riflettere `DESIGN.md` prima del pilota.
+**Obiettivo:** allineare i componenti condivisi a tipografia, spaziature, raggi, focus, stati e linee guida di accessibilità di `DESIGN.md`, senza cambiare i dati mostrati.
+**User story:** come volontario voglio schermate coerenti e facili da scansionare, con stati chiari anche senza distinguere i colori.
+**Criteri di accettazione:**
+- [ ] `PageHeader` con titolo h1 e al massimo una azione primaria, compatto su mobile;
+- [ ] `EntityCard` e `StatCard` con raggio 16px, padding 16/20px, numeri tabulari;
+- [ ] `StatusBadge` mostra sempre icona + testo (mai solo colore) e mantiene i testi esistenti;
+- [ ] `EmptyState` con icona, titolo, frase e azione facoltativa;
+- [ ] banner e footer dialoghi allineati a `DESIGN.md` (focus ring, target 44px, safe-area);
+- [ ] hover, active, focus-visible e disabled definiti per gli elementi interattivi;
+- [ ] `prefers-reduced-motion` rispettato;
+- [ ] verificati in chiaro e scuro a 360px e desktop;
+- [ ] test esistenti aggiornati, nessuna regressione funzionale.
+**Fuori scope:** riscrittura delle pagine, flusso pubblico (E9-05), logica di dominio.
+**Aree/file:** `src/components/Staff/PageHeader.vue`, `EntityCard.vue`, `StatCard.vue`, `StatusBadge.vue`, `EmptyState.vue`, `src/components/Common/EntityCard.vue`, `src/css/app.scss`, relativi test.
+**Test richiesti:**
+- unit: `StatusBadge` con icona+testo; `StatCard`/`EmptyState` resa dei contenuti; nessuna regressione nei test componenti esistenti;
+- e2e: nessuno specifico (coperto da E9-06);
+- manuale: pagina rappresentativa per componente in chiaro/scuro.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R2, R3.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E9-05 — Pilota flusso pubblico `/prenota`
+
+**Agente:** frontend-quasar
+**Epic:** E9
+**Dipendenze:** E9-02, E9-04 (e E9-03 per verifica dark)
+**Stato:** pronto
+**Contesto:** il link pubblico `/prenota` è la superficie vista dalle famiglie: deve essere minimale, calda, leggibile e accessibile. È il pilota scelto dall'umano.
+**Obiettivo:** applicare il design system all'intero flusso pubblico di prenotazione (calendario, scelta giorno, scelta slot, conferma, annullamento, esiti ed errori) senza cambiare regole o API.
+**User story:** come persona che prenota un ritiro voglio capire subito cosa fare, scegliere giorno e orario con facilità e avere conferme chiare, anche da telefono e in tema scuro.
+**Criteri di accettazione:**
+- [ ] `PublicBookingPage` e componenti `Public/*` allineati a `DESIGN.md` (larghezza 560px, passo unico, testi grandi, una azione primaria per passo);
+- [ ] calendario e slot con target ≥44px, stato selezionato con icona/forma oltre al colore;
+- [ ] dialoghi di conferma e annullamento full-screen su xs, focus gestito, footer con safe-area;
+- [ ] messaggi di successo/errore con `role="status"`/`role="alert"`, icona e testo, azione "Riprova" dove esiste oggi;
+- [ ] flusso usabile da tastiera (tab, invio, esc) e con screen reader;
+- [ ] verificato a 360px e desktop, chiaro e scuro, e a zoom testo 200%;
+- [ ] nessuna modifica a endpoint, payload, validazioni lato client o testi di dominio non concordati;
+- [ ] test esistenti (unit `publicBooking`/`public-booking.spec.js`) aggiornati e verdi.
+**Fuori scope:** pagine staff, link pubblico lato backend/sicurezza (email come credenziale: fuori da questo epic), nuovi campi o regole di prenotazione.
+**Aree/file:** `src/pages/PublicBookingPage.vue`, `src/components/Public/**`, `src/css/app.scss`, `tests/unit/publicBooking.spec.js`, `tests/e2e/public-booking.spec.js`.
+**Test richiesti:**
+- unit: utility e componenti pubblici modificati;
+- e2e: flusso completo di prenotazione dal link pubblico a 360px e desktop;
+- manuale: checklist accessibilità chiaro/scuro.
+**Permessi/ruoli:** nessuna modifica; endpoint pubblico invariato.
+**Rischi:** R6, R3.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E9-06 — QA accessibilità e regressione del pilota
+
+**Agente:** qa-engineer
+**Epic:** E9
+**Dipendenze:** E9-05
+**Stato:** pronto
+**Contesto:** il pilota pubblico va verificato con evidenze su accessibilità, responsive e entrambi i temi.
+**Obiettivo:** produrre evidenze di test (automatici dove possibile) che il flusso pubblico è accessibile, stabile e leggibile in chiaro e scuro.
+**Criteri di accettazione:**
+- [ ] test E2E del flusso pubblico esteso a viewport mobile 360px e desktop, tema chiaro e scuro;
+- [ ] navigazione completa da tastiera con focus visibile e ordine logico;
+- [ ] verifica zoom 200% senza scroll orizzontale né contenuti tagliati;
+- [ ] verifica `prefers-reduced-motion`;
+- [ ] verifica ruoli `status`/`alert` e nomi accessibili dei controlli;
+- [ ] checklist contrasto compilata con esito per i token usati nel pilota (chiaro e scuro);
+- [ ] nessun test esistente rimosso o indebolito; suite verde;
+- [ ] eventuali difetti riportati al PM con passi di riproduzione, severità e task corretto.
+**Fuori scope:** modifiche di codice applicativo, test su pagine staff, sicurezza del link pubblico.
+**Aree/file:** `tests/e2e/public-booking.spec.js`, `tests/e2e/support/**`, `tests/unit/**` (solo test), `docs/testing.md` se necessario.
+**Test richiesti:** unit/e2e come sopra; evidenze allegate alla PR.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R6.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E9-07 — Documentazione e allineamento regole
+
+**Agente:** architect
+**Epic:** E9
+**Dipendenze:** E9-06
+**Stato:** pronto
+**Contesto:** dopo l'implementazione, le regole devono rimandare a `DESIGN.md` come fonte unica.
+**Obiettivo:** allineare documentazione e istruzioni degli agenti al design system, senza modifiche al codice.
+**Criteri di accettazione:**
+- [ ] `AGENTS.md` cita `docs/DESIGN.md` tra i documenti da leggere e tra le regole di UI;
+- [ ] `docs/coding-standards.md` rimanda a `DESIGN.md` per tipografia, componenti e accessibilità;
+- [ ] `docs/architecture.md` aggiorna la sezione "Tema e colori" con token chiaro/scuro, selettore Sistema/Chiaro/Scuro, `banco_theme`, `theme-color` dinamico e `theme-colors.mjs`;
+- [ ] `CHANGELOG.md` aggiornato con l'epic;
+- [ ] nessuna contraddizione tra i documenti e `DESIGN.md`.
+**Fuori scope:** modifiche a codice, UI, schema Directus.
+**Aree/file:** `AGENTS.md`, `docs/coding-standards.md`, `docs/architecture.md`, `CHANGELOG.md`.
+**Test richiesti:** nessuno di codice; revisione umana.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** nessuno rilevante.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
