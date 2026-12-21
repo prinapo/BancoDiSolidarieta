@@ -88,13 +88,13 @@ function onKeyActivate(event) {
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   padding: 16px;
 }
 
 .entity-card--dense .entity-card__section {
-  padding: 12px 14px;
   gap: 10px;
+  padding: 12px 14px;
 }
 
 .entity-card__avatar {
@@ -103,7 +103,7 @@ function onKeyActivate(event) {
   height: 44px;
   border-radius: 50%;
   background: var(--banco-primary-soft);
-  color: var(--banco-primary);
+  color: var(--banco-primary-strong);
 }
 
 .entity-card--dense .entity-card__avatar {
@@ -127,28 +127,29 @@ function onKeyActivate(event) {
 .entity-card__title {
   min-width: 0;
   color: var(--banco-ink);
-  font-size: 1.02rem;
+  font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .entity-card--dense .entity-card__title {
-  font-size: 0.98rem;
+  font-size: 1rem;
 }
 
 .entity-card__subtitle {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--banco-muted);
-  font-size: 0.8rem;
-  line-height: 1.3;
+  font-size: 0.875rem;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .entity-card__content {
-  margin-top: 4px;
+  margin-top: 8px;
   color: var(--banco-ink);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .entity-card__side {
@@ -156,7 +157,12 @@ function onKeyActivate(event) {
   display: flex;
   align-items: center;
   align-self: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.entity-card__side :deep(.q-btn) {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .entity-card__side--top {
@@ -170,10 +176,10 @@ function onKeyActivate(event) {
 .entity-card__content :deep(.entity-row) {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   flex-wrap: wrap;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .entity-card__content :deep(.entity-row + .entity-row) {
@@ -185,15 +191,22 @@ function onKeyActivate(event) {
   margin-top: 2px;
 }
 
-@media (max-width: 599px) {
+@media (min-width: 600px) {
   .entity-card__section {
-    padding: 13px 12px;
-    gap: 10px;
+    gap: 16px;
+    padding: 20px;
   }
 
-  .entity-card__avatar {
-    width: 40px;
-    height: 40px;
+  .entity-card--dense .entity-card__section {
+    padding: 16px;
+  }
+
+  .entity-card__title {
+    font-size: 1.25rem;
+  }
+
+  .entity-card--dense .entity-card__title {
+    font-size: 1.0625rem;
   }
 }
 </style>

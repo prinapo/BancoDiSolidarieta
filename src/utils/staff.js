@@ -199,40 +199,144 @@ export function buildUserPayload(form = {}) {
 
 
 const ASSISTITO_STATUS = {
-  attivo: { label: 'Attivo', classes: 'bg-positive-soft text-positive-strong', color: 'positive' },
-  sospeso: { label: 'Sospeso', classes: 'bg-warning-soft text-warning-strong', color: 'warning' },
-  terminato: { label: 'Terminato', classes: 'bg-surface-alt text-muted', color: 'grey' },
-  in_valutazione: { label: 'In valutazione', classes: 'bg-primary-soft text-primary-strong', color: 'primary' },
-  riaperto: { label: 'Riaperto', classes: 'bg-primary-soft text-primary-strong', color: 'primary' }
+  attivo: {
+    label: 'Attivo',
+    classes: 'bg-positive-soft text-positive-strong',
+    color: 'positive',
+    icon: 'check_circle'
+  },
+  sospeso: {
+    label: 'Sospeso',
+    classes: 'bg-warning-soft text-warning-strong',
+    color: 'warning',
+    icon: 'pause_circle'
+  },
+  terminato: {
+    label: 'Terminato',
+    classes: 'bg-surface-alt text-muted',
+    color: 'grey',
+    icon: 'block'
+  },
+  in_valutazione: {
+    label: 'In valutazione',
+    classes: 'bg-primary-soft text-primary-strong',
+    color: 'primary',
+    icon: 'hourglass_top'
+  },
+  riaperto: {
+    label: 'Riaperto',
+    classes: 'bg-primary-soft text-primary-strong',
+    color: 'primary',
+    icon: 'replay'
+  }
 }
 
 const VOLUNTEER_STATUS = {
-  attivo: { label: 'Attivo', classes: 'bg-positive-soft text-positive-strong', color: 'positive' },
+  attivo: {
+    label: 'Attivo',
+    classes: 'bg-positive-soft text-positive-strong',
+    color: 'positive',
+    icon: 'check_circle'
+  },
   da_verificare: {
     label: 'Da verificare',
     classes: 'bg-warning-soft text-warning-strong',
-    color: 'warning'
+    color: 'warning',
+    icon: 'pending'
   },
   sospeso: {
     label: 'Sospeso',
     classes: 'bg-negative-soft text-negative-strong',
-    color: 'negative'
+    color: 'negative',
+    icon: 'pause_circle'
   }
 }
 
 const BOOKING_STATUS = {
-  attiva: { label: 'In attesa', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
-  prenotata: { label: 'In attesa', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
-  confermata: { label: 'Confermata', classes: 'bg-primary-soft text-primary-strong', color: 'primary', outcome: 'attesa' },
-  consegnato: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  consegnata: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  ritirata: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  ritirato: { label: 'Consegnato', classes: 'bg-positive-soft text-positive-strong', color: 'positive', outcome: 'consegnato' },
-  non_venuto: { label: 'Non ritira', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
-  non_ritirata: { label: 'Non ritira', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
-  non_ritirato: { label: 'Non ritira', classes: 'bg-negative-soft text-negative-strong', color: 'negative', outcome: 'non_venuto' },
-  annullata: { label: 'Annullata', classes: 'bg-surface-alt text-muted', color: 'grey', outcome: 'annullata' },
-  annullato: { label: 'Annullato', classes: 'bg-surface-alt text-muted', color: 'grey', outcome: 'annullato' }
+  attiva: {
+    label: 'In attesa',
+    classes: 'bg-primary-soft text-primary-strong',
+    color: 'primary',
+    icon: 'schedule',
+    outcome: 'attesa'
+  },
+  prenotata: {
+    label: 'In attesa',
+    classes: 'bg-primary-soft text-primary-strong',
+    color: 'primary',
+    icon: 'schedule',
+    outcome: 'attesa'
+  },
+  confermata: {
+    label: 'Confermata',
+    classes: 'bg-primary-soft text-primary-strong',
+    color: 'primary',
+    icon: 'schedule',
+    outcome: 'attesa'
+  },
+  consegnato: {
+    label: 'Consegnato',
+    classes: 'bg-positive-soft text-positive-strong',
+    color: 'positive',
+    icon: 'check_circle',
+    outcome: 'consegnato'
+  },
+  consegnata: {
+    label: 'Consegnato',
+    classes: 'bg-positive-soft text-positive-strong',
+    color: 'positive',
+    icon: 'check_circle',
+    outcome: 'consegnato'
+  },
+  ritirata: {
+    label: 'Consegnato',
+    classes: 'bg-positive-soft text-positive-strong',
+    color: 'positive',
+    icon: 'check_circle',
+    outcome: 'consegnato'
+  },
+  ritirato: {
+    label: 'Consegnato',
+    classes: 'bg-positive-soft text-positive-strong',
+    color: 'positive',
+    icon: 'check_circle',
+    outcome: 'consegnato'
+  },
+  non_venuto: {
+    label: 'Non ritira',
+    classes: 'bg-negative-soft text-negative-strong',
+    color: 'negative',
+    icon: 'person_off',
+    outcome: 'non_venuto'
+  },
+  non_ritirata: {
+    label: 'Non ritira',
+    classes: 'bg-negative-soft text-negative-strong',
+    color: 'negative',
+    icon: 'person_off',
+    outcome: 'non_venuto'
+  },
+  non_ritirato: {
+    label: 'Non ritira',
+    classes: 'bg-negative-soft text-negative-strong',
+    color: 'negative',
+    icon: 'person_off',
+    outcome: 'non_venuto'
+  },
+  annullata: {
+    label: 'Annullata',
+    classes: 'bg-surface-alt text-muted',
+    color: 'grey',
+    icon: 'event_busy',
+    outcome: 'annullata'
+  },
+  annullato: {
+    label: 'Annullato',
+    classes: 'bg-surface-alt text-muted',
+    color: 'grey',
+    icon: 'event_busy',
+    outcome: 'annullato'
+  }
 }
 
 export function statusInfo(kind, status) {
@@ -251,6 +355,7 @@ export function statusInfo(kind, status) {
     label: key ? capitalize(key) : 'Non indicato',
     classes: 'bg-surface-alt text-muted',
     color: 'grey',
+    icon: 'info_outline',
     outcome: key || 'unknown'
   }
 }
