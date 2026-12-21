@@ -25,12 +25,17 @@
 
 | ID | Task | Agente | Dipende da | Stato |
 |---|---|---|---|---|
-| E10-01 | Info pubbliche del banco (`GET /public/info`) | backend-directus | — | Pronto |
-| E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | Pronto |
+| E10-01 | Info pubbliche del banco (`GET /public/info`) | backend-directus | — | Fatto (PR #50) |
+| E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | In corso |
 | E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Pronto |
 | E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Pronto |
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Pronto |
-| E10-06 | Deploy development | devops-release | E10-05 + OK umano | In attesa |
+| E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-05 + OK umano | In attesa |
+
+## Note emerse dall'implementazione
+
+- **E10-01** (PR #50): aggiunto `GET /api/banco-api/public/info` → `{ bankName, pickupLocation }`, fallback `Banco di Solidarietà`/`""`, solo questi due campi; test `tests/unit/publicInfo.spec.js` (3 test); `docs/api.md` e `docs/backend.md` aggiornati.
+- **Per E10-06**: il deploy in development deve includere anche l'estensione backend `banco-api` su `api-dev.bdsgp2.org` (rebuild/restart del container Directus di development), altrimenti `/public/info` non esiste in dev.
 
 ## Rischi
 
@@ -52,12 +57,12 @@
 **Contesto:** `readSettings()` legge `nome_banco` in `settings.bankName` e `luogo_ritiro` in `settings.pickupLocation`, ma la pagina pubblica e il login hanno il nome scritto nel codice. Serve un modo pubblico e sicuro per leggere nome (e luogo di ritiro per il modale informativo).
 **Obiettivo:** esporre le informazioni pubbliche del banco con un endpoint dedicato.
 **Criteri di accettazione:**
-- [ ] nuovo endpoint `GET /banco-api/public/info` (senza autenticazione) che risponde `{ bankName, pickupLocation }` leggendo le impostazioni;
-- [ ] nessun altro dato delle impostazioni esposto (niente `adminEmail`, slug, template, ecc.);
-- [ ] fallback `bankName: 'Banco di Solidarietà'`, `pickupLocation: ''` se mancano;
-- [ ] risposta senza cache lato client o con intestazioni coerenti al resto degli endpoint pubblici;
-- [ ] `docs/api.md` aggiornato con contratto ed esempio;
-- [ ] test backend/unitari aggiunti o aggiornati.
+- [x] nuovo endpoint `GET /banco-api/public/info` (senza autenticazione) che risponde `{ bankName, pickupLocation }` leggendo le impostazioni;
+- [x] nessun altro dato delle impostazioni esposto (niente `adminEmail`, slug, template, ecc.);
+- [x] fallback `bankName: 'Banco di Solidarietà'`, `pickupLocation: ''` se mancano;
+- [x] risposta senza cache lato client o con intestazioni coerenti al resto degli endpoint pubblici;
+- [x] `docs/api.md` aggiornato con contratto ed esempio;
+- [x] test backend/unitari aggiunti o aggiornati.
 **Fuori scope:** frontend, modifiche a schema/permessi Directus, logo.
 **Aree/file:** `directus/extensions/banco-api/src/**`, `docs/api.md`, test backend.
 **Test richiesti:** unit/integration endpoint (valori da impostazioni, fallback, campi ammessi).
