@@ -3,6 +3,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
 import { eventColor, eventTypeColor } from 'src/utils/theme'
+import {
+  contrastRatio,
+  parseBlockTokens,
+  resolveColor
+} from './support/contrast.js'
 
 describe('colori eventi', () => {
   it('usa il token del tema per i tipi standard', () => {
@@ -47,18 +52,8 @@ describe('unica fonte dei colori', () => {
   })
 })
 
-function blockTokens(selectorPattern) {
-  const match = appCss.match(new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`))
-  if (!match) throw new Error(`Blocco CSS non trovato: ${selectorPattern}`)
-  const tokens = {}
-  for (const [, name, value] of match[1].matchAll(/--([\w-]+):\s*([^;]+);/g)) {
-    tokens[name] = value.trim()
-  }
-  return tokens
-}
-
-const lightTokens = blockTokens(':root,\\s*body\\.body--light')
-const darkTokens = blockTokens('body\\.body--dark')
+const lightTokens = parseBlockTokens(appCss, ':root,\\s*body\\.body--light')
+const darkTokens = parseBlockTokens(appCss, 'body\\.body--dark')
 
 const LIGHT_EXPECTED = {
   'banco-primary': '#c24b10',
@@ -162,34 +157,6 @@ describe('token del tema chiaro e scuro', () => {
     )
   })
 })
-
-function hexToRgb(hex) {
-  let value = hex.replace('#', '')
-  if (value.length === 3) value = [...value].map((char) => char + char).join('')
-  return [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16))
-}
-
-function luminance(hex) {
-  const channels = hexToRgb(hex).map((value) => {
-    const channel = value / 255
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-}
-
-function contrastRatio(foreground, background) {
-  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
-  return (lighter + 0.05) / (darker + 0.05)
-}
-
-function resolveColor(tokens, name, seen = new Set()) {
-  if (seen.has(name)) throw new Error(`Ciclo nei token: ${name}`)
-  seen.add(name)
-  const value = tokens[name]
-  if (!value) throw new Error(`Token --${name} assente`)
-  const alias = value.match(/^var\(--([\w-]+)\)$/)
-  return alias ? resolveColor(tokens, alias[1], seen) : value
-}
 
 const TEXT_CONTRAST_PAIRS = [
   ['banco-ink', 'banco-surface'],
