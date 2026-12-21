@@ -14,10 +14,11 @@
 | E9-03 | Tema scuro con selettore Sistema/Chiaro/Scuro | frontend-quasar | E9-02 | Fatto (PR #36) |
 | E9-04 | Allineamento componenti condivisi | frontend-quasar | E9-02, E9-03 | Fatto (PR #38) |
 | E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Fatto (PR #40) |
-| E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Pronto |
-| E9-07 | Documentazione e allineamento regole | architect | E9-06 | Pronto |
+| E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Fatto (PR #42) |
+| E9-08 | Fix accessibilità pilota: bordi interattivi e focus dialogo | frontend-quasar | E9-06 | Pronto |
+| E9-07 | Documentazione e allineamento regole | architect | E9-08 | Pronto |
 
-Ordine di esecuzione: E9-02 → E9-03 → E9-04 → E9-05 → E9-06 → E9-07.
+Ordine di esecuzione: E9-02 → E9-03 → E9-04 → E9-05 → E9-06 → E9-08 → E9-07.
 Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 
 ## Note emerse dall'implementazione
@@ -26,7 +27,8 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 - **E9-03** (PR #36): tema da `banco_theme` (`system`/`light`/`dark`), bootstrap inline in `index.html`, store `src/stores/theme.js`, utility `src/utils/themePreference.js`, `theme-colors.mjs` legge anche `themeColorsDark`; `ImpostazioniPage.vue` corretto a `--banco-primary-strong`.
 - **E9-04** (PR #38): allineati `PageHeader`, `EntityCard`, `StatCard`, `StatusBadge` (icona per ogni stato in `src/utils/staff.js`), `EmptyState`; classi condivise in `app.scss` per banner, focus ring, target 44px, safe-area e reduced motion; `vitest.config.js` abilita il plugin Vue per i test SFC; nuovo `tests/unit/shared-components.spec.js`. `EntityCard` dense mantiene padding 12/16px (lista distribuzione).
 - **E9-05** (PR #40): pilota pubblico allineato a `DESIGN.md` (container 560px, celle calendario ≥44px, slot ≥56px, selezione con icona/forma, dialoghi full-screen su xs con footer sticky e safe-area, `role=status`/`alert`, tastiera ed `Esc`, `prefers-reduced-motion` via `src/utils/motion.js`); corrette `--banco-bg` e palette; nuovi test `publicComponents.spec.js`, `motion.spec.js`, E2E esteso a desktop e mobile 360px.
-- **Per E9-06**: il test E2E evento ("cliccando un giorno con un evento…") non è eseguibile col dataset demo locale attuale (mancano eventi "Scarico camion" in dicembre 2026/gennaio 2027): va verificato su ambiente con dataset completo o con fixture dedicata. Toast di conferma Quasar può sovrapporsi al dialogo se si apre subito uno slot (comportamento preesistente).
+- **E9-06** (PR #42): E2E del flusso pubblico esteso a desktop 1280 e mobile 360, tema chiaro e scuro, tastiera, zoom 200%, reduced motion, ruoli status/alert; fixture temporanea con cleanup per il test evento; nuovo test `tests/unit/publicContrast.spec.js`; checklist contrasto in `docs/testing.md`. Difetti aperti → **E9-08**.
+- **Per E9-06**: il dataset demo locale non aveva eventi "Scarico camion" nel mese corrente: risolto con fixture temporanea via API staff (solo se ci sono credenziali staff, altrimenti resta il dataset demo). Toast di conferma Quasar può sovrapporsi al dialogo se si apre subito uno slot (comportamento preesistente).
 
 ## Rischi
 
@@ -38,6 +40,7 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 | R4 | Test `theme.spec.js` o `scripts/theme-colors.mjs` rotti dai nuovi token | Bassa | Medio | Non rinominare i token letti dallo script; test unitari aggiornati in E9-02 |
 | R5 | Manrope manca di glifi usati (simboli, frecce) | Bassa | Basso | Fallback di sistema nella catena font; verifica visiva |
 | R6 | Accessibilità del pubblico peggiorata da restyling | Bassa | Alto | QA dedicato E9-06: tastiera, focus, contrasto, 200% zoom, chiaro/scuro |
+| R7 | Bordi dei controlli interattivi sotto 3:1 (WCAG 1.4.11) e focus su body nel dialogo | Media | Medio | Task E9-08 con token bordo interattivo ≥3:1, focus trap nel dialogo e test dedicati |
 
 ---
 
@@ -188,18 +191,18 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 **Agente:** qa-engineer
 **Epic:** E9
 **Dipendenze:** E9-05
-**Stato:** pronto
+**Stato:** fatto (PR #42)
 **Contesto:** il pilota pubblico va verificato con evidenze su accessibilità, responsive e entrambi i temi.
 **Obiettivo:** produrre evidenze di test (automatici dove possibile) che il flusso pubblico è accessibile, stabile e leggibile in chiaro e scuro.
 **Criteri di accettazione:**
-- [ ] test E2E del flusso pubblico esteso a viewport mobile 360px e desktop, tema chiaro e scuro;
-- [ ] navigazione completa da tastiera con focus visibile e ordine logico;
-- [ ] verifica zoom 200% senza scroll orizzontale né contenuti tagliati;
-- [ ] verifica `prefers-reduced-motion`;
-- [ ] verifica ruoli `status`/`alert` e nomi accessibili dei controlli;
-- [ ] checklist contrasto compilata con esito per i token usati nel pilota (chiaro e scuro);
-- [ ] nessun test esistente rimosso o indebolito; suite verde;
-- [ ] eventuali difetti riportati al PM con passi di riproduzione, severità e task corretto.
+- [x] test E2E del flusso pubblico esteso a viewport mobile 360px e desktop, tema chiaro e scuro;
+- [x] navigazione completa da tastiera con focus visibile e ordine logico;
+- [x] verifica zoom 200% senza scroll orizzontale né contenuti tagliati;
+- [x] verifica `prefers-reduced-motion`;
+- [x] verifica ruoli `status`/`alert` e nomi accessibili dei controlli;
+- [x] checklist contrasto compilata con esito per i token usati nel pilota (chiaro e scuro);
+- [x] nessun test esistente rimosso o indebolito; suite verde;
+- [x] eventuali difetti riportati al PM con passi di riproduzione, severità e task corretto.
 **Fuori scope:** modifiche di codice applicativo, test su pagine staff, sicurezza del link pubblico.
 **Aree/file:** `tests/e2e/public-booking.spec.js`, `tests/e2e/support/**`, `tests/unit/**` (solo test), `docs/testing.md` se necessario.
 **Test richiesti:** unit/e2e come sopra; evidenze allegate alla PR.
@@ -209,11 +212,40 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 
 ---
 
+## Task E9-08 — Fix accessibilità pilota: bordi interattivi e focus dialogo
+
+**Agente:** frontend-quasar
+**Epic:** E9
+**Dipendenze:** E9-06
+**Stato:** pronto
+**Contesto:** il QA di E9-06 ha segnalato due difetti nel flusso pubblico `/prenota`, non corretti perché fuori scope `src/**`:
+1. **Media — bordi interattivi sotto 3:1 (WCAG 1.4.11)**: `PublicMonthCalendar.vue` (`.public-calendar-day`), `BookingSlotPicker.vue` (`.slot-button`) e token `--banco-border` hanno rapporto 1.19–1.36:1 (chiaro) e 1.37–1.70:1 (scuro) sui controlli cliccabili; testo e stato selezionato sono leggibili ma il confine del controllo non raggiunge 3:1.
+2. **Bassa — focus su `body` per un Tab nel dialogo**: in `BookingConfirmDialog.vue` / `BookingCancelDialog.vue` (QDialog), con focus su "Conferma prenotazione", un Tab porta `activeElement` su `body` senza focus visibile per un passo; il Tab successivo rientra su "Indietro". I controlli sottostanti non vengono raggiunti.
+**Obiettivo:** chiudere i due difetti di accessibilità nel flusso pubblico e aggiornare le evidenze di test.
+**Criteri di accettazione:**
+- [ ] nuovo token semantico per il bordo dei controlli interattivi (es. `--banco-border-interactive`) con contrasto ≥3:1 rispetto alle superfici adiacenti in tema chiaro e scuro, usato da celle calendario e slot (e da altri controlli interattivi del pilota che ne hanno bisogno);
+- [ ] nessuna modifica ai colori letterali fuori da `src/css/app.scss`; token documentato in `docs/DESIGN.md` §2 e §4;
+- [ ] nel dialogo di conferma e di annullamento il Tab resta intrappolato nel dialogo (nessun focus su `body`), con ordine logico e focus visibile; Shift+Tab e `Esc` corretti;
+- [ ] test: contrasto automatico del nuovo token (aggiornare `tests/unit/publicContrast.spec.js`), E2E tastiera aggiornato in `tests/e2e/public-booking.spec.js` per verificare che nessun Tab porti il focus su `body`;
+- [ ] `docs/testing.md` aggiornato con la checklist contrasto (nuova riga bordo interattivo);
+- [ ] nessuna modifica a endpoint, payload, logica di dominio, pagine staff, schema/permessi/backend.
+**Fuori scope:** ridisegno delle pagine, altri difetti estetici, sicurezza del link pubblico, nuove dipendenze npm.
+**Aree/file:** `src/components/Public/PublicMonthCalendar.vue`, `BookingSlotPicker.vue`, `BookingConfirmDialog.vue`, `BookingCancelDialog.vue`, `src/css/app.scss`, `tests/unit/publicContrast.spec.js`, `tests/e2e/public-booking.spec.js`, `docs/DESIGN.md`, `docs/testing.md`.
+**Test richiesti:**
+- unit: contrasto del nuovo token ≥3:1 chiaro/scuro; test esistenti verdi;
+- e2e: flusso pubblico e navigazione da tastiera verde, nessun focus su `body` nel dialogo;
+- manuale: verifica visiva del perimetro dei controlli e del focus in chiaro/scuro a 360px e desktop.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R6, R7.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
 ## Task E9-07 — Documentazione e allineamento regole
 
 **Agente:** architect
 **Epic:** E9
-**Dipendenze:** E9-06
+**Dipendenze:** E9-08
 **Stato:** pronto
 **Contesto:** dopo l'implementazione, le regole devono rimandare a `DESIGN.md` come fonte unica.
 **Obiettivo:** allineare documentazione e istruzioni degli agenti al design system, senza modifiche al codice.
