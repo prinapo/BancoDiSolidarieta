@@ -8,6 +8,7 @@
         Assistiti
       </h2>
       <q-btn
+        ref="instructionsTrigger"
         flat
         round
         dense
@@ -56,7 +57,11 @@
       </template>
     </q-input>
 
-    <q-dialog v-model="instructionsOpen" aria-labelledby="assistiti-instructions-title">
+    <q-dialog
+      v-model="instructionsOpen"
+      aria-labelledby="assistiti-instructions-title"
+      @hide="restoreInstructionsFocus"
+    >
       <q-card class="assistiti-instructions-card">
         <q-card-section class="row items-start no-wrap">
           <q-icon
@@ -103,6 +108,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { useDialogFocusReturn } from 'src/composables/useDialogFocusReturn'
 import { assistitiInstructions } from './publicBookingUtils'
 
 const props = defineProps({
@@ -131,6 +137,10 @@ const props = defineProps({
 defineEmits(['update:modelValue', 'update:manualCode'])
 
 const instructionsOpen = ref(false)
+const {
+  triggerRef: instructionsTrigger,
+  restoreFocus: restoreInstructionsFocus
+} = useDialogFocusReturn()
 const instructions = computed(() => assistitiInstructions(props.hasAssignedFamilies))
 </script>
 
