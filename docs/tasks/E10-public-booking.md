@@ -27,7 +27,7 @@
 |---|---|---|---|---|
 | E10-01 | Info pubbliche del banco (`GET /public/info`) | backend-directus | — | Fatto (PR #50) |
 | E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | Fatto (PR #52) |
-| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | In corso |
+| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Fatto |
 | E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Pronto |
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Pronto |
 | E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-05 + OK umano | In attesa |
@@ -36,6 +36,7 @@
 
 - **E10-01** (PR #50): aggiunto `GET /api/banco-api/public/info` → `{ bankName, pickupLocation }`, fallback `Banco di Solidarietà`/`""`, solo questi due campi; test `tests/unit/publicInfo.spec.js` (3 test); `docs/api.md` e `docs/backend.md` aggiornati.
 - **E10-02** (PR #52): nuovo store `src/stores/bankInfo.js` + servizio `getPublicInfo` (fallback `Banco di Solidarietà`/`""`), nome banco dinamico in `MainLayout`, `LoginPage`, header pubblico e `document.title`; header pubblico unificato senza menu; "Prenota il tuo ritiro" con icona info → modale istruzioni + luogo di ritiro; riga identità compatta `email · Cambia` (rimosse "Stai prenotando come" e "Email riconosciuta"); primo accesso con campo email e calendario nascosto finché manca l'email. Contenitore desktop ripristinato a **920px** come pre-E9 (correzione a un errore iniziale del task packet).
+- **E10-03**: nuovo componente `src/components/Public/PublicAssistitiCard.vue`; titolo card **Assistiti**; istruzioni rimosse dal corpo e spostate in `q-dialog` accessibile (icona info con `aria-label`, chiusura con Esc, X e "Ho capito"); lista famiglie compatta con `q-option-group`/checkbox dense, righe da 44px, testo che va a capo e nessun overflow a 360px; per volontario riconosciuto senza famiglie il blocco Assistiti e il campo "Codice assistito" sono nascosti (si prosegue a Data/Ora); per email non riconosciuta resta il campo "Codice assistito (opzionale)" dentro Assistiti (comportamento di prenotazione invariato). Utility pure `hasAssignedAssistiti`/`showAssistitiBlock`/`assistitiInstructions` testate in `tests/unit/publicBooking.spec.js`; componente testato in `tests/unit/publicAssistitiCard.spec.js` (Vitest jsdom con plugin Vue/Quasar in `vitest.config.js`); E2E aggiornati in `tests/e2e/public-booking.spec.js` con fixture usa-e-getta per i casi volontario con/senza famiglie.
 - **Per E10-06**: il deploy in development deve includere anche l'estensione backend `banco-api` su `api-dev.bdsgp2.org` (rebuild/restart del container Directus di development), altrimenti `/public/info` non esiste in dev.
 
 ## Rischi
@@ -106,12 +107,12 @@
 **Contesto:** la card "Chi ritira" contiene istruzioni lunghe, un titolo da cambiare e una lista famiglie poco compatta; per volontari riconosciuti senza famiglie il blocco non serve.
 **Obiettivo:** rinominare in "Assistiti", spostare le istruzioni in un modale e compattare l'elenco famiglie.
 **Criteri di accettazione:**
-- [ ] titolo card "Assistiti" (da "Chi ritira");
-- [ ] istruzioni rimosse dal corpo e disponibili tramite icona **i** (`aria-label` italiano) che apre un modale accessibile con gli stessi contenuti;
-- [ ] elenco famiglie molto più compatto (spaziature/righe ridotte, checkbox dense) mantenendo target e leggibilità a 360px;
-- [ ] email riconosciuta senza famiglie associate: nessun blocco Assistiti e nessun campo "Codice assistito", si prosegue a Data/Ora; verifica in consegna;
-- [ ] email non riconosciuta: resta possibile cambiare/inserire l'email; comportamento di prenotazione invariato (famiglia associata in consegna);
-- [ ] test unit/E2E aggiornati, senza indebolirli.
+- [x] titolo card "Assistiti" (da "Chi ritira");
+- [x] istruzioni rimosse dal corpo e disponibili tramite icona **i** (`aria-label` italiano) che apre un modale accessibile con gli stessi contenuti;
+- [x] elenco famiglie molto più compatto (spaziature/righe ridotte, checkbox dense) mantenendo target e leggibilità a 360px;
+- [x] email riconosciuta senza famiglie associate: nessun blocco Assistiti e nessun campo "Codice assistito", si prosegue a Data/Ora; verifica in consegna;
+- [x] email non riconosciuta: resta possibile cambiare/inserire l'email; comportamento di prenotazione invariato (famiglia associata in consegna);
+- [x] test unit/E2E aggiornati, senza indebolirli.
 **Fuori scope:** header/identità (E10-02), calendario/orari (E10-04), modifiche a API/permessi.
 **Aree/file:** `src/pages/PublicBookingPage.vue`, eventuale componente per la lista famiglie, `tests/unit/**`, `tests/e2e/public-booking.spec.js`.
 **Test richiesti:** unit stato/visibilità blocco per volontario con famiglie, senza famiglie, non riconosciuto; E2E del flusso.

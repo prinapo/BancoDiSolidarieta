@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { API_URL } from './support/env.js'
+import {
+  API_URL,
+  hasStaffCredentials,
+  STAFF_EMAIL,
+  STAFF_PASSWORD
+} from './support/env.js'
 
 // Email usa-e-getta: nessun dato reale. Il cleanup in afterEach annulla
 // l'eventuale prenotazione rimasta attiva se il test si interrompe.
@@ -30,6 +35,95 @@ async function enterEmail(page, email) {
   await page.getByRole('button', { name: 'Continua' }).click()
   await expect(page.locator('.identity-row')).toContainText(email)
   await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+}
+
+async function loginStaff(request) {
+  const response = await request.post(`${API_URL}/auth/login`, {
+    data: { email: STAFF_EMAIL, password: STAFF_PASSWORD }
+  })
+  expect(response.status()).toBe(200)
+  const payload = await response.json()
+  const token = payload?.data?.access_token
+  expect(token).toBeTruthy()
+  return token
+}
+
+/**
+ * Crea dati finti e usa-e-getta per i casi volontario riconosciuto:
+ * famiglie (0 o piu) assegnate al volontario e cleanup completo.
+ */
+async function createRecognizedVolunteer(request, { familyNames = [] } = {}) {
+  const token = await loginStaff(request)
+  const headers = { Authorization: `Bearer ${token}` }
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase()
+  const email = `e2e.public.assistiti.${suffix.toLowerCase()}@example.org`
+  const created = {
+    email,
+    familyNames,
+    families: [],
+    assignmentIds: [],
+    volunteerId: null
+  }
+
+  async function cleanup() {
+    for (const id of created.assignmentIds) {
+      await request
+        .delete(`${API_URL}/banco-api/staff/assignments/${id}`, { headers })
+        .catch(() => {})
+    }
+    if (created.volunteerId) {
+      await request
+        .delete(`${API_URL}/banco-api/staff/volunteers/${created.volunteerId}`, { headers })
+        .catch(() => {})
+    }
+    for (const family of created.families) {
+      await request
+        .delete(`${API_URL}/banco-api/staff/assistiti/${family.id}`, { headers })
+        .catch(() => {})
+    }
+  }
+  created.cleanup = cleanup
+
+  try {
+    for (const [index, name] of familyNames.entries()) {
+      const response = await request.post(`${API_URL}/banco-api/staff/assistiti`, {
+        headers,
+        data: {
+          codice: `E2E-${suffix}-${index + 1}`,
+          nome_referente: name,
+          tipo: 'famiglia',
+          stato: 'attivo'
+        }
+      })
+      expect(response.status()).toBe(201)
+      const payload = await response.json()
+      created.families.push({ id: payload.assistito.id, code: payload.assistito.codice })
+    }
+
+    const volunteerResponse = await request.post(`${API_URL}/banco-api/staff/volunteers`, {
+      headers,
+      data: { nome: 'E2E', cognome: 'Assistiti', email, stato: 'attivo' }
+    })
+    expect(volunteerResponse.status()).toBe(201)
+    created.volunteerId = (await volunteerResponse.json()).volunteer.id
+
+    for (const family of created.families) {
+      const assignmentResponse = await request.post(
+        `${API_URL}/banco-api/staff/assignments`,
+        {
+          headers,
+          data: { volontario_id: created.volunteerId, assistito_id: family.id }
+        }
+      )
+      expect(assignmentResponse.status()).toBe(201)
+      created.assignmentIds.push((await assignmentResponse.json()).assignment.id)
+    }
+
+    return created
+  } catch (error) {
+    await cleanup()
+    throw error
+  }
 }
 
 async function cancelLeftoverBooking(request, email) {
@@ -138,6 +232,28 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.getByText('Email riconosciuta')).toHaveCount(0)
     await expect(page.getByText('Scegli un giorno per vedere gli orari.')).toHaveCount(0)
 
+    // Email non censita: blocco Assistiti con codice assistito, istruzioni nel modale.
+    await expect(page.getByRole('heading', { name: 'Chi ritira' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Assistiti', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Codice assistito (opzionale)')).toBeVisible()
+    await expect(page.getByText('Se non conosci il codice')).toHaveCount(0)
+
+    const assistitiInfo = page.getByRole('button', { name: 'Istruzioni sugli assistiti' })
+    const assistitiDialog = page.getByRole('dialog', {
+      name: 'Come funziona la scelta degli assistiti'
+    })
+    await assistitiInfo.click()
+    await expect(assistitiDialog).toBeVisible()
+    await expect(assistitiDialog).toContainText('Se non conosci il codice')
+    await expect(assistitiDialog).toContainText('lascia vuoto')
+    await page.keyboard.press('Escape')
+    await expect(assistitiDialog).toBeHidden()
+
+    await assistitiInfo.click()
+    await expect(assistitiDialog).toBeVisible()
+    await assistitiDialog.getByRole('button', { name: 'Ho capito' }).click()
+    await expect(assistitiDialog).toBeHidden()
+
     const days = page.locator('.public-calendar-day--bookable')
     await expect(days.first()).toBeVisible()
     expect(await days.count()).toBeGreaterThan(0)
@@ -157,6 +273,97 @@ test.describe('Prenotazione pubblica', () => {
     if (fullCount > 0) {
       await expect(fullSlots.first()).toHaveClass(/slot-button--full/)
       await expect(fullSlots.first()).not.toContainText('posti')
+    }
+  })
+
+  test('volontario con famiglie: blocco Assistiti compatto, selezione e modale', async ({ page, request }) => {
+    test.skip(
+      !hasStaffCredentials,
+      'Servono credenziali staff per creare un volontario demo con famiglie.'
+    )
+    const fixture = await createRecognizedVolunteer(request, {
+      familyNames: ['E2E Famiglia Uno', 'E2E Famiglia Due']
+    })
+
+    try {
+      await page.goto('/prenota')
+      await enterEmail(page, fixture.email)
+
+      // Riga identità compatta ancora con Cambia.
+      await expect(page.locator('.identity-row').getByRole('button', { name: 'Cambia' })).toBeVisible()
+
+      const card = page.locator('.assistiti-card')
+      await expect(card).toBeVisible()
+      await expect(card.getByRole('heading', { name: 'Assistiti', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Chi ritira' })).toHaveCount(0)
+      await expect(page.getByText('Le famiglie sono già selezionate')).toHaveCount(0)
+
+      // Lista compatta: checkbox dense, target touch >=44px e nessun overflow a 360px.
+      await page.setViewportSize({ width: 360, height: 800 })
+      const options = card.locator('.family-options .q-checkbox')
+      await expect(options).toHaveCount(2)
+      await expect(card.locator('.family-options .q-checkbox--dense')).toHaveCount(2)
+      await expect(options.nth(0)).toContainText('E2E Famiglia Uno')
+      await expect(options.nth(1)).toContainText('E2E Famiglia Due')
+      await expect(options.nth(0)).toHaveAttribute('aria-checked', 'true')
+      const optionBox = await options.nth(0).boundingBox()
+      expect(optionBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+      const layout = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth
+      }))
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
+
+      // La selezione esistente resta modificabile.
+      await options.nth(1).click()
+      await expect(options.nth(1)).toHaveAttribute('aria-checked', 'false')
+
+      // Icona info accanto al titolo: modale accessibile, chiusura con Esc/close/Ho capito.
+      const infoButton = card.getByRole('button', { name: 'Istruzioni sugli assistiti' })
+      const dialog = page.getByRole('dialog', {
+        name: 'Come funziona la scelta degli assistiti'
+      })
+      await infoButton.click()
+      await expect(dialog).toBeVisible()
+      await expect(dialog).toContainText('togli la spunta')
+      await expect(dialog).toContainText('Se non ne resta nessuna')
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+
+      await infoButton.click()
+      await expect(dialog).toBeVisible()
+      await dialog.getByRole('button', { name: 'Chiudi istruzioni assistiti' }).click()
+      await expect(dialog).toBeHidden()
+
+      await infoButton.click()
+      await expect(dialog).toBeVisible()
+      await dialog.getByRole('button', { name: 'Ho capito' }).click()
+      await expect(dialog).toBeHidden()
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test('volontario senza famiglie: blocco Assistiti e codice nascosti', async ({ page, request }) => {
+    test.skip(
+      !hasStaffCredentials,
+      'Servono credenziali staff per creare un volontario demo senza famiglie.'
+    )
+    const fixture = await createRecognizedVolunteer(request, { familyNames: [] })
+
+    try {
+      await page.goto('/prenota')
+      await enterEmail(page, fixture.email)
+
+      await expect(page.locator('.identity-row')).toContainText(fixture.email)
+      await expect(page.locator('.identity-row').getByRole('button', { name: 'Cambia' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Assistiti', exact: true })).toHaveCount(0)
+      await expect(page.locator('.assistiti-card')).toHaveCount(0)
+      await expect(page.getByLabel('Codice assistito (opzionale)')).toHaveCount(0)
+      await expect(page.getByText('Chi ritira')).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    } finally {
+      await fixture.cleanup()
     }
   })
 
