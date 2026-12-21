@@ -5,6 +5,7 @@
     :persistent="loading"
     aria-labelledby="cancel-booking-title"
     @update:model-value="updateValue"
+    @keydown="trapTabKey"
   >
     <q-card class="entity-dialog-card public-dialog-card">
       <div class="public-dialog-header">
@@ -86,6 +87,7 @@
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
 import { assistitoLabel, bookingFamiglie, formatDateLabel } from './publicBookingUtils'
+import { trapTabKey } from 'src/utils/focusTrap'
 
 const props = defineProps({
   modelValue: {
