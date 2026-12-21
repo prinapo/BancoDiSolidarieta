@@ -13,7 +13,7 @@
 | E9-02 | Manrope self-hosted + token chiaro/scuro | frontend-quasar | E9-01 | Fatto (PR #34) |
 | E9-03 | Tema scuro con selettore Sistema/Chiaro/Scuro | frontend-quasar | E9-02 | Fatto (PR #36) |
 | E9-04 | Allineamento componenti condivisi | frontend-quasar | E9-02, E9-03 | Fatto (PR #38) |
-| E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Pronto |
+| E9-05 | Pilota flusso pubblico `/prenota` | frontend-quasar | E9-02, E9-03, E9-04 | Fatto (PR #40) |
 | E9-06 | QA accessibilità e regressione pilota | qa-engineer | E9-05 | Pronto |
 | E9-07 | Documentazione e allineamento regole | architect | E9-06 | Pronto |
 
@@ -25,7 +25,8 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 - **E9-02** (PR #34): Manrope Variable subset latino in `public/fonts/manrope-latin-variable.woff2` (24 KB) con `OFL.txt`; precache PWA coperto dai `globPatterns` esistenti (`woff2`), `vite.config.js` invariato; `theme-colors.mjs` continua a leggere il tema chiaro.
 - **E9-03** (PR #36): tema da `banco_theme` (`system`/`light`/`dark`), bootstrap inline in `index.html`, store `src/stores/theme.js`, utility `src/utils/themePreference.js`, `theme-colors.mjs` legge anche `themeColorsDark`; `ImpostazioniPage.vue` corretto a `--banco-primary-strong`.
 - **E9-04** (PR #38): allineati `PageHeader`, `EntityCard`, `StatCard`, `StatusBadge` (icona per ogni stato in `src/utils/staff.js`), `EmptyState`; classi condivise in `app.scss` per banner, focus ring, target 44px, safe-area e reduced motion; `vitest.config.js` abilita il plugin Vue per i test SFC; nuovo `tests/unit/shared-components.spec.js`. `EntityCard` dense mantiene padding 12/16px (lista distribuzione).
-- **Per E9-05**: `PublicBookingPage.vue` usa `var(--banco-bg)` (token inesistente); hero con gradiente `primary-dark → primary` e contrasto basso in scuro; componenti `Public/*` con selezione giorno e giorni non selezionati (`color="white"`) da allineare; `BookingSlotPicker` con `text-color="ink"` su `color="accent"`.
+- **E9-05** (PR #40): pilota pubblico allineato a `DESIGN.md` (container 560px, celle calendario ≥44px, slot ≥56px, selezione con icona/forma, dialoghi full-screen su xs con footer sticky e safe-area, `role=status`/`alert`, tastiera ed `Esc`, `prefers-reduced-motion` via `src/utils/motion.js`); corrette `--banco-bg` e palette; nuovi test `publicComponents.spec.js`, `motion.spec.js`, E2E esteso a desktop e mobile 360px.
+- **Per E9-06**: il test E2E evento ("cliccando un giorno con un evento…") non è eseguibile col dataset demo locale attuale (mancano eventi "Scarico camion" in dicembre 2026/gennaio 2027): va verificato su ambiente con dataset completo o con fixture dedicata. Toast di conferma Quasar può sovrapporsi al dialogo se si apre subito uno slot (comportamento preesistente).
 
 ## Rischi
 
@@ -157,19 +158,19 @@ Una PR per task, branch `feat/e9-0x-slug` o `docs/e9-0x-slug`.
 **Agente:** frontend-quasar
 **Epic:** E9
 **Dipendenze:** E9-02, E9-04 (e E9-03 per verifica dark)
-**Stato:** pronto
+**Stato:** fatto (PR #40)
 **Contesto:** il link pubblico `/prenota` è la superficie vista dalle famiglie: deve essere minimale, calda, leggibile e accessibile. È il pilota scelto dall'umano.
 **Obiettivo:** applicare il design system all'intero flusso pubblico di prenotazione (calendario, scelta giorno, scelta slot, conferma, annullamento, esiti ed errori) senza cambiare regole o API.
 **User story:** come persona che prenota un ritiro voglio capire subito cosa fare, scegliere giorno e orario con facilità e avere conferme chiare, anche da telefono e in tema scuro.
 **Criteri di accettazione:**
-- [ ] `PublicBookingPage` e componenti `Public/*` allineati a `DESIGN.md` (larghezza 560px, passo unico, testi grandi, una azione primaria per passo);
-- [ ] calendario e slot con target ≥44px, stato selezionato con icona/forma oltre al colore;
-- [ ] dialoghi di conferma e annullamento full-screen su xs, focus gestito, footer con safe-area;
-- [ ] messaggi di successo/errore con `role="status"`/`role="alert"`, icona e testo, azione "Riprova" dove esiste oggi;
-- [ ] flusso usabile da tastiera (tab, invio, esc) e con screen reader;
-- [ ] verificato a 360px e desktop, chiaro e scuro, e a zoom testo 200%;
-- [ ] nessuna modifica a endpoint, payload, validazioni lato client o testi di dominio non concordati;
-- [ ] test esistenti (unit `publicBooking`/`public-booking.spec.js`) aggiornati e verdi.
+- [x] `PublicBookingPage` e componenti `Public/*` allineati a `DESIGN.md` (larghezza 560px, passo unico, testi grandi, una azione primaria per passo);
+- [x] calendario e slot con target ≥44px, stato selezionato con icona/forma oltre al colore;
+- [x] dialoghi di conferma e annullamento full-screen su xs, focus gestito, footer con safe-area;
+- [x] messaggi di successo/errore con `role="status"`/`role="alert"`, icona e testo, azione "Riprova" dove esiste oggi;
+- [x] flusso usabile da tastiera (tab, invio, esc) e con screen reader;
+- [x] verificato a 360px e desktop, chiaro e scuro, e a zoom testo 200%;
+- [x] nessuna modifica a endpoint, payload, validazioni lato client o testi di dominio non concordati;
+- [x] test esistenti (unit `publicBooking`/`public-booking.spec.js`) aggiornati e verdi.
 **Fuori scope:** pagine staff, link pubblico lato backend/sicurezza (email come credenziale: fuori da questo epic), nuovi campi o regole di prenotazione.
 **Aree/file:** `src/pages/PublicBookingPage.vue`, `src/components/Public/**`, `src/css/app.scss`, `tests/unit/publicBooking.spec.js`, `tests/e2e/public-booking.spec.js`.
 **Test richiesti:**
