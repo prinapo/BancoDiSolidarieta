@@ -1,7 +1,7 @@
 # Epic E10 — Correzioni pagina pubblica `/prenota` (base pre-E9)
 
 **Data:** 2026-12-21
-**Stato epic:** in corso (E10-08 in review, PR #61)
+**Stato epic:** completato (E10-08 incluso)
 **Base:** `main` dopo revert E9 (`b7fda7b`, albero identico a `31f07b0`). La UI E9 è parcheggiata nel branch `archive/e9-design`. Development mostra la build pre-E9.
 **Richiesta:** feedback diretto dell'umano sulla pagina pubblica `/prenota`. Si procede un pezzo alla volta, con PR piccole e verifica su development solo dopo OK.
 
