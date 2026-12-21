@@ -27,6 +27,7 @@
               Prenota il tuo ritiro
             </h1>
             <q-btn
+              ref="instructionsTrigger"
               flat
               round
               dense
@@ -414,7 +415,11 @@
       </footer>
     </main>
 
-    <q-dialog v-model="instructionsOpen" aria-labelledby="instructions-title">
+    <q-dialog
+      v-model="instructionsOpen"
+      aria-labelledby="instructions-title"
+      @hide="restoreInstructionsFocus"
+    >
       <q-card class="public-instructions-card">
         <q-card-section class="row items-start no-wrap">
           <q-icon
@@ -502,6 +507,7 @@ import { todayISO } from 'src/utils/format'
 import BookingConfirmDialog from 'src/components/Public/BookingConfirmDialog.vue'
 import BookingCancelDialog from 'src/components/Public/BookingCancelDialog.vue'
 import PublicAssistitiCard from 'src/components/Public/PublicAssistitiCard.vue'
+import { useDialogFocusReturn } from 'src/composables/useDialogFocusReturn'
 import {
   assistitoLabel,
   bookingFamiglie,
@@ -565,6 +571,10 @@ const pendingSlot = ref(null)
 const confirmOpen = ref(false)
 const cancelOpen = ref(false)
 const instructionsOpen = ref(false)
+const {
+  triggerRef: instructionsTrigger,
+  restoreFocus: restoreInstructionsFocus
+} = useDialogFocusReturn()
 const successBanner = ref(null)
 const dayDetail = ref(null)
 

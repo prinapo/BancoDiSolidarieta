@@ -294,6 +294,13 @@ test.describe('Prenotazione pubblica', () => {
     await expect(instructions).toBeVisible()
     await instructions.getByRole('button', { name: 'Chiudi istruzioni' }).click()
     await expect(instructions).toBeHidden()
+    await expect(infoButton).toBeFocused()
+
+    await infoButton.click()
+    await expect(instructions).toBeVisible()
+    await instructions.getByRole('button', { name: 'Ho capito' }).click()
+    await expect(instructions).toBeHidden()
+    await expect(infoButton).toBeFocused()
 
     await expect(page.getByText('Prototipo con dati dimostrativi')).toBeVisible()
 
@@ -335,8 +342,15 @@ test.describe('Prenotazione pubblica', () => {
 
     await assistitiInfo.click()
     await expect(assistitiDialog).toBeVisible()
+    await assistitiDialog.getByRole('button', { name: 'Chiudi istruzioni assistiti' }).click()
+    await expect(assistitiDialog).toBeHidden()
+    await expect(assistitiInfo).toBeFocused()
+
+    await assistitiInfo.click()
+    await expect(assistitiDialog).toBeVisible()
     await assistitiDialog.getByRole('button', { name: 'Ho capito' }).click()
     await expect(assistitiDialog).toBeHidden()
+    await expect(assistitiInfo).toBeFocused()
 
     const days = page.locator('.public-calendar-day--bookable')
     await expect(days.first()).toBeVisible()
@@ -433,11 +447,13 @@ test.describe('Prenotazione pubblica', () => {
       await expect(dialog).toBeVisible()
       await dialog.getByRole('button', { name: 'Chiudi istruzioni assistiti' }).click()
       await expect(dialog).toBeHidden()
+      await expect(infoButton).toBeFocused()
 
       await infoButton.click()
       await expect(dialog).toBeVisible()
       await dialog.getByRole('button', { name: 'Ho capito' }).click()
       await expect(dialog).toBeHidden()
+      await expect(infoButton).toBeFocused()
     } finally {
       await fixture.cleanup()
     }
