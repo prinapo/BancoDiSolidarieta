@@ -1,0 +1,181 @@
+# Epic E10 — Correzioni pagina pubblica `/prenota` (base pre-E9)
+
+**Data:** 2026-12-21
+**Stato epic:** in corso
+**Base:** `main` dopo revert E9 (`b7fda7b`, albero identico a `31f07b0`). La UI E9 è parcheggiata nel branch `archive/e9-design`. Development mostra la build pre-E9.
+**Richiesta:** feedback diretto dell'umano sulla pagina pubblica `/prenota`. Si procede un pezzo alla volta, con PR piccole e verifica su development solo dopo OK.
+
+## Decisioni approvate
+- **Header pubblico uguale alle altre pagine**: stessa barra (`q-header` con nome banco), senza menu; a destra resta l'accesso staff. Niente hero con gradiente/icona diversa.
+- **Nome banco dinamico** dal campo impostazioni `nome_banco` (fallback `Banco di Solidarietà`) in tutti gli header: pagine staff, pagina pubblica, login.
+- **Logo**: per ora NON si mette nelle pagine; `originaldata/logo.svg` resta per un task futuro.
+- **Istruzioni**: icona **i** accanto a "Prenota il tuo ritiro" → modale con le informazioni; niente paragrafo lungo nel hero.
+- **Email e identità**:
+  - primo accesso (nessuna email salvata): campo email da compilare, come oggi;
+  - email presente: una sola riga compatta con `email · Cambia`, senza "Stai prenotando come" né "Email riconosciuta";
+  - email non riconosciuta: resta la possibilità di cambiare/inserire l'email tramite **Cambia**;
+  - senza email non si prosegue;
+  - email riconosciuta senza famiglie associate: nessun blocco famiglie, si procede a Data/Ora e si verifica in consegna.
+- **Assistiti**: "Chi ritira" → **Assistiti**; niente istruzioni inline, icona **i** → modale istruzioni; elenco famiglie molto più compatto.
+- **Calendario**: titolo "Calendario" → **Data**; celle giorno quadrate esatte (≥44px a 360px).
+- **Orari**: titolo "Scegli l'orario" → **Ora**, con la data accanto; via "slot da 3 minuti"; quadrati identici ai giorni del calendario; griglia a 7 colonne di partenza che si adatta alla larghezza come oggi; testo orario non in grassetto.
+- **Desktop**: resta come nella pre-E9 (contenitore 560px centrato, colonna singola).
+
+## Avanzamento
+
+| ID | Task | Agente | Dipende da | Stato |
+|---|---|---|---|---|
+| E10-01 | Info pubbliche del banco (`GET /public/info`) | backend-directus | — | Pronto |
+| E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | Pronto |
+| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Pronto |
+| E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Pronto |
+| E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Pronto |
+| E10-06 | Deploy development | devops-release | E10-05 + OK umano | In attesa |
+
+## Rischi
+
+| ID | Rischio | Mitigazione |
+|---|---|---|
+| R1 | Il nuovo endpoint pubblico espone dati sensibili | Restituire solo `bankName` e `pickupLocation`; nessun dato di assistiti/volontari; test dedicato |
+| R2 | Test E2E esistenti dipendono dai testi "Calendario"/"Scegli l'orario"/"Stai prenotando come" | Aggiornare i selettori/test mantenendo la copertura |
+| R3 | Regressioni su layout desktop pre-E9 | Mantenere contenitore 560px; verifica 1280px oltre a 360px |
+| R4 | Celle troppo piccole su 360px dopo il passaggio a quadrati | Ricalibrare padding/gap mantenendo target ≥44px e nessuno scroll orizzontale |
+| R5 | Nome banco non disponibile all'avvio (rete/errore) | Fallback `Banco di Solidarietà`, nessun blocco del flusso |
+
+---
+
+## Task E10-01 — Info pubbliche del banco
+
+**Agente:** backend-directus
+**Epic:** E10
+**Dipendenze:** —
+**Contesto:** `readSettings()` legge `nome_banco` in `settings.bankName` e `luogo_ritiro` in `settings.pickupLocation`, ma la pagina pubblica e il login hanno il nome scritto nel codice. Serve un modo pubblico e sicuro per leggere nome (e luogo di ritiro per il modale informativo).
+**Obiettivo:** esporre le informazioni pubbliche del banco con un endpoint dedicato.
+**Criteri di accettazione:**
+- [ ] nuovo endpoint `GET /banco-api/public/info` (senza autenticazione) che risponde `{ bankName, pickupLocation }` leggendo le impostazioni;
+- [ ] nessun altro dato delle impostazioni esposto (niente `adminEmail`, slug, template, ecc.);
+- [ ] fallback `bankName: 'Banco di Solidarietà'`, `pickupLocation: ''` se mancano;
+- [ ] risposta senza cache lato client o con intestazioni coerenti al resto degli endpoint pubblici;
+- [ ] `docs/api.md` aggiornato con contratto ed esempio;
+- [ ] test backend/unitari aggiunti o aggiornati.
+**Fuori scope:** frontend, modifiche a schema/permessi Directus, logo.
+**Aree/file:** `directus/extensions/banco-api/src/**`, `docs/api.md`, test backend.
+**Test richiesti:** unit/integration endpoint (valori da impostazioni, fallback, campi ammessi).
+**Permessi/ruoli:** endpoint pubblico sola lettura di due campi non sensibili.
+**Rischi:** R1.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E10-02 — Header unificato, nome dinamico, riga identità e modale istruzioni
+
+**Agente:** frontend-quasar
+**Epic:** E10
+**Dipendenze:** E10-01
+**Contesto:** la pagina pubblica ha un hero diverso dall'header delle pagine staff; il nome banco è scritto nel codice in `PublicBookingPage.vue`, `MainLayout.vue`, `LoginPage.vue`; le istruzioni occupano troppo spazio; la card identità è ingombrante.
+**Obiettivo:** rendere l'header pubblico coerente con il resto dell'app, con nome banco dinamico, una riga identità compatta e le istruzioni dentro un modale.
+**Criteri di accettazione:**
+- [ ] servizio/store frontend per `GET /banco-api/public/info` con fallback `Banco di Solidarietà`;
+- [ ] nome banco dinamico in `MainLayout.vue`, `LoginPage.vue` e header pubblico (anche `<title>` della pagina pubblica se opportuno);
+- [ ] header pubblico con la stessa barra delle altre pagine (q-header/q-toolbar, nome banco), senza menu/drawer; a destra resta l'accesso staff con `aria-label`;
+- [ ] "Prenota il tuo ritiro" con icona **i** (`aria-label` italiano) che apre un `q-dialog` accessibile con le istruzioni (testo attuale del hero, più luogo di ritiro se valorizzato); niente paragrafo lungo nel hero;
+- [ ] primo accesso senza email: card/campo email come oggi (non si prosegue senza email);
+- [ ] email presente: una sola riga compatta con `email` e bottone **Cambia**; rimossi "Stai prenotando come" e "Email riconosciuta"; premendo Cambia si torna al campo email;
+- [ ] nessun layout desktop nuovo: contenitore pubblico 560px centrato come pre-E9;
+- [ ] test esistenti aggiornati se cambiano i selettori, senza indebolirli.
+**Fuori scope:** blocco Assistiti (E10-03), calendario/orari (E10-04), logo, tema scuro/E9.
+**Aree/file:** `src/services/public.service.js`, `src/stores/publicBooking.js` (o store info dedicato), `src/layouts/MainLayout.vue`, `src/pages/LoginPage.vue`, `src/pages/PublicBookingPage.vue`, `src/css/app.scss` se necessario, test collegati.
+**Test richiesti:** unit store/servizio info (successo/fallback); E2E primo accesso email, email salvata con riga identità e Cambia.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R2, R3, R5.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E10-03 — Blocco Assistiti compatto e modale istruzioni
+
+**Agente:** frontend-quasar
+**Epic:** E10
+**Dipendenze:** E10-02
+**Contesto:** la card "Chi ritira" contiene istruzioni lunghe, un titolo da cambiare e una lista famiglie poco compatta; per volontari riconosciuti senza famiglie il blocco non serve.
+**Obiettivo:** rinominare in "Assistiti", spostare le istruzioni in un modale e compattare l'elenco famiglie.
+**Criteri di accettazione:**
+- [ ] titolo card "Assistiti" (da "Chi ritira");
+- [ ] istruzioni rimosse dal corpo e disponibili tramite icona **i** (`aria-label` italiano) che apre un modale accessibile con gli stessi contenuti;
+- [ ] elenco famiglie molto più compatto (spaziature/righe ridotte, checkbox dense) mantenendo target e leggibilità a 360px;
+- [ ] email riconosciuta senza famiglie associate: nessun blocco Assistiti e nessun campo "Codice assistito", si prosegue a Data/Ora; verifica in consegna;
+- [ ] email non riconosciuta: resta possibile cambiare/inserire l'email; comportamento di prenotazione invariato (famiglia associata in consegna);
+- [ ] test unit/E2E aggiornati, senza indebolirli.
+**Fuori scope:** header/identità (E10-02), calendario/orari (E10-04), modifiche a API/permessi.
+**Aree/file:** `src/pages/PublicBookingPage.vue`, eventuale componente per la lista famiglie, `tests/unit/**`, `tests/e2e/public-booking.spec.js`.
+**Test richiesti:** unit stato/visibilità blocco per volontario con famiglie, senza famiglie, non riconosciuto; E2E del flusso.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R2.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E10-04 — Calendario quadrato, titoli Data/Ora, slot quadrati
+
+**Agente:** frontend-quasar
+**Epic:** E10
+**Dipendenze:** E10-03
+**Contesto:** celle giorno non quadrate (min-height 58/48px vs ~42px di larghezza), titoli da cambiare, orari rettangolari e con testo in grassetto.
+**Obiettivo:** rendere giorni e orari quadrati e coerenti, aggiornare i titoli.
+**Criteri di accettazione:**
+- [ ] titolo calendario "Calendario" → **Data**;
+- [ ] celle giorno quadrate (`aspect-ratio: 1`), stesso raggio/bordo, con padding/gap ricalibrati: quadrati esatti, ≥44px a 360px e nessuno scroll orizzontale;
+- [ ] titolo "Scegli l'orario" → **Ora**, con la data accanto (es. `Ora · lunedì 22 dicembre`);
+- [ ] rimossa la scritta "slot da 3 minuti";
+- [ ] bottoni orario quadrati identici ai giorni del calendario (stessa forma, bordo, raggio, dimensione);
+- [ ] griglia orari a 7 colonne di partenza come il calendario, poi si adatta alla larghezza come oggi;
+- [ ] testo dell'ora non in grassetto;
+- [ ] layout desktop pre-E9 invariato (560px centrato);
+- [ ] test aggiornati, senza indebolirli.
+**Fuori scope:** header/identità/Assistiti (E10-02/E10-03), logica di prenotazione, backend.
+**Aree/file:** `src/components/Public/PublicMonthCalendar.vue`, `src/components/Public/BookingSlotPicker.vue`, `src/pages/PublicBookingPage.vue`, test collegati.
+**Test richiesti:** unit se ci sono utility toccate; E2E flusso pubblico aggiornato; verifica visiva 360px e 1280px.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R2, R3, R4.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E10-05 — QA test unit/E2E e verifica 360px/desktop
+
+**Agente:** qa-engineer
+**Epic:** E10
+**Dipendenze:** E10-04
+**Contesto:** dopo le modifiche a header, email, Assistiti, calendario e orari serve evidenza che il flusso pubblico resta corretto e accessibile.
+**Obiettivo:** aggiornare/estendere i test del flusso pubblico e produrre evidenze per mobile 360px e desktop.
+**Criteri di accettazione:**
+- [ ] E2E del flusso pubblico verdi: primo accesso con email, email salvata con Cambia, volontario con famiglie, senza famiglie, non riconosciuto, prenotazione e annullamento;
+- [ ] verifica 360px e 1280px: nessuno scroll orizzontale, celle giorno e orari quadrate, target ≥44px;
+- [ ] verifica testi: "Data", "Ora" con data, nessuna occorrenza di "slot da 3 minuti" / "Stai prenotando come" / "Email riconosciuta" / "Chi ritira";
+- [ ] nessun test rimosso o indebolito; suite unit/E2E verde;
+- [ ] difetti riportati al PM con passi di riproduzione e severità.
+**Fuori scope:** modifiche a codice applicativo, deploy.
+**Aree/file:** `tests/e2e/public-booking.spec.js`, `tests/e2e/support/**`, `tests/unit/**`.
+**Test richiesti:** come sopra; evidenze in PR.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** R2, R4.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Task E10-06 — Deploy development
+
+**Agente:** devops-release
+**Epic:** E10
+**Dipendenze:** E10-05 + OK umano
+**Contesto:** dopo la verifica locale e QA si pubblica in development per il controllo visivo dell'umano.
+**Criteri di accettazione:**
+- [ ] deploy solo development (`npm run release:dev -- --yes`), nessuna azione su produzione;
+- [ ] smoke test e verifica build servita su `https://development.bdsgp2.org`, incluso `/prenota`;
+- [ ] riportare release/versione e note su cache/service worker.
+**Fuori scope:** produzione, modifiche al codice.
+**Aree/file:** — (solo deploy).
+**Test richiesti:** smoke test documentato.
+**Permessi/ruoli:** nessuna modifica.
+**Rischi:** nessuno rilevante.
+**Definition of Ready:** sì. **DoD:** `AGENTS.md`.
