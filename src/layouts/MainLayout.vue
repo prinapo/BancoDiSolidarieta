@@ -12,7 +12,7 @@
           @click="drawer = !drawer"
         />
         <q-toolbar-title class="app-title">
-          <span class="app-title__brand">Banco di Solidarietà</span>
+          <span class="app-title__brand">{{ bankInfo.bankName }}</span>
           <span class="text-caption q-ml-sm text-primary-soft gt-sm app-title__version">
             v{{ appVersion }}
           </span>
@@ -64,6 +64,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
+import { useBankInfoStore } from 'src/stores/bankInfo'
 import { APP_VERSION } from 'src/utils/version'
 import {
   MENU_GROUP_LABELS,
@@ -78,6 +79,7 @@ const drawer = ref(false)
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const bankInfo = useBankInfoStore()
 const appVersion = APP_VERSION
 
 const menu = computed(() => menuItemsFor(auth.level))
@@ -101,6 +103,7 @@ async function logout() {
 }
 
 onMounted(async () => {
+  bankInfo.load()
   // Rilegge sempre il livello: un cambio ruolo fatto da un altro admin deve
   // valere dopo un reload, non restare bloccato nella cache locale.
   if (auth.isAuthenticated) {
@@ -130,21 +133,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.app-toolbar {
-  min-height: 48px;
-  padding: 0 4px;
-}
-
-.app-toolbar .app-title {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.app-title__version {
-  font-weight: 400;
-}
-
 .level-badge {
   font-size: 10px;
   letter-spacing: 0.02em;
@@ -156,11 +144,5 @@ onMounted(async () => {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-@media (min-width: 600px) {
-  .app-toolbar .app-title {
-    font-size: 19px;
-  }
 }
 </style>

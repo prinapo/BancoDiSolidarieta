@@ -5,6 +5,33 @@ import { API_URL } from './support/env.js'
 // l'eventuale prenotazione rimasta attiva se il test si interrompe.
 let createdEmail = ''
 
+function uniqueEmail(label) {
+  return `e2e.public.${label}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.org`
+}
+
+async function fetchPublicInfo(request) {
+  try {
+    const response = await request.get(`${API_URL}/banco-api/public/info`)
+    if (response.ok()) {
+      const payload = await response.json()
+      return {
+        bankName: payload?.bankName || 'Banco di Solidarietà',
+        pickupLocation: payload?.pickupLocation || ''
+      }
+    }
+  } catch {
+    // L'endpoint potrebbe non essere ancora deployato in development.
+  }
+  return { bankName: 'Banco di Solidarietà', pickupLocation: '' }
+}
+
+async function enterEmail(page, email) {
+  await page.getByLabel('La tua email').fill(email)
+  await page.getByRole('button', { name: 'Continua' }).click()
+  await expect(page.locator('.identity-row')).toContainText(email)
+  await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+}
+
 async function cancelLeftoverBooking(request, email) {
   if (!email) return
   try {
@@ -39,14 +66,19 @@ async function ensureBookingView(page) {
 }
 
 test.describe('Prenotazione pubblica', () => {
-  test('espone il link di accesso staff dalla home', async ({ page }) => {
+  test('espone il link di accesso staff dalla home', async ({ page, request }) => {
+    const { bankName } = await fetchPublicInfo(request)
     await page.goto('/prenota')
+
+    await expect(page.locator('.q-header')).toContainText(bankName)
+    await expect(page).toHaveTitle(new RegExp(`${bankName}.*Prenota il tuo ritiro`))
 
     const staffLink = page.getByRole('link', { name: 'Accesso staff' })
     await expect(staffLink).toBeVisible()
 
     await staffLink.click()
     await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByText(bankName)).toBeVisible()
     await expect(page.getByLabel('Email')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible()
   })
@@ -56,16 +88,54 @@ test.describe('Prenotazione pubblica', () => {
     createdEmail = ''
   })
 
-  test('mostra giorni e slot disponibili', async ({ page }) => {
+  test('header, istruzioni, primo accesso email e calendario con slot', async ({ page, request }) => {
+    const { bankName, pickupLocation } = await fetchPublicInfo(request)
     await page.goto('/prenota')
 
+    await expect(page.locator('.q-header')).toContainText(bankName)
+    await expect(page).toHaveTitle(new RegExp(`${bankName}.*Prenota il tuo ritiro`))
     await expect(
-      page.getByRole('heading', { name: 'Banco di Solidarietà', exact: true })
+      page.getByRole('heading', { name: 'Prenota il tuo ritiro', exact: true })
     ).toBeVisible()
-    await expect(page.getByText('Prenota il ritiro del pacco')).toBeVisible()
+    await expect(page.getByText('Prenota il ritiro del pacco')).toHaveCount(0)
+    await expect(page.getByText(/Scegli un giorno dal calendario/)).toHaveCount(0)
+
+    const infoButton = page.getByRole('button', {
+      name: 'Istruzioni per la prenotazione'
+    })
+    await expect(infoButton).toBeVisible()
+    await infoButton.click()
+
+    const instructions = page.getByRole('dialog', {
+      name: 'Come funziona la prenotazione'
+    })
+    await expect(instructions).toBeVisible()
+    await expect(instructions).toContainText(
+      'Scegli un giorno dal calendario. Le prenotazioni dei ritiri sono aperte nei prossimi 10 giorni; gli eventi si possono prenotare dal loro giorno.'
+    )
+    if (pickupLocation) {
+      await expect(instructions).toContainText(pickupLocation)
+    }
+    await page.keyboard.press('Escape')
+    await expect(instructions).toBeHidden()
+
+    await infoButton.click()
+    await expect(instructions).toBeVisible()
+    await instructions.getByRole('button', { name: 'Chiudi istruzioni' }).click()
+    await expect(instructions).toBeHidden()
+
     await expect(page.getByText('Prototipo con dati dimostrativi')).toBeVisible()
 
-    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    // Primo accesso: niente calendario o slot finché manca l'email.
+    await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toBeVisible()
+    await expect(page.getByLabel('La tua email')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continua' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0)
+    await expect(page.locator('.slot-button')).toHaveCount(0)
+
+    await enterEmail(page, uniqueEmail('view'))
+    await expect(page.getByText('Stai prenotando come')).toHaveCount(0)
+    await expect(page.getByText('Email riconosciuta')).toHaveCount(0)
     await expect(page.getByText('Scegli un giorno per vedere gli orari.')).toHaveCount(0)
 
     const days = page.locator('.public-calendar-day--bookable')
@@ -92,6 +162,7 @@ test.describe('Prenotazione pubblica', () => {
 
   test('cliccando un giorno con un evento mostra il blocco evento', async ({ page }) => {
     await page.goto('/prenota')
+    await enterEmail(page, uniqueEmail('event'))
 
     let eventDay = page.getByRole('button', { name: /Scarico camion/i }).first()
     if ((await eventDay.count()) === 0) {
@@ -133,6 +204,7 @@ test.describe('Prenotazione pubblica', () => {
     const event = day.events[0]
     const escaped = event.titolo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     await page.goto('/prenota')
+    await enterEmail(page, uniqueEmail('selector'))
 
     await page
       .getByRole('button', { name: new RegExp(`consegne.*${escaped}|${escaped}.*consegne`, 'i') })
@@ -153,17 +225,25 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.locator('.slot-button')).toHaveCount(0)
   })
 
-  test('prenota con email nuova e poi annulla', async ({ page }) => {
-    const email = `e2e.public.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.org`
+  test('email nuova: riga compatta, prenota e poi annulla', async ({ page }) => {
+    const email = uniqueEmail('booking')
     createdEmail = email
 
     await page.goto('/prenota')
 
+    // Primo accesso: il calendario non è disponibile senza email.
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0)
+
     await page.getByLabel('La tua email').fill(email)
     await page.getByRole('button', { name: 'Continua' }).click()
 
-    // Email non censita: la UI permette di lasciare vuoto e associare al ritiro.
-    await expect(page.locator('#app').getByText(/Email non ancora registrata/).first()).toBeVisible()
+    // Email non censita: riga compatta con Cambia, si procede a Data/Ora.
+    const identityRow = page.locator('.identity-row')
+    await expect(identityRow).toContainText(email)
+    await expect(identityRow.getByRole('button', { name: 'Cambia' })).toBeVisible()
+    await expect(page.getByText('Stai prenotando come')).toHaveCount(0)
+    await expect(page.getByText('Email riconosciuta')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
 
     // Seleziona esplicitamente il primo giorno e il primo slot libero.
     await page.locator('.public-calendar-day--bookable').first().click()
@@ -234,5 +314,40 @@ test.describe('Prenotazione pubblica', () => {
     ).toBeEnabled()
 
     createdEmail = ''
+  })
+
+  test('email salvata: riga compatta e Cambia torna al campo email', async ({ page }) => {
+    const email = uniqueEmail('persist')
+
+    await page.goto('/prenota')
+
+    await expect(page.locator('.identity-row')).toHaveCount(0)
+    await expect(page.getByLabel('La tua email')).toBeVisible()
+
+    await page.getByLabel('La tua email').fill(email)
+    await page.getByRole('button', { name: 'Continua' }).click()
+
+    const row = page.locator('.identity-row')
+    await expect(row).toBeVisible()
+    await expect(row).toContainText(email)
+    await expect(row.getByRole('button', { name: 'Cambia' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toHaveCount(0)
+    await expect(page.getByText('Stai prenotando come')).toHaveCount(0)
+    await expect(page.getByText('Email riconosciuta')).toHaveCount(0)
+
+    // L'email resta salvata al reload: niente card grande, una sola riga compatta.
+    await page.reload()
+    await expect(row).toContainText(email)
+    await expect(row.getByRole('button', { name: 'Cambia' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+
+    await row.getByRole('button', { name: 'Cambia' }).click()
+    await expect(page.getByRole('heading', { name: 'Inizia da qui' })).toBeVisible()
+    await expect(page.getByLabel('La tua email')).toBeVisible()
+    await expect(page.locator('.identity-row')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toHaveCount(0)
+    await expect(page.locator('.slot-button')).toHaveCount(0)
+    expect(await page.evaluate(() => localStorage.getItem('banco_public_email'))).toBeNull()
   })
 })
