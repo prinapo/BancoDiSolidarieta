@@ -34,6 +34,35 @@ npm run build:dev && npx vite preview --port 9031
 E2E_BASE_URL=http://127.0.0.1:9031 npx playwright test tests/e2e/pwa.spec.js
 ```
 
+## Prenotazione pubblica (E10)
+
+`tests/e2e/public-booking.spec.js` copre il flusso `/prenota` aggiornato:
+
+- header pubblico con nome banco dinamico e accesso staff;
+- modale istruzioni e modale Assistiti: `role="dialog"`,
+  `aria-modal`/`aria-labelledby`, focus nel dialogo all'apertura, chiusura con
+  Esc/close/“Ho capito” e ritorno del focus al pulsante con Esc;
+- primo accesso con campo email e calendario nascosto finché manca l'email;
+- email salvata in riga compatta con **Cambia** (persistenza al reload);
+- volontario riconosciuto con famiglie, senza famiglie (nessun blocco
+  Assistiti) ed email non riconosciuta;
+- prenotazione, annullamento e aggiornamento dello slot;
+- layout a 360px e 1280px: nessuno scroll orizzontale, contenitore 920px su
+  desktop, celle giorno e orari quadrati (larghezza ≈ altezza) e target ≥44px;
+- titoli **Data** e **Ora · data** e assenza dei vecchi testi.
+
+I casi evento e volontario con famiglie creano fixture usa-e-getta via API
+staff (`E2E_STAFF_EMAIL`/`E2E_STAFF_PASSWORD`, oppure `ADMIN_EMAIL`/
+`ADMIN_PASSWORD` dal `.env` locale) e le rimuovono in `finally`. Senza
+credenziali staff quei test vengono saltati con un messaggio esplicito.
+
+```bash
+E2E_BASE_URL=http://localhost:9030 npx playwright test tests/e2e/public-booking.spec.js
+```
+
+I test usano solo dati finti (`e2e.*@example.org`) e non vanno eseguiti in
+produzione.
+
 ## Comandi
 
 ```bash
