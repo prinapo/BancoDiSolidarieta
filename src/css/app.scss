@@ -3,30 +3,16 @@
    Stati funzionali: salvia soft (positivo) e mattone soft (negativo), fuori palette
    Tutti i colori dell'app vivono qui. I componenti usano solo variabili
    semantiche o classi definite in questo file.
-   Font: Manrope Variable (SIL OFL), self-hosted in public/fonts/.
    ========================================================================== */
 
-@font-face {
-  font-family: 'Manrope';
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('/fonts/manrope-latin-variable.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* Tema chiaro */
 :root,
-body.body--light {
+body.body--light,
+body.body--dark {
   /* Brand */
   --banco-primary: #c24b10;
   --banco-primary-dark: #9f3f0b;
-  --banco-primary-strong: #9f3f0b;
   --banco-primary-soft: #fbe2d5;
   --banco-primary-rgb: 194 75 16;
-  --banco-on-primary: #ffffff;
 
   --banco-secondary: #315762;
 
@@ -39,9 +25,9 @@ body.body--light {
   --banco-surface: #ffffff;
   --banco-surface-alt: #f4f5f5;
   --banco-border: #d6dee1;
-  --banco-border-interactive: #6b838c;
   --banco-ink: #315762;
   --banco-muted: #4c6670;
+  --banco-on-primary: #ffffff;
 
   /* Stati */
   --banco-positive: #526842;
@@ -53,11 +39,6 @@ body.body--light {
   --banco-warning-soft: #f7ebcb;
   --banco-info: #2f6f7e;
   --banco-info-soft: #dceef1;
-
-  /* Hero */
-  --banco-hero-from: #c24b10;
-  --banco-hero-to: #9f3f0b;
-  --banco-on-hero: #ffffff;
 
   /* Alias semantici */
   --banco-text: var(--banco-ink);
@@ -87,120 +68,10 @@ body.body--light {
   --q-info: var(--banco-info);
 }
 
-/* Tema scuro */
-body.body--dark {
-  color-scheme: dark;
-
-  /* Brand */
-  --banco-primary: #f08a4b;
-  --banco-primary-dark: #c9631f;
-  --banco-primary-strong: #ffb47f;
-  --banco-primary-soft: #3a2418;
-  --banco-primary-rgb: 240 138 75;
-  --banco-on-primary: #1b120c;
-
-  --banco-secondary: #8fb7c2;
-
-  --banco-accent: #8fb7c2;
-  --banco-accent-soft: #1f3138;
-  --banco-accent-rgb: 143 183 194;
-
-  /* Neutri */
-  --banco-background: #15191b;
-  --banco-surface: #1c2326;
-  --banco-surface-alt: #232c30;
-  --banco-border: #33424a;
-  --banco-border-interactive: #6d8a94;
-  --banco-ink: #eef2f3;
-  --banco-muted: #a9b8bf;
-
-  /* Stati */
-  --banco-positive: #a9c78f;
-  --banco-positive-soft: #22301c;
-  --banco-negative: #ff9d90;
-  --banco-negative-soft: #3a211f;
-  --banco-warning: #f0be6a;
-  --banco-warning-ink: #ffd18a;
-  --banco-warning-soft: #3a2d16;
-  --banco-info: #8fc7d3;
-  --banco-info-soft: #1c2f34;
-
-  /* Hero */
-  --banco-hero-from: #7a3a14;
-  --banco-hero-to: #3f2110;
-  --banco-on-hero: #fff7f2;
-
-  /* Alias semantici */
-  --banco-text: var(--banco-ink);
-  --banco-text-muted: var(--banco-muted);
-  --banco-success: var(--banco-positive);
-  --banco-danger: var(--banco-negative);
-  --banco-danger-soft: var(--banco-negative-soft);
-  --banco-disabled-bg: var(--banco-surface-alt);
-  --banco-disabled-text: var(--banco-muted);
-
-  /* Ombre, overlay e focus */
-  --banco-shadow-sm: 0 8px 20px rgb(0 0 0 / 35%);
-  --banco-shadow: 0 10px 28px rgb(0 0 0 / 40%);
-  --banco-shadow-lg: 0 14px 32px rgb(0 0 0 / 45%);
-  --banco-focus-ring: 0 0 0 3px rgb(240 138 75 / 45%);
-  --banco-white-18: rgb(255 255 255 / 18%);
-  --banco-white-60: rgb(255 255 255 / 6%);
-  --banco-accent-15: rgb(var(--banco-accent-rgb) / 15%);
-
-  /* Token Quasar */
-  --q-primary: var(--banco-primary);
-  --q-secondary: var(--banco-secondary);
-  --q-accent: var(--banco-accent);
-  --q-positive: var(--banco-positive);
-  --q-negative: var(--banco-negative);
-  --q-warning: var(--banco-warning-ink);
-  --q-info: var(--banco-info);
-  --q-dark: var(--banco-surface);
-  --q-dark-page: var(--banco-background);
-}
-
 body {
   background: var(--banco-background);
   color: var(--banco-ink);
-  font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
-}
-
-/* Il selettore body.body--dark di Quasar ha specificità maggiore su body. */
-body.body--light,
-body.body--dark {
-  background: var(--banco-background);
-  color: var(--banco-ink);
-}
-
-/* Componenti Quasar in tema scuro: superficie e testo dalla palette banco. */
-body.body--dark .q-dark {
-  background: var(--banco-surface);
-  color: var(--banco-ink);
-}
-
-body.body--dark .q-btn.bg-primary,
-body.body--dark .q-btn.bg-positive,
-body.body--dark .q-btn.bg-negative,
-body.body--dark .q-btn.bg-warning {
-  color: var(--banco-on-primary) !important;
-}
-
-body.body--dark .q-badge {
-  color: var(--banco-on-primary);
-}
-
-body.body--dark .q-date__header,
-body.body--dark .q-time__header {
-  color: var(--banco-on-primary);
-}
-
-body.body--dark .q-notification.bg-primary,
-body.body--dark .q-notification.bg-positive,
-body.body--dark .q-notification.bg-negative,
-body.body--dark .q-notification.bg-info,
-body.body--dark .q-notification.bg-warning {
-  color: var(--banco-on-primary) !important;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 /* --------------------------------------------------------------------------
@@ -247,16 +118,12 @@ body.body--dark .q-notification.bg-warning {
   color: var(--banco-ink) !important;
 }
 
-.text-on-primary {
-  color: var(--banco-on-primary) !important;
-}
-
 .text-primary-soft {
   color: var(--banco-primary-soft) !important;
 }
 
 .text-primary-strong {
-  color: var(--banco-primary-strong) !important;
+  color: var(--banco-primary-dark) !important;
 }
 
 .text-accent-strong {
@@ -275,92 +142,26 @@ body.body--dark .q-notification.bg-warning {
   color: var(--banco-warning-ink) !important;
 }
 
-.text-info-strong {
-  color: var(--banco-info) !important;
-}
-
 .text-muted {
   color: var(--banco-muted) !important;
-}
-
-/* Banner condivisi: icona + testo, colori semantici del tema attivo. */
-.banco-banner,
-.banco-error-banner,
-.banco-success-banner,
-.banco-warning-banner,
-.banco-info-banner {
-  border: 1px solid transparent;
-  border-radius: 12px !important;
-  font-weight: 500;
 }
 
 .banco-error-banner {
   background: var(--banco-negative-soft) !important;
   color: var(--banco-negative) !important;
-  border-color: color-mix(in srgb, var(--banco-negative) 28%, transparent) !important;
+  border: 1px solid rgb(143 64 56 / 22%);
 }
 
 .banco-success-banner {
   background: var(--banco-positive-soft) !important;
   color: var(--banco-positive) !important;
-  border-color: color-mix(in srgb, var(--banco-positive) 28%, transparent) !important;
+  border: 1px solid rgb(82 104 66 / 22%);
 }
 
 .banco-warning-banner {
   background: var(--banco-warning-soft) !important;
   color: var(--banco-warning-ink) !important;
-  border-color: color-mix(in srgb, var(--banco-warning-ink) 28%, transparent) !important;
-}
-
-.banco-info-banner {
-  background: var(--banco-info-soft) !important;
-  color: var(--banco-info) !important;
-  border-color: color-mix(in srgb, var(--banco-info) 28%, transparent) !important;
-}
-
-.banco-banner .q-btn,
-.banco-error-banner .q-btn,
-.banco-success-banner .q-btn,
-.banco-warning-banner .q-btn,
-.banco-info-banner .q-btn {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-/* --------------------------------------------------------------------------
-   Focus, target touch, safe-area e movimento ridotto
-   -------------------------------------------------------------------------- */
-
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-[tabindex]:focus-visible,
-.q-btn:focus-visible,
-.q-item:focus-visible,
-.q-tab:focus-visible {
-  outline: 3px solid var(--banco-primary) !important;
-  outline-offset: 2px;
-}
-
-.banco-touch-target,
-.icon-action {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.banco-safe-bottom {
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
-}
-
-.q-btn--disabled,
-.q-btn[disabled],
-button:disabled,
-input:disabled,
-select:disabled,
-textarea:disabled {
-  cursor: not-allowed;
+  border: 1px solid rgb(154 74 0 / 22%);
 }
 
 /* --------------------------------------------------------------------------
@@ -368,41 +169,28 @@ textarea:disabled {
    -------------------------------------------------------------------------- */
 
 .banco-card {
-  border: 1px solid var(--banco-border);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--banco-surface);
   box-shadow: var(--banco-shadow);
 }
 
 .banco-card--interactive {
   cursor: pointer;
-  transition:
-    box-shadow 0.15s ease,
-    transform 0.15s ease,
-    border-color 0.15s ease;
+  transition: box-shadow 0.15s ease;
 }
 
 .banco-card--interactive:hover {
-  border-color: color-mix(in srgb, var(--banco-primary) 40%, var(--banco-border));
   box-shadow: var(--banco-shadow-lg);
 }
 
-.banco-card--interactive:active {
-  transform: translateY(1px);
-  box-shadow: var(--banco-shadow);
-}
-
 .banco-card--interactive:focus-visible {
-  outline: 3px solid var(--banco-primary);
-  outline-offset: 2px;
-  box-shadow: var(--banco-shadow), var(--banco-focus-ring);
+  outline: none;
+  box-shadow: var(--banco-focus-ring);
 }
 
-.banco-card--interactive[aria-disabled='true'],
-.banco-card--interactive.is-disabled {
-  pointer-events: none;
-  cursor: not-allowed;
-  opacity: 0.6;
+.icon-action {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .readonly-field .q-field__control {
@@ -416,10 +204,7 @@ textarea:disabled {
 .entity-dialog-card {
   width: min(680px, 94vw);
   max-height: 90vh;
-  border: 1px solid var(--banco-border);
-  border-radius: 16px;
-  background: var(--banco-surface);
-  box-shadow: var(--banco-shadow-lg);
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -429,33 +214,22 @@ textarea:disabled {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .dialog-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  gap: 8px;
+  padding: 10px 16px;
   border-top: 1px solid var(--banco-border);
   background: var(--banco-surface);
 }
 
 .dialog-footer .q-btn {
-  min-width: 44px;
   min-height: 44px;
-}
-
-@media (min-width: 600px) {
-  .dialog-footer {
-    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-  }
 }
 
 @media (max-width: 599px) {
@@ -464,25 +238,11 @@ textarea:disabled {
     max-width: 100vw !important;
     height: 100dvh;
     max-height: 100dvh !important;
-    border-left: 0;
-    border-right: 0;
     border-radius: 0 !important;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .banco-card--interactive:hover,
-  .banco-card--interactive:active {
-    transform: none;
+  .dialog-footer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
 }
 
@@ -493,8 +253,8 @@ textarea:disabled {
 }
 
 .banco-hero {
-  background: linear-gradient(135deg, var(--banco-hero-from), var(--banco-hero-to));
-  color: var(--banco-on-hero);
+  background: linear-gradient(135deg, var(--banco-primary), var(--banco-primary-dark));
+  color: var(--banco-on-primary);
   border-radius: 24px;
 }
 
@@ -505,160 +265,6 @@ textarea:disabled {
   overflow: auto;
   border: 1px solid var(--banco-border);
   border-radius: 14px;
-  background: var(--banco-surface);
-  color: var(--banco-ink);
   box-shadow: var(--banco-shadow);
 }
 
-.event-menu-popup .q-item {
-  min-height: 56px;
-}
-
-/* --------------------------------------------------------------------------
-   Flusso pubblico di prenotazione
-   -------------------------------------------------------------------------- */
-
-.public-section-title {
-  margin: 0;
-  color: var(--banco-primary-strong);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.public-dialog-title {
-  margin: 0;
-  color: var(--banco-primary-strong);
-  font-size: 1.375rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.public-meta {
-  color: var(--banco-muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.public-body {
-  color: var(--banco-ink);
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.public-large {
-  color: var(--banco-ink);
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.public-status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.public-summary-list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-
-.public-summary-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px;
-  background: var(--banco-primary-soft);
-  border-radius: 12px;
-}
-
-.public-summary-row--danger {
-  background: var(--banco-negative-soft);
-}
-
-.public-summary-row dt {
-  color: var(--banco-muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.public-summary-row dd {
-  margin: 0;
-  color: var(--banco-ink);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-.public-dialog-header {
-  padding: 16px 16px 12px;
-  border-bottom: 1px solid var(--banco-border);
-}
-
-.public-dialog-body {
-  padding: 16px;
-}
-
-.public-dialog-footer {
-  flex-wrap: wrap;
-}
-
-.q-dialog__inner--minimized > .entity-dialog-card {
-  max-width: min(680px, 94vw);
-  border-radius: 16px;
-}
-
-@media (min-width: 600px) {
-  .public-section-title {
-    font-size: 1.25rem;
-  }
-
-  .public-dialog-title {
-    font-size: 1.625rem;
-  }
-
-  .public-large {
-    font-size: 1.125rem;
-  }
-
-  .public-dialog-header {
-    padding: 20px 20px 16px;
-  }
-
-  .public-dialog-body {
-    padding: 20px;
-  }
-}
-
-@media (max-width: 599px) {
-  .public-summary-row {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .public-summary-row dd {
-    text-align: left;
-  }
-
-  .public-dialog-header {
-    padding-top: calc(16px + env(safe-area-inset-top));
-  }
-
-  .public-dialog-footer .q-btn {
-    flex: 1 1 160px;
-  }
-}
