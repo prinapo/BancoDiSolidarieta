@@ -1,7 +1,7 @@
 # Epic E10 — Correzioni pagina pubblica `/prenota` (base pre-E9)
 
 **Data:** 2026-12-21
-**Stato epic:** in corso
+**Stato epic:** completato
 **Base:** `main` dopo revert E9 (`b7fda7b`, albero identico a `31f07b0`). La UI E9 è parcheggiata nel branch `archive/e9-design`. Development mostra la build pre-E9.
 **Richiesta:** feedback diretto dell'umano sulla pagina pubblica `/prenota`. Si procede un pezzo alla volta, con PR piccole e verifica su development solo dopo OK.
 
@@ -31,7 +31,7 @@
 | E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Fatto (PR #55) |
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Fatto (PR #56) |
 | E10-07 | Fix restituzione focus alla chiusura dei modali | frontend-quasar | E10-05 | Fatto (PR #58) |
-| E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-07 + OK umano | In attesa |
+| E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-07 + OK umano | Fatto |
 
 ## Note emerse dall'implementazione
 
@@ -41,7 +41,7 @@
 - **E10-04** (PR #55): titolo calendario **Data**; celle giorno e bottoni orario quadrati (`aspect-ratio: 1 / 1`) con classi condivise `.public-square-grid`/`.public-square-cell` in `src/css/app.scss` (7 colonne, stesso gap/bordo/raggio); cella 44.56px a 360px (gutter mobile 8px + card padding 10px) e 117.14px a 1280px, nessuno scroll orizzontale, contenitore desktop 920px invariato. Titolo orari **Ora · <data>** tramite utility `slotPickerTitle` (label data senza anno, testata in `tests/unit/publicBooking.spec.js`), rimossa la scritta "slot da 3 minuti"; testo orario `font-weight: 500`. E2E aggiornati (`Data`, `Ora · …`) con nuovo test misure celle a 360px/1280px.
 - **E10-05** (PR #56): E2E pubblici resi deterministici (10/10 in locale): selezione famiglie per etichetta, fixture temporanea evento con cleanup, verifica accessibilità modali (role dialog, aria-modal, focus, Esc), testi aggiornati (assenza vecchi testi), misure 360px/1280px; `docs/testing.md` aggiornato. Difetto segnalato → **E10-07**: chiudendo i modali info/Assistiti con X o "Ho capito" il focus non torna al trigger (con Esc sì).
 - **E10-07** (PR #58): composable condivisa `src/composables/useDialogFocusReturn.js`; chiusura con X, "Ho capito" ed Esc di entrambi i modali `/prenota` riporta il focus al pulsante trigger; E2E aggiornati per X/"Ho capito"/Esc su entrambi i modali e test unit della composable.
-- **Per E10-06**: il deploy in development deve includere anche l'estensione backend `banco-api` su `api-dev.bdsgp2.org` (rebuild/restart del container Directus di development), altrimenti `/public/info` non esiste in dev.
+- **E10-06** (deploy development): frontend pubblicato il 2026-12-21 (`v0.1.59`, asset finali `index-pOGlS0Wi.js` / `index-D_j1O-Vc.css`); endpoint `GET https://api-dev.bdsgp2.org/banco-api/public/info` attivo (HTTP 200, CORS ok) servito da `banco-directus-1` (porta 8057, estensione dal repo); smoke test superato su `https://development.bdsgp2.org` (`/`, `/prenota`, `/server/health`). Nota: versione non incrementata, `releases/v0.1.59/` sovrascritta più volte; valutare bump versione per i prossimi rilasci.
 
 ## Rischi
 
@@ -203,12 +203,18 @@
 **Dipendenze:** E10-05 + OK umano
 **Contesto:** dopo la verifica locale e QA si pubblica in development per il controllo visivo dell'umano.
 **Criteri di accettazione:**
-- [ ] deploy solo development (`npm run release:dev -- --yes`), nessuna azione su produzione;
-- [ ] smoke test e verifica build servita su `https://development.bdsgp2.org`, incluso `/prenota`;
-- [ ] riportare release/versione e note su cache/service worker.
+- [x] deploy solo development (`npm run release:dev -- --yes`), nessuna azione su produzione;
+- [x] smoke test e verifica build servita su `https://development.bdsgp2.org`, incluso `/prenota`;
+- [x] riportare release/versione e note su cache/service worker.
 **Fuori scope:** produzione, modifiche al codice.
 **Aree/file:** — (solo deploy).
 **Test richiesti:** smoke test documentato.
 **Permessi/ruoli:** nessuna modifica.
 **Rischi:** nessuno rilevante.
 **Definition of Ready:** sì. **DoD:** `AGENTS.md`.
+
+---
+
+## Esito epic E10
+
+Tutti i task E10-01..E10-07 e il deploy development sono completati. Evidenze: CI verde su ogni PR, 21 file / 168 test unit, E2E pubblici 10/10 in locale, smoke test development superato. Stato live su `https://development.bdsgp2.org/prenota`.
