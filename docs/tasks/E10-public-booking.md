@@ -26,8 +26,8 @@
 | ID | Task | Agente | Dipende da | Stato |
 |---|---|---|---|---|
 | E10-01 | Info pubbliche del banco (`GET /public/info`) | backend-directus | — | Fatto (PR #50) |
-| E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | In corso |
-| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | Pronto |
+| E10-02 | Header unificato, nome dinamico, riga identità e modale istruzioni | frontend-quasar | E10-01 | Fatto (PR #52) |
+| E10-03 | Blocco Assistiti compatto e modale istruzioni | frontend-quasar | E10-02 | In corso |
 | E10-04 | Calendario quadrato, titoli Data/Ora, slot quadrati | frontend-quasar | E10-03 | Pronto |
 | E10-05 | QA: test unit/E2E e verifica 360px/desktop | qa-engineer | E10-04 | Pronto |
 | E10-06 | Deploy development (frontend + estensione banco-api) | devops-release | E10-05 + OK umano | In attesa |
@@ -35,6 +35,7 @@
 ## Note emerse dall'implementazione
 
 - **E10-01** (PR #50): aggiunto `GET /api/banco-api/public/info` → `{ bankName, pickupLocation }`, fallback `Banco di Solidarietà`/`""`, solo questi due campi; test `tests/unit/publicInfo.spec.js` (3 test); `docs/api.md` e `docs/backend.md` aggiornati.
+- **E10-02** (PR #52): nuovo store `src/stores/bankInfo.js` + servizio `getPublicInfo` (fallback `Banco di Solidarietà`/`""`), nome banco dinamico in `MainLayout`, `LoginPage`, header pubblico e `document.title`; header pubblico unificato senza menu; "Prenota il tuo ritiro" con icona info → modale istruzioni + luogo di ritiro; riga identità compatta `email · Cambia` (rimosse "Stai prenotando come" e "Email riconosciuta"); primo accesso con campo email e calendario nascosto finché manca l'email. Contenitore desktop ripristinato a **920px** come pre-E9 (correzione a un errore iniziale del task packet).
 - **Per E10-06**: il deploy in development deve includere anche l'estensione backend `banco-api` su `api-dev.bdsgp2.org` (rebuild/restart del container Directus di development), altrimenti `/public/info` non esiste in dev.
 
 ## Rischi
@@ -80,14 +81,14 @@
 **Contesto:** la pagina pubblica ha un hero diverso dall'header delle pagine staff; il nome banco è scritto nel codice in `PublicBookingPage.vue`, `MainLayout.vue`, `LoginPage.vue`; le istruzioni occupano troppo spazio; la card identità è ingombrante.
 **Obiettivo:** rendere l'header pubblico coerente con il resto dell'app, con nome banco dinamico, una riga identità compatta e le istruzioni dentro un modale.
 **Criteri di accettazione:**
-- [ ] servizio/store frontend per `GET /banco-api/public/info` con fallback `Banco di Solidarietà`;
-- [ ] nome banco dinamico in `MainLayout.vue`, `LoginPage.vue` e header pubblico (anche `<title>` della pagina pubblica se opportuno);
-- [ ] header pubblico con la stessa barra delle altre pagine (q-header/q-toolbar, nome banco), senza menu/drawer; a destra resta l'accesso staff con `aria-label`;
-- [ ] "Prenota il tuo ritiro" con icona **i** (`aria-label` italiano) che apre un `q-dialog` accessibile con le istruzioni (testo attuale del hero, più luogo di ritiro se valorizzato); niente paragrafo lungo nel hero;
-- [ ] primo accesso senza email: card/campo email come oggi (non si prosegue senza email);
-- [ ] email presente: una sola riga compatta con `email` e bottone **Cambia**; rimossi "Stai prenotando come" e "Email riconosciuta"; premendo Cambia si torna al campo email;
-- [ ] nessun layout desktop nuovo: contenitore pubblico 920px centrato come pre-E9;
-- [ ] test esistenti aggiornati se cambiano i selettori, senza indebolirli.
+- [x] servizio/store frontend per `GET /banco-api/public/info` con fallback `Banco di Solidarietà`;
+- [x] nome banco dinamico in `MainLayout.vue`, `LoginPage.vue` e header pubblico (anche `<title>` della pagina pubblica se opportuno);
+- [x] header pubblico con la stessa barra delle altre pagine (q-header/q-toolbar, nome banco), senza menu/drawer; a destra resta l'accesso staff con `aria-label`;
+- [x] "Prenota il tuo ritiro" con icona **i** (`aria-label` italiano) che apre un `q-dialog` accessibile con le istruzioni (testo attuale del hero, più luogo di ritiro se valorizzato); niente paragrafo lungo nel hero;
+- [x] primo accesso senza email: card/campo email come oggi (non si prosegue senza email);
+- [x] email presente: una sola riga compatta con `email` e bottone **Cambia**; rimossi "Stai prenotando come" e "Email riconosciuta"; premendo Cambia si torna al campo email;
+- [x] nessun layout desktop nuovo: contenitore pubblico 920px centrato come pre-E9;
+- [x] test esistenti aggiornati se cambiano i selettori, senza indebolirli.
 **Fuori scope:** blocco Assistiti (E10-03), calendario/orari (E10-04), logo, tema scuro/E9.
 **Aree/file:** `src/services/public.service.js`, `src/stores/publicBooking.js` (o store info dedicato), `src/layouts/MainLayout.vue`, `src/pages/LoginPage.vue`, `src/pages/PublicBookingPage.vue`, `src/css/app.scss` se necessario, test collegati.
 **Test richiesti:** unit store/servizio info (successo/fallback); E2E primo accesso email, email salvata con riga identità e Cambia.
