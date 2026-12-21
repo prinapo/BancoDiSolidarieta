@@ -225,6 +225,37 @@ test.describe('Prenotazione pubblica', () => {
     await expect(page.locator('.slot-button')).toHaveCount(0)
   })
 
+  test('layout pubblico: 920px su desktop, nessuno scroll orizzontale a 360px e 1280px', async ({ page }) => {
+    await page.goto('/prenota')
+    await enterEmail(page, uniqueEmail('layout'))
+
+    const measureLayout = () =>
+      page.evaluate(() => {
+        const container = document.querySelector('.public-container')
+        const rect = container?.getBoundingClientRect()
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+          containerWidth: rect?.width ?? 0,
+          containerLeft: rect?.left ?? 0,
+          containerRight: rect?.right ?? 0
+        }
+      })
+
+    await page.setViewportSize({ width: 360, height: 800 })
+    await expect(page.getByRole('heading', { name: 'Calendario', exact: true })).toBeVisible()
+    let layout = await measureLayout()
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
+    expect(Math.round(layout.containerWidth)).toBe(360)
+
+    await page.setViewportSize({ width: 1280, height: 900 })
+    layout = await measureLayout()
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
+    expect(Math.round(layout.containerWidth)).toBe(920)
+    expect(Math.round(layout.containerLeft)).toBe(180)
+    expect(Math.round(layout.containerRight)).toBe(1100)
+  })
+
   test('email nuova: riga compatta, prenota e poi annulla', async ({ page }) => {
     const email = uniqueEmail('booking')
     createdEmail = email

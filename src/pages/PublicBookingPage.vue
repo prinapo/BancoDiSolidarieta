@@ -1021,7 +1021,7 @@ onMounted(async () => {
 
 .public-container {
   width: 100%;
-  max-width: 560px;
+  max-width: 920px;
   margin: 0 auto;
 }
 

@@ -19,7 +19,7 @@
 - **Assistiti**: "Chi ritira" → **Assistiti**; niente istruzioni inline, icona **i** → modale istruzioni; elenco famiglie molto più compatto.
 - **Calendario**: titolo "Calendario" → **Data**; celle giorno quadrate esatte (≥44px a 360px).
 - **Orari**: titolo "Scegli l'orario" → **Ora**, con la data accanto; via "slot da 3 minuti"; quadrati identici ai giorni del calendario; griglia a 7 colonne di partenza che si adatta alla larghezza come oggi; testo orario non in grassetto.
-- **Desktop**: resta come nella pre-E9 (contenitore 560px centrato, colonna singola).
+- **Desktop**: resta come nella pre-E9 (contenitore 920px centrato, colonna singola).
 
 ## Avanzamento
 
@@ -43,7 +43,7 @@
 |---|---|---|
 | R1 | Il nuovo endpoint pubblico espone dati sensibili | Restituire solo `bankName` e `pickupLocation`; nessun dato di assistiti/volontari; test dedicato |
 | R2 | Test E2E esistenti dipendono dai testi "Calendario"/"Scegli l'orario"/"Stai prenotando come" | Aggiornare i selettori/test mantenendo la copertura |
-| R3 | Regressioni su layout desktop pre-E9 | Mantenere contenitore 560px; verifica 1280px oltre a 360px |
+| R3 | Regressioni su layout desktop pre-E9 | Mantenere contenitore 920px; verifica 1280px oltre a 360px |
 | R4 | Celle troppo piccole su 360px dopo il passaggio a quadrati | Ricalibrare padding/gap mantenendo target ≥44px e nessuno scroll orizzontale |
 | R5 | Nome banco non disponibile all'avvio (rete/errore) | Fallback `Banco di Solidarietà`, nessun blocco del flusso |
 
@@ -86,7 +86,7 @@
 - [ ] "Prenota il tuo ritiro" con icona **i** (`aria-label` italiano) che apre un `q-dialog` accessibile con le istruzioni (testo attuale del hero, più luogo di ritiro se valorizzato); niente paragrafo lungo nel hero;
 - [ ] primo accesso senza email: card/campo email come oggi (non si prosegue senza email);
 - [ ] email presente: una sola riga compatta con `email` e bottone **Cambia**; rimossi "Stai prenotando come" e "Email riconosciuta"; premendo Cambia si torna al campo email;
-- [ ] nessun layout desktop nuovo: contenitore pubblico 560px centrato come pre-E9;
+- [ ] nessun layout desktop nuovo: contenitore pubblico 920px centrato come pre-E9;
 - [ ] test esistenti aggiornati se cambiano i selettori, senza indebolirli.
 **Fuori scope:** blocco Assistiti (E10-03), calendario/orari (E10-04), logo, tema scuro/E9.
 **Aree/file:** `src/services/public.service.js`, `src/stores/publicBooking.js` (o store info dedicato), `src/layouts/MainLayout.vue`, `src/pages/LoginPage.vue`, `src/pages/PublicBookingPage.vue`, `src/css/app.scss` se necessario, test collegati.
@@ -135,7 +135,7 @@
 - [ ] bottoni orario quadrati identici ai giorni del calendario (stessa forma, bordo, raggio, dimensione);
 - [ ] griglia orari a 7 colonne di partenza come il calendario, poi si adatta alla larghezza come oggi;
 - [ ] testo dell'ora non in grassetto;
-- [ ] layout desktop pre-E9 invariato (560px centrato);
+- [ ] layout desktop pre-E9 invariato (920px centrato);
 - [ ] test aggiornati, senza indebolirli.
 **Fuori scope:** header/identità/Assistiti (E10-02/E10-03), logica di prenotazione, backend.
 **Aree/file:** `src/components/Public/PublicMonthCalendar.vue`, `src/components/Public/BookingSlotPicker.vue`, `src/pages/PublicBookingPage.vue`, test collegati.
