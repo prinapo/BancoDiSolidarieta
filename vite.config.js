@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 import { VitePWA } from 'vite-plugin-pwa'
-import { themeColors } from './scripts/theme-colors.mjs'
+import { themeColors, themeColorsDark } from './scripts/theme-colors.mjs'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
@@ -14,6 +14,7 @@ function themeHtmlPlugin() {
     transformIndexHtml(html) {
       return html
         .replaceAll('%THEME_COLOR%', themeColors.primary)
+        .replaceAll('%THEME_COLOR_DARK%', themeColorsDark.primary)
         .replaceAll('%BACKGROUND_COLOR%', themeColors.background)
     }
   }

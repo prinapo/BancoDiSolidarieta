@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="%THEME_COLOR%" />
+    <meta name="theme-color" content="%THEME_COLOR%" data-theme-light="%THEME_COLOR%" data-theme-dark="%THEME_COLOR_DARK%" />
     <meta name="description" content="Portale del banco di solidarietà: assistiti, volontari, distribuzioni e prenotazioni." />
     <link rel="preload" href="/fonts/manrope-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -14,6 +14,29 @@
     <title>Banco di Solidarietà</title>
   </head>
   <body>
+    <script>
+      // Applica il tema prima del bundle: evita il lampo del tema chiaro.
+      ;(function () {
+        try {
+          var stored = window.localStorage.getItem('banco_theme')
+          var mode = stored === 'light' || stored === 'dark' ? stored : 'system'
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.body.classList.toggle('body--dark', dark)
+          document.body.classList.toggle('body--light', !dark)
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) {
+            var color = dark ? meta.dataset.themeDark : meta.dataset.themeLight
+            if (color) meta.setAttribute('content', color)
+          }
+        } catch (error) {
+          // Senza storage o matchMedia resta il tema predefinito chiaro.
+        }
+      })()
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -15,7 +15,7 @@ test.describe('PWA', () => {
     expect(manifest.short_name).toBe('Banco')
     expect(manifest.display).toBe('standalone')
     expect(manifest.start_url).toBe('/')
-    expect(manifest.theme_color).toBe('#023047')
+    expect(manifest.theme_color).toBe('#c24b10')
     expect(manifest.icons.map((icon) => icon.sizes)).toEqual(
       expect.arrayContaining(['192x192', '512x512'])
     )
@@ -30,7 +30,10 @@ test.describe('PWA', () => {
     const manifestLink = page.locator('link[rel="manifest"]')
     await expect(manifestLink).toHaveAttribute('href', /manifest\.webmanifest$/)
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1)
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#023047')
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      manifest.theme_color
+    )
 
     // Il service worker è ciò che rende l'app installabile e utilizzabile
     // offline per la shell.
