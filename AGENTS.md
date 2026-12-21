@@ -4,6 +4,15 @@
 
 Portale per banchi di solidarietà: assistiti, volontari, distribuzioni, prenotazioni, documenti e magazzino.
 
+## Documenti da leggere
+
+- [`docs/plan.md`](docs/plan.md) — piano e regole comuni.
+- [`docs/architecture.md`](docs/architecture.md) — architettura, tema e colori.
+- [`docs/data-model.md`](docs/data-model.md) — modello dati.
+- [`docs/DESIGN.md`](docs/DESIGN.md) — fonte unica per UI, palette, tipografia, componenti e accessibilità.
+- [`docs/coding-standards.md`](docs/coding-standards.md) — linee guida di codice.
+- [`docs/testing.md`](docs/testing.md) — livelli e scenari di test.
+
 ## Stack
 
 - Frontend: Quasar 2 + Vue 3 + Vite + Pinia + Axios, JavaScript.
@@ -42,8 +51,8 @@ Directus admin locale: `http://127.0.0.1:8057/admin` (credenziali in `.env` loca
 - Gestione errori centralizzata, niente try/catch duplicati.
 - Mobile-first, accessibilità di base, testi in italiano.
 - Non introdurre dipendenze senza motivazione.
+- **UI secondo [`docs/DESIGN.md`](docs/DESIGN.md)**: font unico Manrope, solo token `--banco-*` o palette Quasar (nessun colore diretto nei componenti), un solo primario per schermata, stati sempre con icona + testo, verifica in tema chiaro e scuro.
 - **Usa prima i componenti Quasar**; niente equivalenti custom se esiste un modulo adatto.
-- **Nessun colore diretto nei componenti**: solo token `--banco-*` o palette Quasar.
 - **Niente logica duplicata**: estrai in `src/utils/`, composable o componente condiviso.
 - **Esegui sempre `npm run lint`, `npm test` e `npm run build:dev`.**
 - Dettagli in [`docs/coding-standards.md`](docs/coding-standards.md).
